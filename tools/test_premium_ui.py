@@ -12,7 +12,8 @@ assert "footer(u,c);" in ui
 assert "if(i->favorite && state.page==PAGE_LIBRARY)" in main
 assert "static void brand_overlay(void){" in ui
 brand = ui.split("static void brand_overlay(void){", 1)[1].split("\n}", 1)[0]
-assert 'label(25,23,"MAIZO",2.0f' in brand
+assert 'label(25,23,"MAIZO",logo_scale' in brand
+assert "modern_typography?1.35f:2.0f" in brand
 assert 'label(25,23+dy,"MAIZO"' not in ui
 topbar = ui.split("static void topbar(", 1)[1].split("static void brand_overlay", 1)[0]
 assert 'label(25,23,"MAIZO"' not in topbar

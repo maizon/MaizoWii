@@ -35,8 +35,10 @@ símbolos correspondente).
   da versão anterior; as setas percorrem plataformas e A entra na biblioteca.
   START abre Configurações; B retorna ao hub; L/R alterna sistemas na
   biblioteca. No modo MODERNO, o fundo recebe ondas procedurais animadas e
-  a faixa superior de sistemas fica acessível também na home; sons curtos de
-  navegação, confirmação e retorno podem ser desligados nas configurações.
+  a faixa superior de sistemas fica acessível também na home. A home usa
+  tipografia sans proporcional embarcada, capas maiores e foco visual mais
+  claro; ORIGINAL preserva a tipografia e o carrossel anteriores. Sons curtos
+  de navegação, confirmação e retorno podem ser desligados nas configurações.
 - Calibração de largura e deslocamento modifica agora também viWidth e
   viXOrigin **da saída VI do frontend MAIZO**, preservando parâmetros de
   modo/entrelaçamento, sem inventar resolução 480p. Os outros homebrews

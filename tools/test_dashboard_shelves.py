@@ -20,8 +20,8 @@ class DashboardShelfTests(unittest.TestCase):
         covers = [float(value) for value in cover_text.split(",")]
         self.assertEqual(len(rows), 3)
         self.assertEqual(len(covers), 5)
-        self.assertEqual(covers[4], 372)
-        self.assertTrue(all(y >= 120 and y + 94 <= 444 for y in rows))
+        self.assertEqual(covers[4], 342)
+        self.assertTrue(all(y >= 118 and y + 96 <= 444 for y in rows))
         self.assertTrue(all(x >= 25 and x + 60 <= 615 for x in covers))
         self.assertIn("static const int offsets[3]={-1,0,1}", self.ui)
         self.assertIn("static const int order[5]={-2,2,-1,1,0}", self.ui)
@@ -30,7 +30,7 @@ class DashboardShelfTests(unittest.TestCase):
         app = (ROOT / "include/app.h").read_text(encoding="utf-8")
         self.assertIn("home_selected[SYSTEM_COUNT]", app)
         self.assertIn("library_total(l,(System)sys", self.ui)
-        self.assertIn("cover_draw(g,x+3,card_y+2,w-6,h-4)", self.ui)
+        self.assertIn("cover_draw(g,art_x,card_y+4,art_w,art_h)", self.ui)
         self.assertIn("if(i->up)change_system(-1)", self.main)
         self.assertIn("if(i->down)change_system(1)", self.main)
         self.assertIn("if(count>0&&i->left)", self.main)
@@ -68,6 +68,28 @@ class DashboardShelfTests(unittest.TestCase):
         self.assertIn("SOM DE NAVEGACAO", settings)
         self.assertIn("c->ui_sounds=!c->ui_sounds", settings)
         self.assertIn("-lasnd", makefile)
+
+    def test_modern_home_uses_proportional_font_and_larger_cover_rails(self):
+        font = (ROOT / "include/ui_font.h").read_text(encoding="utf-8")
+        generator = (ROOT / "tools/generate_ui_font.c").read_text(encoding="utf-8")
+        license_text = (ROOT / "assets/fonts/LiberationFonts-COPYRIGHT.txt").read_text(
+            encoding="utf-8"
+        )
+        regular_font = font.split(
+            "maizo_font_regular[MAIZO_FONT_GLYPHS][MAIZO_FONT_HEIGHT]={", 1
+        )[1].split("};", 1)[0]
+        glyph_rows = re.findall(r"\{([^{}]+)\}", regular_font)
+        capital_a = [int(value.removesuffix("u"), 0) for value in glyph_rows[ord("A") - 32].split(",")]
+        self.assertIn("modern_typography=c->layout==2", self.ui)
+        self.assertIn("modern_txt(x,y,s,scale,col,max,0)", self.ui)
+        self.assertIn("float x=cover_x[slot],card_y=y+3,w=76,h=88", self.ui)
+        self.assertIn("Sua biblioteca", self.ui)
+        self.assertIn("MAIZO_FONT_HEIGHT 24", font)
+        self.assertIn("maizo_font_bold", font)
+        self.assertIn("1u<<(FONT_WIDTH-1-x)", generator)
+        self.assertIn("SIL Open Font License", license_text)
+        self.assertEqual(len(glyph_rows), 95)
+        self.assertTrue(any(capital_a))
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ class PremiumUpdateContracts(unittest.TestCase):
         section = ui[ui.index("void ui_boot_message("):ui.index("int ui_init(")]
         self.assertIn("quad(0,0,640,480,0xff000000u,0xff000000u)", section)
         self.assertIn("brand_overlay();", section)
-        self.assertIn('label(25,23,"MAIZO",2.0f', ui)
+        self.assertIn('label(25,23,"MAIZO",logo_scale', ui)
         self.assertNotIn('label(280,223,"MAIZO"', section)
         self.assertIn("clipped(px,447,stage", section)
         self.assertNotIn("INICIANDO WII HUB", section)
@@ -56,9 +56,9 @@ class PremiumUpdateContracts(unittest.TestCase):
         self.assertIn("if(count>0&&i->left)", home)
         self.assertIn("if(count>0&&i->right)", home)
         self.assertIn("library_total(l,(System)sys", ui)
-        self.assertIn("cover_draw(g,x+3,card_y+2,w-6,h-4)", ui)
+        self.assertIn("cover_draw(g,art_x,card_y+4,art_w,art_h)", ui)
         self.assertIn("play_game(idx,PAGE_HOME)", main)
-        self.assertIn("Y TODOS OS JOGOS", ui)
+        self.assertIn('modern_hint(143,"Y","BIBLIOTECA",21)', ui)
 
     def test_system_scoped_covers_and_both_devices(self):
         covers = source("source/covers.c")
