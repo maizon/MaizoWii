@@ -28,14 +28,18 @@ símbolos correspondente).
   embutido do WBFS (0x200), quando o nome de arquivo não contém o ID6.
   Isso NÃO recupera imagem corrompida e NÃO converte ISO em WBFS.
 - A configuração geral `LAYOUT` oferece GRADE, LISTA, MODERNO e ORIGINAL.
-  MODERNO (padrão) mantém prateleiras independentes de capas para Wii,
-  GameCube, PS1, SNES, NES, GBA, GB, mídia e homebrews. CIMA/BAIXO percorre
-  categorias; ESQUERDA/DIREITA percorre os jogos; A inicia e Y abre a
-  biblioteca completa. ORIGINAL restaura o carrossel de plataformas e jogos
+  MODERNO (padrão) adapta a composição Home do `LuanRoger/xbox_launcher`
+  para C/libogc: fundo em tela cheia animado, perfil e navegação de sistemas no
+  topo, uma faixa horizontal de jogos e dois cartões de ação. Não traz
+  dependências Flutter, XInput ou Xbox Cloud. Wii, GameCube, PS1, SNES, NES,
+  GBA, GB, mídia e homebrews aparecem como categorias; CIMA/BAIXO alterna a
+  categoria e ESQUERDA/DIREITA percorre os jogos, preservando a seleção de
+  cada categoria. Capas ausentes recebem pôsteres gráficos gerados localmente.
+  A inicia, Y abre a biblioteca completa e START abre Configurações. ORIGINAL
+  restaura o carrossel de plataformas e jogos
   da versão anterior; as setas percorrem plataformas e A entra na biblioteca.
-  START abre Configurações; B retorna ao hub; L/R alterna sistemas na
-  biblioteca. No modo MODERNO, o fundo recebe ondas procedurais animadas e
-  a faixa superior de sistemas fica acessível também na home. A home usa
+  B retorna ao hub; L/R alterna sistemas na biblioteca. No modo MODERNO, a
+  faixa superior de sistemas fica acessível também na home. A home usa
   tipografia sans proporcional embarcada, capas maiores e foco visual mais
   claro; ORIGINAL preserva a tipografia e o carrossel anteriores. Sons curtos
   de navegação, confirmação e retorno podem ser desligados nas configurações.
@@ -59,7 +63,8 @@ símbolos correspondente).
    `usb:/apps/maizo/boot.dol` e os demais `apps/...`.
 3. Abrir MAIZO primeiro por **outro homebrew que já funciona** para medir
    separadamente frontend e canal. Ver indicadores USB e SD, percorrer as
-   prateleiras com controles USB HID/Wii/GameCube, conferir capas e módulos.
+   categorias e a faixa de jogos com controles USB HID/Wii/GameCube, conferir
+   capas e módulos.
    Repetir pelo WAD v6.
 4. Alterar largura VI na tela de calibração aos poucos; não aumentar
    exageradamente para além da área segura da CRT. Isso não afeta Nintendont

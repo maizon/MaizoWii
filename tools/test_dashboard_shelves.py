@@ -7,30 +7,31 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class DashboardShelfTests(unittest.TestCase):
+class DashboardHomeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.ui = (ROOT / "source/ui.c").read_text(encoding="utf-8")
         cls.main = (ROOT / "source/main.c").read_text(encoding="utf-8")
 
-    def test_shelf_cards_stay_inside_the_480_line_dashboard(self):
-        row_text = re.search(r"row_y\[3\]=\{([^}]+)\}", self.ui).group(1)
-        cover_text = re.search(r"cover_x\[5\]=\{([^}]+)\}", self.ui).group(1)
-        rows = [float(value) for value in row_text.split(",")]
-        covers = [float(value) for value in cover_text.split(",")]
-        self.assertEqual(len(rows), 3)
-        self.assertEqual(len(covers), 5)
-        self.assertEqual(covers[4], 342)
-        self.assertTrue(all(y >= 118 and y + 96 <= 444 for y in rows))
-        self.assertTrue(all(x >= 25 and x + 60 <= 615 for x in covers))
-        self.assertIn("static const int offsets[3]={-1,0,1}", self.ui)
-        self.assertIn("static const int order[5]={-2,2,-1,1,0}", self.ui)
+    def test_single_game_carousel_and_action_tiles_fit_the_480_line_dashboard(self):
+        x_text = re.search(r"card_x\[5\]=\{([^}]+)\}", self.ui).group(1)
+        positions = [float(value) for value in x_text.split(",")]
+        self.assertEqual(len(positions), 5)
+        self.assertEqual(positions, [48, 158, 268, 378, 488])
+        self.assertTrue(all(x >= 0 and x + 92 <= 640 for x in positions))
+        self.assertIn("y=focused?134.0f:150.0f", self.ui)
+        self.assertIn("float w=focused?110.0f:92.0f,h=focused?148.0f:120.0f", self.ui)
+        self.assertIn("modern_feature_tile(34,317,278,108", self.ui)
+        self.assertIn("modern_feature_tile(328,317,278,108", self.ui)
+        self.assertIn("static const int order[5]={-2,-1,0,1,2}", self.ui)
 
-    def test_home_has_a_carousel_per_system_and_remembers_each_selection(self):
+    def test_active_system_has_a_carousel_and_remembers_each_selection(self):
         app = (ROOT / "include/app.h").read_text(encoding="utf-8")
         self.assertIn("home_selected[SYSTEM_COUNT]", app)
-        self.assertIn("library_total(l,(System)sys", self.ui)
-        self.assertIn("cover_draw(g,art_x,card_y+4,art_w,art_h)", self.ui)
+        self.assertIn('library_total(l,u->system,"",0)', self.ui)
+        self.assertIn('library_visible(l,u->system,"",0,pos)', self.ui)
+        self.assertIn("cover_draw(g,art_x,art_y,art_w,art_h)", self.ui)
+        self.assertIn("modern_cover_fallback(g,art_x,art_y,art_w,art_h)", self.ui)
         self.assertIn("if(i->up)change_system(-1)", self.main)
         self.assertIn("if(i->down)change_system(1)", self.main)
         self.assertIn("if(count>0&&i->left)", self.main)
@@ -44,7 +45,6 @@ class DashboardShelfTests(unittest.TestCase):
     def test_original_layout_restores_the_legacy_platform_and_game_carousel(self):
         self.assertIn('"GRADE","LISTA","MODERNO","ORIGINAL"', self.ui)
         self.assertIn("case 3:carousel(u,l,home);break;", self.ui)
-        self.assertIn("home&&layout==2?\"PRATELEIRAS\"", self.ui)
         settings = (ROOT / "source/settings.c").read_text()
         config = (ROOT / "source/config.c").read_text()
         self.assertIn('if(row==1)return "LAYOUT";', settings)
@@ -69,7 +69,7 @@ class DashboardShelfTests(unittest.TestCase):
         self.assertIn("c->ui_sounds=!c->ui_sounds", settings)
         self.assertIn("-lasnd", makefile)
 
-    def test_modern_home_uses_proportional_font_and_larger_cover_rails(self):
+    def test_modern_home_uses_proportional_font_and_source_launcher_composition(self):
         font = (ROOT / "include/ui_font.h").read_text(encoding="utf-8")
         generator = (ROOT / "tools/generate_ui_font.c").read_text(encoding="utf-8")
         license_text = (ROOT / "assets/fonts/LiberationFonts-COPYRIGHT.txt").read_text(
@@ -82,8 +82,11 @@ class DashboardShelfTests(unittest.TestCase):
         capital_a = [int(value.removesuffix("u"), 0) for value in glyph_rows[ord("A") - 32].split(",")]
         self.assertIn("modern_typography=c->layout==2", self.ui)
         self.assertIn("modern_txt(x,y,s,scale,col,max,0)", self.ui)
-        self.assertIn("float x=cover_x[slot],card_y=y+3,w=76,h=88", self.ui)
-        self.assertIn("Sua biblioteca", self.ui)
+        self.assertIn("Continue jogando", self.ui)
+        self.assertIn("Minha biblioteca", self.ui)
+        self.assertIn("Configurar a home", self.ui)
+        self.assertIn("disc(518,29+dy,14", self.ui)
+        self.assertIn("if(modern_typography){", self.ui)
         self.assertIn("MAIZO_FONT_HEIGHT 24", font)
         self.assertIn("maizo_font_bold", font)
         self.assertIn("1u<<(FONT_WIDTH-1-x)", generator)
