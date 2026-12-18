@@ -1,4 +1,5 @@
 #include "video_gx.h"
+#include <ogc/cache.h>
 #include <ogc/gx.h>
 #include <ogc/system.h>
 #include <malloc.h>
