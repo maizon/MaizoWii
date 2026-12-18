@@ -199,7 +199,8 @@ static void brand_overlay(void){
  rounded(14,11,118,44,0xff0f171eu);
  rounded(15,12,116,42,0xff18222au);
  quad(20,21,3,20,accent,accent);
- title_text(28,22,"MAIZO",2.0f,0xfff8fafcu);
+ label(26,24,"MAIZO",2.0f,0xff000000u);
+ label(25,23,"MAIZO",2.0f,0xfff8fafcu);
  quad(28,46,78,2,mix_rgb(0xff10171eu,accent,130),
       mix_rgb(0xff10171eu,accent,40));
 }
@@ -477,7 +478,7 @@ static void hid_page(const State*u){
  snprintf(s,sizeof(s),"CONTROLE  %04X:%04X   %s",d.vid,d.pid,
    d.connected?"CONECTADO":d.vid?"DESCONECTADO":"NAO DETECTADO");
  label(48,148,s,1.00f,d.connected?0xff9fe7b8u:ink);
- snprintf(s,sizeof(s),"RELATORIOS %u   FALHAS %u   PERFIL %d   MULTIIN %u",
+ snprintf(s,sizeof(s),"RELATORIOS %u   FALHAS %u   PERFIL %d   ROTEAMENTO MULTIIN %u",
    d.reports,d.read_errors,d.profile_loaded,d.multiin);
  label(48,178,s,0.94f,muted);
  snprintf(s,sizeof(s),"ENDPOINT %02X   TAMANHO %u",d.endpoint,d.packet_size);
@@ -626,7 +627,10 @@ void ui_boot_message(const char*stage){
  maizo_video_clear();
  /* Boot is also a frontend screen: keep the branding at the same
   * top-left location while the loading message changes. */
- quad(0,0,640,480,0xff0b1116u,0xff16232bu);
+ quad(0,0,640,480,0xff000000u,0xff000000u);
+ /* Subtle edge bands keep the classic black boot splash but add depth. */
+ quad(0,0,640,5,0xff10202au,0xff1a3038u);
+ quad(0,475,640,5,0xff10202au,0xff1a3038u);
  rounded(88,176,464,138,0xff121b22u);
  rounded(89,177,462,136,0xff1a252eu);
  quad(89,177,462,4,0xff5f9ea8u,0xff2d5963u);
