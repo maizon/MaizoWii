@@ -483,7 +483,7 @@ static void hid_page(const State*u){
  snprintf(s,sizeof(s),"ENDPOINT %02X   TAMANHO %u",d.endpoint,d.packet_size);
  label(48,204,s,0.94f,muted);
  for(int i=0;i<4;i++){
-  snprintf(s,sizeof(s),"PORTA %d   BTN %04X   X %+4d   Y %+4d",
+  snprintf(s,sizeof(s),"PORTA %d  BOT: %04X   X %+4d   Y %+4d",
    i+1,d.held[i],d.stick_x[i],d.stick_y[i]);
   rounded(48,236+i*34,544,28,i==0?0xff22343au:0xff1b2830u);
   label(58,244+i*34,s,0.92f,ink);

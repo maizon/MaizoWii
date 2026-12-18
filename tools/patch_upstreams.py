@@ -111,14 +111,23 @@ def patch_wiimc(root: Path):
     patch_file(root, "source/settings.cpp", wiimc_settings)
 
     # Some WiiMC builds set a startup video mode before InitVideo2 applies
-    # the Maizo TV standard. Best-effort patch to preserve requested mode.
-    def wiimc_startup_video(t):
-        t=try_replace_once(t,
-            'void InitVideo()\n{',
-            'void InitVideo()\n{\n\t/* Maizo TV standard is applied in InitVideo2(); avoid forcing console default first. */',
-            "WiiMC InitVideo startup note")
-        return t
-    patch_file(root, "source/video.cpp", wiimc_startup_video)
+    # the Maizo TV standard. Best-effort patch only when pattern exists.
+    video_cpp = root / "source/video.cpp"
+    vt = video_cpp.read_bytes()
+    eol = b"\r\n" if b"\r\n" in vt else b"\n"
+    try:
+        codec="utf-8"; vts=vt.decode(codec)
+    except UnicodeDecodeError:
+        codec="latin-1"; vts=vt.decode(codec)
+    vts_norm=vts.replace("\r\n","\n")
+    needle='void InitVideo()\n{'
+    if needle in vts_norm:
+        vts2=vts_norm.replace(needle, needle+'\n\t/* Maizo TV standard is applied in InitVideo2(); avoid forcing console default first. */',1)
+        if vts2!=vts_norm:
+            video_cpp.write_bytes(vts2.replace("\n", eol.decode()).encode(codec))
+            print('PATCH source/video.cpp (optional InitVideo note)')
+    else:
+        print('WARN optional patch missing: WiiMC InitVideo startup note')
     # Libretro's old libogc/newlib runtime bridge; needed for the matched
     # precompiled WiiMC player to use memory, threads and FAT on GCC 2026.
     shutil.copyfile(SOURCE.parent / "wiimc_syscalls_compat.c",
