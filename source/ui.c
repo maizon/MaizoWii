@@ -1,10 +1,12 @@
 /* MAIZO Wii: full-width, gamepad-first catalog UI.
  * 4:3 CRT logical canvas 640x480. Drawing goes through the VI/GX backend API.
- * Three identical library/system layouts: grid, split list and console dashboard. */
+ * Library layouts include the legacy carousel and modern console dashboard. */
 #include "app.h"
 #include "video_sw.h"
 #include "cover_download.h"
 #include "font8x8.h"
+#include <asndlib.h>
+#include <math.h>
 #include <string.h>
 #include <stdio.h>
 
@@ -92,13 +94,13 @@ static void panel(float x,float y,float w,float h,unsigned fill){
 static const char *sys_short[SYSTEM_COUNT]={
  "WII","GC","PS1","SNES","NES","GBA","GBC","VID","HB"
 };
-static const char *layout_name[3]={"GRADE","LISTA","DASHBOARD"};
+static const char *layout_name[4]={"GRADE","LISTA","MODERNO","ORIGINAL"};
 static const char *premium_themes[6]={"VIOLETA","TURQUESA","CORAL","GRAFITE","OLED","CLASSICO"};
 static const char *sys_names[SYSTEM_COUNT]={
  "NINTENDO WII","GAMECUBE","PLAYSTATION","SUPER NINTENDO",
  "NINTENDO NES","GAME BOY ADV","GAME BOY","VIDEOS E MUSICAS","HOMEBREWS"
 };
-static int layout_of(const Config*c){return c->layout<3?(int)c->layout:2;}
+static int layout_of(const Config*c){return c->layout<4?(int)c->layout:2;}
 static int count_items(const State*u,const Library*l,int home){
  return home?SYSTEM_COUNT:library_total(l,u->system,u->search,0);
 }
@@ -212,7 +214,7 @@ static void brand_overlay(void){
  quad(28,46,78,2,mix_rgb(0xff10171eu,accent,130),
       mix_rgb(0xff10171eu,accent,40));
 }
-static void ambient_background(const State*u){
+static void ambient_background(const State*u,const Config*c,unsigned hue){
  unsigned frame=(unsigned)u->frame;
  for(int i=0;i<9;i++){
   unsigned speed=(unsigned)(i%3+1);
@@ -222,6 +224,21 @@ static void ambient_background(const State*u){
   maizo_video_rect_alpha((float)x,(float)y,
                          88.0f+(float)(i%3)*42.0f,1.0f+(float)(i%2),
                          accent,alpha);
+ }
+ if(c->layout==2){
+  float phase=(float)frame*0.018f;
+  for(int band=0;band<3;band++){
+   unsigned color=mix_rgb(hue,accent,(unsigned)(band*34+35));
+   for(int x=0;x<640;x+=8){
+    float t=(float)x/640.0f;
+    float angle=t*6.28318530718f;
+    float curve=sinf(angle*(1.15f+0.12f*(float)band)+phase+(float)band*1.35f)*48.0f+
+                sinf(angle*2.05f-phase*0.68f+(float)band*0.7f)*18.0f;
+    float y=142.0f+(float)band*78.0f+curve;
+    maizo_video_rect_alpha((float)x,y,8.0f,17.0f,color,
+                           (unsigned)(20+band*3));
+   }
+  }
  }
 }
 static void dashboard_badge(float x,float y,float w,const char*text,unsigned color){
@@ -243,7 +260,7 @@ static void page_transition(const State*u){
  maizo_video_rect_alpha(0,(float)y+1,640,4,accent,alpha/6u);
  phase++;
 }
-static void footer(const State*u){
+static void footer(const State*u,const Config*c){
  rounded(18,444,604,30,0xff0f171eu);
  rounded(19,445,602,28,surface);
  quad(19,445,602,1,mix_rgb(surface,accent,70),mix_rgb(surface,accent,70));
@@ -251,7 +268,9 @@ static void footer(const State*u){
  if(u->page==PAGE_LIBRARY)
   msg="A ABRIR  Y DETALHES  B INICIO  START SISTEMA  Z BUSCA";
  else if(u->page==PAGE_HOME)
-  msg="A INICIAR  Y TODOS OS JOGOS  CIMA/BAIXO CATEGORIAS  ESQ/DIR JOGOS";
+  msg=c->layout==2?
+   "A INICIAR  Y TODOS OS JOGOS  CIMA/BAIXO CATEGORIAS  ESQ/DIR JOGOS":
+   "A ENTRAR  SETAS PLATAFORMAS  START AJUSTES  Z REINDEXAR";
  else if(u->page==PAGE_DETAIL)
   msg="A INICIAR  Y OPCOES DO JOGO  B VOLTAR  START SISTEMA";
  else if(u->page==PAGE_SETTINGS)
@@ -290,9 +309,12 @@ static void game_metadata(const Game *g,float y){
 static void section_title(const State*u,const Library*l,const Config*c,int home){
  char s[110];
  int n=count_items(u,l,home);
- title_text(26,79,home?"MAIZO GAME HUB":system_title(u->system),1.72f,ink);
+ int layout=layout_of(c);
+ title_text(26,79,home&&layout!=2?"ESCOLHA UMA PLATAFORMA":
+    home?"MAIZO GAME HUB":system_title(u->system),
+    home&&layout==2?1.72f:1.52f,ink);
  snprintf(s,sizeof(s),"%s  -  %d %s  -  %s",
-    home?"PRATELEIRAS":layout_name[layout_of(c)],n,
+    home&&layout==2?"PRATELEIRAS":layout_name[layout],n,
     home?"SISTEMAS":"ITENS",l->scanning?"INDEXANDO...":"PRONTO");
  clipped(28,111,s,0.90f,muted,84);
  /* Storage snapshot: zero FAT I/O in this frame. Particularly useful on
@@ -365,6 +387,61 @@ static void split_list(const State*u,const Library*l,int home){
    if(g)clipped(394,388,g->path,0.74f,muted,32);
   }
  }
+}
+static void carousel_deck(const State*u,const Library*l,int home,int focused){
+ rounded_alpha(42,367,556,69,0xff101920u,232);
+ quad(56,367,528,1,mix_rgb(0xff101920u,accent,96),
+       mix_rgb(0xff101920u,accent,24));
+ label(61,375,home?"SISTEMA EM FOCO":"JOGO EM FOCO",0.70f,accent);
+ const char*name=item_name(u,l,home,focused);
+ int length=(int)strlen(name);if(length>39)length=39;
+ float scale=length>27?1.02f:length>19?1.18f:1.42f;
+ clipped(320.0f-length*4.0f*scale,387,name,scale,ink,length);
+ if(home){
+  char games[64];
+  snprintf(games,sizeof(games),"%d JOGOS  /  %s",
+    library_total(l,(System)focused,"",0),
+    module_available((System)focused)?"PRONTO PARA ABRIR":"MODULO AUSENTE");
+  clipped(61,414,games,0.82f,muted,54);
+ }else{
+  const Game*g=game_at(u,l,home,focused);
+  if(g)game_metadata(g,407);
+ }
+ int total=count_items(u,l,home);
+ char position[16];
+ snprintf(position,sizeof(position),"%02d / %02d",focused+1,total);
+ label(532,375,position,0.72f,muted);
+}
+static void carousel(const State*u,const Library*l,int home){
+ static const int x[5]={28,116,240,412,532};
+ static const int y[5]={200,169,127,169,200};
+ static const int width[5]={80,112,160,112,80};
+ static const int height[5]={110,154,220,154,110};
+ static const int order[5]={-2,-1,0,1,2};
+ int n=count_items(u,l,home);
+ if(n<=0)return;
+ int focused=home?(int)u->system:u->selected;
+ for(int i=0;i<5;i++){
+  int delta=order[i],pos=focused+delta;
+  if(pos<0||pos>=n)continue;
+  float tile_x=(float)x[i],tile_y=(float)y[i];
+  float tile_w=(float)width[i],tile_h=(float)height[i];
+  if(delta==0){tile_x-=10;tile_y-=10;tile_w+=20;tile_h+=20;}
+  rounded(tile_x+4,tile_y+7,tile_w,tile_h,0xff080c12u);
+  if(delta==0){
+   rounded_alpha(tile_x-5,tile_y-5,tile_w+10,tile_h+10,accent,92);
+   rounded(tile_x-2,tile_y-2,tile_w+4,tile_h+4,accent);
+  }
+  rounded(tile_x-3,tile_y-3,tile_w+6,tile_h+6,0xff29343du);
+  art(u,l,home,pos,tile_x,tile_y,tile_w,tile_h);
+  if(delta==0){
+   maizo_video_rect_alpha(tile_x,tile_y,tile_w,17,0xfff4fbffu,18);
+   maizo_video_rect_alpha(tile_x,tile_y+tile_h-13,tile_w,13,0xff081017u,48);
+   quad(tile_x+4,tile_y+4,2,tile_h-8,
+        mix_rgb(0xff29343du,accent,72),mix_rgb(0xff29343du,accent,12));
+  }
+ }
+ carousel_deck(u,l,home,focused);
 }
 /* Console-style showcase: one cinematic feature card and a stable cover rail.
  * The selected item stays centered; only artwork and focus state change. */
@@ -558,10 +635,11 @@ static void catalog(const State*u,const Library*l,const Config*c,int home){
  /* Shared title and live storage status on BOTH home and game libraries. */
  section_title(u,l,c,home);
  if(!count_items(u,l,home)){no_items(u,l);return;}
- if(home){shelf_dashboard(u,l);return;}
+ if(home&&layout_of(c)==2){shelf_dashboard(u,l);return;}
  switch(layout_of(c)){
   case 1:split_list(u,l,home);break;
   case 2:dashboard(u,l);break;
+  case 3:carousel(u,l,home);break;
   default:grid(u,l,c,home);break;
  }
 }
@@ -862,7 +940,7 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  }
  quad(0,104,640,304,base,previous);
  quad(0,408,640,72,previous,base);
- ambient_background(u);
+ ambient_background(u,c,target);
  /* Paint the page first, including any overlays. */
  switch(u->page){
  case PAGE_HOME:catalog(u,l,c,1);break;
@@ -883,12 +961,56 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   label(50,252,"APERTE A OU B PARA VOLTAR",1.02f,accent);
   break;
  }
- footer(u);
+ footer(u,c);
  page_transition(u);
- if(u->in_system){if(topbar_phase<8)topbar_phase++;topbar(u,l,hid);}
+ if(u->in_system||(u->page==PAGE_HOME&&c->layout==2)){
+  if(topbar_phase<8)topbar_phase++;
+  topbar(u,l,hid);
+ }
  else topbar_phase=0;
  /* LAST overlay pass: independent of page, modal and tab animation. */
  brand_overlay();
  maizo_video_present();
 }
-void ui_shutdown(void){maizo_video_fade_out(8);}
+static s16 ui_sfx_samples[3][1024*2] __attribute__((aligned(32)));
+static const unsigned ui_sfx_frequency[3]={660,990,440};
+static int ui_sfx_ready;
+static int ui_sfx_failed;
+static u32 ui_sfx_last_navigation;
+static void ui_sfx_init(void){
+ for(unsigned event=0;event<3;event++){
+  for(unsigned frame=0;frame<1024;frame++){
+   float attack=frame<64?(float)frame/64.0f:1.0f;
+   float release=frame>768?(float)(1024-frame)/256.0f:1.0f;
+   float envelope=attack<release?attack:release;
+   float phase=6.28318530718f*(float)ui_sfx_frequency[event]*(float)frame/48000.0f;
+   s16 sample=(s16)(sinf(phase)*envelope*7800.0f);
+   ui_sfx_samples[event][frame*2]=sample;
+   ui_sfx_samples[event][frame*2+1]=sample;
+  }
+ }
+ ASND_Init();
+ ASND_Pause(0);
+ ui_sfx_ready=1;
+}
+void ui_sfx_event(const Config*c,UiSfxEvent event){
+ if(!c||!c->ui_sounds||ui_sfx_failed||
+    event<UI_SFX_NAVIGATE||event>UI_SFX_BACK)return;
+ if(!ui_sfx_ready)ui_sfx_init();
+ u32 now=ASND_GetTime();
+ if(event==UI_SFX_NAVIGATE){
+  if(ui_sfx_last_navigation&&(u32)(now-ui_sfx_last_navigation)<55u)return;
+  ui_sfx_last_navigation=now;
+ }
+ s32 result=ASND_SetVoice(1,VOICE_STEREO_16BIT_BE,48000,0,
+                          ui_sfx_samples[event],sizeof(ui_sfx_samples[event]),
+                          48,48,NULL);
+ if(result!=SND_OK){
+  ui_sfx_failed=1;
+  fprintf(stderr,"MAIZO: ASND_SetVoice falhou (%ld)\n",(long)result);
+ }
+}
+void ui_shutdown(void){
+ maizo_video_fade_out(8);
+ if(ui_sfx_ready){ASND_StopVoice(1);ASND_End();ui_sfx_ready=0;}
+}

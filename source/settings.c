@@ -56,7 +56,7 @@ int settings_is_tv_standard(System s,int row){
  return row==maizo_standard_row(s);
 }
 int settings_count(System s){
- switch(s){case SYSTEM_COUNT:return 8;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
+ switch(s){case SYSTEM_COUNT:return 9;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
  case SYSTEM_PS1:return 21;case SYSTEM_SNES:return 10;
  case SYSTEM_MEDIA:return 9+MAIZO_WIIMC_OPTION_COUNT;
  case SYSTEM_HB:return 5;default:return 6;}
@@ -65,9 +65,10 @@ const char*settings_label(System s,int row){
  if(row==0)return "TEMA";
  if(row==maizo_standard_row(s))return "PADRAO DE VIDEO / TV";
  if(s==SYSTEM_COUNT&&row==3)return "RENDERIZADOR GRAFICO";
+ if(s==SYSTEM_COUNT&&row==4)return "SOM DE NAVEGACAO";
  if(s==SYSTEM_MEDIA&&row>=5&&row<5+MAIZO_WIIMC_OPTION_COUNT)
   return maizo_wiimc_options[row-5].label;
- if(row==1)return "MODO DA BIBLIOTECA";
+ if(row==1)return "LAYOUT";
  if(s==SYSTEM_COUNT&&row==2)return "FORCAR VI 704 - MODULOS COMPATIVEIS";
  if(row==settings_count(s)-1)return "VOLTAR";
  if(row==settings_count(s)-2)return "CALIBRAR TELA MAIZO";
@@ -92,6 +93,7 @@ static unsigned get(const Config*c,System s,int row){
  if(row==0)return c->theme;if(row==1)return c->layout;
  if(s==SYSTEM_COUNT&&row==2)return c->force_vi704;
  if(s==SYSTEM_COUNT&&row==3)return c->video_backend;
+ if(s==SYSTEM_COUNT&&row==4)return c->ui_sounds;
  if(row==maizo_standard_row(s))
   return s==SYSTEM_COUNT?c->tv_global:c->tv_module[s];
  if(s==SYSTEM_WII)return row==2?c->wii_ios:c->wii_usb_port;
@@ -134,6 +136,9 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
   return;
  }
  unsigned v=get(c,s,row);
+ if(s==SYSTEM_COUNT&&row==4){
+  snprintf(dest,cap,"%s",v?"LIGADO":"DESLIGADO");return;
+ }
  if(s==SYSTEM_COUNT&&row==3){
   snprintf(dest,cap,"%s",v?"GX EXPERIMENTAL":"VI SEGURO");
   return;
@@ -151,7 +156,7 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
   return;
  }
  if(row==0){const char*themes[]={"VIOLETA","TURQUESA","CORAL","GRAFITE","OLED","CLASSICO"};snprintf(dest,cap,"%s",themes[v%6]);return;}
- if(row==1){const char *layouts[]={"GRADE","LISTA","DASHBOARD"};snprintf(dest,cap,"%s",layouts[v%3]);return;}
+ if(row==1){const char *layouts[]={"GRADE","LISTA","MODERNO","ORIGINAL"};snprintf(dest,cap,"%s",layouts[v%4]);return;}
  if(s==SYSTEM_COUNT&&row==2){snprintf(dest,cap,"%s",v?"LIGADO":"DESLIGADO");return;}
  if(s==SYSTEM_WII){if(row==2)snprintf(dest,cap,"IOS %u",v);
   else if(v==2)snprintf(dest,cap,"AMBAS / AUTO");
@@ -183,6 +188,7 @@ int settings_change(Config*c,System s,int row,int dir){
  }
  if(s==SYSTEM_COUNT&&row==2){c->force_vi704=!c->force_vi704;return 1;}
  if(s==SYSTEM_COUNT&&row==3){c->video_backend=(c->video_backend+2+(dir<0?-1:1))%2;return 1;}
+ if(s==SYSTEM_COUNT&&row==4){c->ui_sounds=!c->ui_sounds;return 1;}
  if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3){
   unsigned *p=row==settings_count(s)-7?&c->game_x240:row==settings_count(s)-6?&c->game_x480:
              row==settings_count(s)-5?&c->game_w240:&c->game_w480;
@@ -202,7 +208,7 @@ int settings_change(Config*c,System s,int row,int dir){
  if(s==SYSTEM_PS1&&row>2)row--;
  unsigned*v=NULL,lim=2;
  if(row==0){v=&c->theme;lim=6;}
- else if(row==1){v=&c->layout;lim=3;}
+ else if(row==1){v=&c->layout;lim=4;}
  else if(s==SYSTEM_WII&&row==2){
   const unsigned ios[]={58,249,250,251,252};int n=1;
   for(int i=0;i<5;i++)if(ios[i]==c->wii_ios){n=i;break;}
@@ -242,6 +248,7 @@ const char*settings_category(System s,int row){
  if(row==maizo_standard_row(s))return "SINAL CRT / NUCLEO";
  if(s==SYSTEM_COUNT&&row==2)return "VIDEO CRT GLOBAL";
  if(s==SYSTEM_COUNT&&row==3)return "RENDERIZACAO";
+ if(s==SYSTEM_COUNT&&row==4)return "AUDIO DA INTERFACE";
  if(row==0||row==1)return "APARENCIA";
  if(row>=settings_count(s)-3)return "GERAL";
  if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3)return "VIDEO JOGO";

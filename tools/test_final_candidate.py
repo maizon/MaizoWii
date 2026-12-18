@@ -45,7 +45,7 @@ class FinalCandidateContracts(unittest.TestCase):
         self.assertIn('void ui_boot_message(',ui)
         self.assertIn('ui_boot_message(stage);',read("source/main.c"))
         self.assertGreater(draw.rfind('brand_overlay();'),draw.rfind('topbar(u,l,hid);'))
-        self.assertGreater(draw.rfind('brand_overlay();'),draw.rfind('footer(u);'))
+        self.assertGreater(draw.rfind('brand_overlay();'),draw.rfind('footer(u,c);'))
         self.assertLess(draw.rfind('brand_overlay();'),draw.rfind('maizo_video_present();'))
         self.assertNotIn('label(25,23+dy,"MAIZO"',ui)
 

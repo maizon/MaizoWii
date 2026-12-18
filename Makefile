@@ -10,7 +10,7 @@ CFLAGS := -O2 -g -Wall -Wextra -Wno-unused-parameter $(MACHDEP) -Iinclude -I$(LI
 # Old wii-curl libwiisocket duplicates inet_ntop/inet_pton already provided by
 # libogc 3.2. Keep legacy first definition to satisfy its dependent archive.
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,boot.map -Wl,--allow-multiple-definition -L$(DEVKITPRO)/portlibs/wii/lib -L$(DEVKITPRO)/portlibs/ppc/lib -L$(LIBOGC_LIB)
-LIBS := -lcurl -lpng -lz -lmbedtls -lmbedcrypto -lmbedx509 -lwiisocket -lfat -lwiiuse -lbte -logc -lm
+LIBS := -lcurl -lpng -lz -lmbedtls -lmbedcrypto -lmbedx509 -lwiisocket -lfat -lwiiuse -lbte -lasnd -logc -lm
 STUBFLAGS := $(MACHDEP) -O2 -Wall -Wextra -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables -mno-eabi -mno-sdata -mcpu=750 -I$(LIBOGC_INC)
 
 .PHONY: all clean

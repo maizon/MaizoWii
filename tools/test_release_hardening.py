@@ -47,6 +47,7 @@ class FirstReleaseRegression(unittest.TestCase):
         self.assertIn("state.page=state.settings_return",main)
     def test_classic_first_run_does_not_overwrite_user_settings(self):
         c=src("source/config.c")
-        self.assertIn("c->theme=5;c->layout=2;",c)
+        self.assertIn("c->theme=5;",c)
+        self.assertIn("c->layout=2;",c)
         self.assertIn('if(!strcmp(key,"theme"))c->theme=val%6;',c)
 if __name__=="__main__":unittest.main()

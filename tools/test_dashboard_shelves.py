@@ -41,6 +41,34 @@ class DashboardShelfTests(unittest.TestCase):
         self.assertIn("static const int offsets[5]={0,-1,1,-2,2}", prefetch)
         self.assertIn("cover_prefetch(&library_state.games[idx])", prefetch)
 
+    def test_original_layout_restores_the_legacy_platform_and_game_carousel(self):
+        self.assertIn('"GRADE","LISTA","MODERNO","ORIGINAL"', self.ui)
+        self.assertIn("case 3:carousel(u,l,home);break;", self.ui)
+        self.assertIn("home&&layout==2?\"PRATELEIRAS\"", self.ui)
+        settings = (ROOT / "source/settings.c").read_text()
+        config = (ROOT / "source/config.c").read_text()
+        self.assertIn('if(row==1)return "LAYOUT";', settings)
+        self.assertIn('"GRADE","LISTA","MODERNO","ORIGINAL"', settings)
+        self.assertIn("else if(row==1){v=&c->layout;lim=4;}", settings)
+        self.assertIn("c->layout=val%4;", config)
+        self.assertIn("if(config.layout!=2){", self.main)
+
+    def test_modern_dashboard_motion_and_ui_sounds_are_configurable(self):
+        config = (ROOT / "source/config.c").read_text(encoding="utf-8")
+        settings = (ROOT / "source/settings.c").read_text(encoding="utf-8")
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("if(c->layout==2){", self.ui)
+        self.assertIn("sinf(angle*", self.ui)
+        self.assertIn("ambient_background(u,c,target);", self.ui)
+        self.assertIn("ASND_SetVoice(1,VOICE_STEREO_16BIT_BE", self.ui)
+        self.assertIn("c->ui_sounds=1;", config)
+        self.assertIn('else if(!strcmp(key,"ui_sounds"))c->ui_sounds=!!val;', config)
+        self.assertIn("ui_sounds=%u", config)
+        self.assertIn("case SYSTEM_COUNT:return 9", settings)
+        self.assertIn("SOM DE NAVEGACAO", settings)
+        self.assertIn("c->ui_sounds=!c->ui_sounds", settings)
+        self.assertIn("-lasnd", makefile)
+
 
 if __name__ == "__main__":
     unittest.main()

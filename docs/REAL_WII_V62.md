@@ -27,14 +27,16 @@ símbolos correspondente).
 - Scanner Wii analisa o ID6 real do disco, no início da ISO e no cabeçalho
   embutido do WBFS (0x200), quando o nome de arquivo não contém o ID6.
   Isso NÃO recupera imagem corrompida e NÃO converte ISO em WBFS.
-- Dashboard por prateleiras: Wii, GameCube, PS1, SNES, NES, GBA, GB,
-  mídia e homebrews têm carrosséis independentes de capas. CIMA/BAIXO
-  percorre categorias; ESQUERDA/DIREITA percorre os jogos da categoria;
-  A inicia o item em foco e Y abre a biblioteca completa.
-- A tela da biblioteca mantém GRADE, LISTA e DASHBOARD de destaque.
-  O dashboard mostra o jogo selecionado em arte grande e uma faixa de
-  capas ao redor. START abre Configurações; B retorna ao hub; L/R alterna
-  sistemas na biblioteca.
+- A configuração geral `LAYOUT` oferece GRADE, LISTA, MODERNO e ORIGINAL.
+  MODERNO (padrão) mantém prateleiras independentes de capas para Wii,
+  GameCube, PS1, SNES, NES, GBA, GB, mídia e homebrews. CIMA/BAIXO percorre
+  categorias; ESQUERDA/DIREITA percorre os jogos; A inicia e Y abre a
+  biblioteca completa. ORIGINAL restaura o carrossel de plataformas e jogos
+  da versão anterior; as setas percorrem plataformas e A entra na biblioteca.
+  START abre Configurações; B retorna ao hub; L/R alterna sistemas na
+  biblioteca. No modo MODERNO, o fundo recebe ondas procedurais animadas e
+  a faixa superior de sistemas fica acessível também na home; sons curtos de
+  navegação, confirmação e retorno podem ser desligados nas configurações.
 - Calibração de largura e deslocamento modifica agora também viWidth e
   viXOrigin **da saída VI do frontend MAIZO**, preservando parâmetros de
   modo/entrelaçamento, sem inventar resolução 480p. Os outros homebrews

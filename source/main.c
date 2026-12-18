@@ -179,7 +179,7 @@ static void prefetch_covers(void){
   static const int offsets[]={0,-1,1,-2,2,-3,3};
   int pos=state.selected;
   if(config.layout==0)pos=state.scroll+(int)(round%8);
-  else if(config.layout==2)pos+=offsets[round%5];
+  else if(config.layout==2||config.layout==3)pos+=offsets[round%5];
   else pos+=offsets[round%7];
   if(pos<0||pos>=n)return;
   int idx=library_visible(&library_state,state.system,state.search,0,pos);
@@ -456,6 +456,17 @@ static void handle(const Input*i){
  }
  /* Library shows all games. No favorites filter. */
  if(state.page==PAGE_HOME){
+  if(config.layout!=2){
+   if(i->left)change_system(-1);
+   if(i->right)change_system(1);
+   if(i->up)change_system(config.layout==0?-4:-1);
+   if(i->down)change_system(config.layout==0?4:1);
+   if(i->accept){
+    state.page=PAGE_LIBRARY;state.in_system=1;
+    state.selected=state.scroll=0;
+   }
+   return;
+  }
   int count=library_total(&library_state,state.system,"",0);
   if(count>0&&i->left)state.selected=(state.selected+count-1)%count;
   if(count>0&&i->right)state.selected=(state.selected+1)%count;
@@ -559,7 +570,7 @@ static void handle(const Input*i){
    int columns=config.layout==0?4:1;
    /* Carousel moves horizontally one cover at a time, while grid/list
     * use their own navigation geometry. */
-   if(config.layout==2){
+   if(config.layout==2||config.layout==3){
     if(i->left)state.selected=(state.selected+n-1)%n;
     if(i->right)state.selected=(state.selected+1)%n;
     if(i->up)state.selected=(state.selected+n-1)%n;
@@ -672,7 +683,24 @@ int main(int argc,char**argv){
     in.back=0;
    }
   }
+  Page previous_page=state.page;
+  int previous_system=(int)state.system,previous_selected=state.selected;
+  int previous_settings_row=state.settings_row,previous_search_index=state.search_index;
+  int previous_covers_row=state.covers_row,previous_calibration_row=state.calibration_row;
+  if(in.accept||in.favorite||in.settings||in.search)
+   ui_sfx_event(&config,UI_SFX_CONFIRM);
+  else if(in.back&&state.page!=PAGE_HOME)
+   ui_sfx_event(&config,UI_SFX_BACK);
   handle(&in);
+  if(!in.accept&&!in.favorite&&!in.settings&&!in.search&&!in.back&&
+     (in.up||in.down||in.left||in.right||in.tab_prev||in.tab_next)&&
+     (previous_page==PAGE_SETTINGS||previous_page!=state.page||
+      previous_system!=(int)state.system||previous_selected!=state.selected||
+      previous_settings_row!=state.settings_row||
+      previous_search_index!=state.search_index||
+      previous_covers_row!=state.covers_row||
+      previous_calibration_row!=state.calibration_row))
+   ui_sfx_event(&config,UI_SFX_NAVIGATE);
   retry_missing_storage();
   if(media_ready)library_step(&library_state,10);
   clamp_selection();

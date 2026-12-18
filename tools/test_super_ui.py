@@ -92,7 +92,7 @@ class UiIntegration(unittest.TestCase):
         self.assertIn("maizo_nav_scroll(state.selected,state.scroll,count",main)
         self.assertNotIn("stride%n",main)
 
-    def test_first_boot_opens_carousel_and_usb_mount_still_runs(self):
+    def test_first_boot_opens_modern_dashboard_and_usb_mount_still_runs(self):
         main=self.read("source/main.c")
         config=self.read("source/config.c")
         self.assertIn("int storage_ready=mount_storage(1)",main)
@@ -141,7 +141,7 @@ class UiIntegration(unittest.TestCase):
         self.assertIn("topbar(u,l,hid);",ui)
         self.assertIn("state.storage_usb=storage_usb",main)
         self.assertIn("state.storage_sd=storage_sd",main)
-        self.assertIn("footer(u);",ui)
+        self.assertIn("footer(u,c);",ui)
 
 if __name__=="__main__":
     unittest.main()
