@@ -11,6 +11,7 @@
 
 static unsigned ink=0xfff7f8fau,muted=0xffabbac5u,base=0xff10151au;
 static unsigned surface=0xff202b31u,card=0xff27333au,accent=0xff82afb2u;
+static unsigned mix_rgb(unsigned a,unsigned b,unsigned strength);
 static void quad(float x,float y,float w,float h,unsigned a,unsigned b){
  maizo_video_rect(x,y,w,h,a,b);
 }
@@ -65,10 +66,6 @@ static void label(float x,float y,const char*s,float z,unsigned col){txt(x,y,s,z
 static void clipped(float x,float y,const char*s,float z,unsigned col,int max){
  txt(x,y,s,z,col,max);
 }
-static void label_shadow(float x,float y,const char*s,float z,unsigned col,unsigned shadow){
- if(s&&*s)txt(x+z,y+z,s,z,shadow,80);
- txt(x,y,s,z,col,80);
-}
 static void title_text(float x,float y,const char*s,float z,unsigned col){
  txt(x+(z>1?2:1),y+(z>1?2:1),s,z,0xff000000u,80);
  txt(x,y,s,z,col,80);
@@ -76,11 +73,6 @@ static void title_text(float x,float y,const char*s,float z,unsigned col){
 static void panel(float x,float y,float w,float h,unsigned fill){
  rounded(x,y,w,h,fill);
  quad(x+10,y,w-20,1,mix_rgb(fill,accent,44),mix_rgb(fill,accent,44));
-}
-static void pill(float x,float y,float w,float h,unsigned fill,unsigned border){
- rounded(x,y,w,h,fill);
- rounded(x+1,y+1,w-2,h-2,border);
- rounded(x+2,y+2,w-4,h-4,fill);
 }
 static const char *sys_short[SYSTEM_COUNT]={
  "WII","GC","PS1","SNES","NES","GBA","GBC","VID","HB"

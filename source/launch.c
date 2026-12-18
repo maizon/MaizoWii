@@ -127,7 +127,7 @@ const char*module_name(System sys){
  * both mounted roots.  argv[1] is still the primary launch contract.
  * Each write is best effort and never prevents a valid argv boot. */
 static int maizo_write_nincfg_path(const NIN_CFG *n,const char *dest){
- char tmp[96],backup[96];
+ char tmp[128],backup[128];
  snprintf(tmp,sizeof(tmp),"%s.tmp",dest);
  snprintf(backup,sizeof(backup),"%s.maizobak",dest);
  FILE*f=fopen(tmp,"wb");
@@ -156,19 +156,20 @@ static int maizo_write_nincfg_path(const NIN_CFG *n,const char *dest){
  rename(backup,dest);remove(tmp);return 0;
 }
 static int maizo_write_nincfg_root(const NIN_CFG *n,const char *root){
- char dest[96],dir[96];
+ char dest[128],dir[96];
  int ok=0;
  /* Root is the primary Nintendont location. */
  snprintf(dest,sizeof(dest),"%s:/nincfg.bin",root);
  ok|=maizo_write_nincfg_path(n,dest);
  /* Also write to common app folders so Nintendont finds the same config
-  * regardless of where it was launched from. */
+  * regardless of where it was launched from. Build each path directly
+  * from the short root token so no nested snprintf can truncate it. */
  snprintf(dir,sizeof(dir),"%s:/apps",root); mkdir(dir,0777);
  snprintf(dir,sizeof(dir),"%s:/apps/Nintendont",root); mkdir(dir,0777);
- snprintf(dest,sizeof(dest),"%s:/nincfg.bin",dir);
+ snprintf(dest,sizeof(dest),"%s:/apps/Nintendont/nincfg.bin",root);
  ok|=maizo_write_nincfg_path(n,dest);
  snprintf(dir,sizeof(dir),"%s:/apps/nintendont",root); mkdir(dir,0777);
- snprintf(dest,sizeof(dest),"%s:/nincfg.bin",dir);
+ snprintf(dest,sizeof(dest),"%s:/apps/nintendont/nincfg.bin",root);
  ok|=maizo_write_nincfg_path(n,dest);
  return ok;
 }
