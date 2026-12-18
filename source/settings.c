@@ -151,7 +151,7 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
   return;
  }
  if(row==0){const char*themes[]={"VIOLETA","TURQUESA","CORAL","GRAFITE","OLED","CLASSICO"};snprintf(dest,cap,"%s",themes[v%6]);return;}
- if(row==1){const char *layouts[]={"GRADE","LISTA","CARROSSEL"};snprintf(dest,cap,"%s",layouts[v%3]);return;}
+ if(row==1){const char *layouts[]={"GRADE","LISTA","DASHBOARD"};snprintf(dest,cap,"%s",layouts[v%3]);return;}
  if(s==SYSTEM_COUNT&&row==2){snprintf(dest,cap,"%s",v?"LIGADO":"DESLIGADO");return;}
  if(s==SYSTEM_WII){if(row==2)snprintf(dest,cap,"IOS %u",v);
   else if(v==2)snprintf(dest,cap,"AMBAS / AUTO");

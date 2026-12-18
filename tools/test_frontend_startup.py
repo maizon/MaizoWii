@@ -78,9 +78,9 @@ class WiiFrontendBootSafety(unittest.TestCase):
         self.assertIn("ambient_background(u);",ui)
         self.assertIn("page_transition(u);",ui)
         self.assertIn("rounded_alpha(x,y,w,h,fill,226)",ui)
-        self.assertIn("if(delta==0){x-=10;y-=10;w+=20;h+=20;}",ui)
-        self.assertIn("carousel_deck(u,l,home,focused);",ui)
-        self.assertIn("maizo_video_rect_alpha(x,y+h-13,w,13",ui)
+        self.assertIn("static void shelf_dashboard(const State*u,const Library*l)",ui)
+        self.assertIn("if(home){shelf_dashboard(u,l);return;}",ui)
+        self.assertIn("maizo_video_rect_alpha(hero_x,hero_y+hero_h-18,hero_w,18",ui)
         self.assertIn("maizo_video_fade_out(8)",ui)
         self.assertNotIn("GX_",ui)
 

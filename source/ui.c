@@ -1,9 +1,8 @@
 /* MAIZO Wii: full-width, gamepad-first catalog UI.
  * 4:3 CRT logical canvas 640x480. Drawing goes through the VI/GX backend API.
- * Three identical library/system layouts: grid, split list and carousel. */
+ * Three identical library/system layouts: grid, split list and console dashboard. */
 #include "app.h"
 #include "video_sw.h"
-#include "carousel_layout.h"
 #include "cover_download.h"
 #include "font8x8.h"
 #include <string.h>
@@ -93,7 +92,7 @@ static void panel(float x,float y,float w,float h,unsigned fill){
 static const char *sys_short[SYSTEM_COUNT]={
  "WII","GC","PS1","SNES","NES","GBA","GBC","VID","HB"
 };
-static const char *layout_name[3]={"GRADE","LISTA","CARROSSEL"};
+static const char *layout_name[3]={"GRADE","LISTA","DASHBOARD"};
 static const char *premium_themes[6]={"VIOLETA","TURQUESA","CORAL","GRAFITE","OLED","CLASSICO"};
 static const char *sys_names[SYSTEM_COUNT]={
  "NINTENDO WII","GAMECUBE","PLAYSTATION","SUPER NINTENDO",
@@ -225,31 +224,12 @@ static void ambient_background(const State*u){
                          accent,alpha);
  }
 }
-static void game_metadata(const Game*,float);
-static void carousel_deck(const State*u,const Library*l,int home,int focused){
- rounded_alpha(42,367,556,69,0xff101920u,232);
- quad(56,367,528,1,mix_rgb(0xff101920u,accent,96),
-      mix_rgb(0xff101920u,accent,24));
- label(61,375,home?"SISTEMA EM FOCO":"JOGO EM FOCO",0.70f,accent);
- const char*name=item_name(u,l,home,focused);
- int length=(int)strlen(name);if(length>39)length=39;
- float scale=length>27?1.02f:length>19?1.18f:1.42f;
- clipped(320.0f-length*4.0f*scale,387,name,scale,ink,length);
- if(home){
-  char games[64];
-  snprintf(games,sizeof(games),"%d JOGOS  /  %s",
-    library_total(l,(System)focused,"",0),
-    module_available((System)focused)?"PRONTO PARA ABRIR":"MODULO AUSENTE");
-  clipped(61,414,games,0.82f,muted,54);
- }else{
-  const Game*g=game_at(u,l,home,focused);
-  if(g)game_metadata(g,407);
- }
- int total=count_items(u,l,home);
- char position[16];
- snprintf(position,sizeof(position),"%02d / %02d",focused+1,total);
- label(532,375,position,0.72f,muted);
+static void dashboard_badge(float x,float y,float w,const char*text,unsigned color){
+ rounded_alpha(x,y,w,23,color,32);
+ quad(x,y,2,23,color,color);
+ clipped(x+8,y+8,text,0.78f,color,24);
 }
+static void game_metadata(const Game*,float);
 static void page_transition(const State*u){
  static int previous_page=-1;
  static unsigned phase=9;
@@ -271,7 +251,7 @@ static void footer(const State*u){
  if(u->page==PAGE_LIBRARY)
   msg="A ABRIR  Y DETALHES  B INICIO  START SISTEMA  Z BUSCA";
  else if(u->page==PAGE_HOME)
-  msg="A ENTRAR  SETAS SISTEMAS  START GERAIS  Z REINDEXAR";
+  msg="A INICIAR  Y TODOS OS JOGOS  CIMA/BAIXO CATEGORIAS  ESQ/DIR JOGOS";
  else if(u->page==PAGE_DETAIL)
   msg="A INICIAR  Y OPCOES DO JOGO  B VOLTAR  START SISTEMA";
  else if(u->page==PAGE_SETTINGS)
@@ -310,19 +290,26 @@ static void game_metadata(const Game *g,float y){
 static void section_title(const State*u,const Library*l,const Config*c,int home){
  char s[110];
  int n=count_items(u,l,home);
- title_text(26,81,home?"ESCOLHA UMA PLATAFORMA":system_title(u->system),1.52f,ink);
- snprintf(s,sizeof(s),"%s  -  %d %s  -  %s",layout_name[layout_of(c)],n,
+ title_text(26,79,home?"MAIZO GAME HUB":system_title(u->system),1.72f,ink);
+ snprintf(s,sizeof(s),"%s  -  %d %s  -  %s",
+    home?"PRATELEIRAS":layout_name[layout_of(c)],n,
     home?"SISTEMAS":"ITENS",l->scanning?"INDEXANDO...":"PRONTO");
- clipped(28,112,s,0.90f,muted,84);
+ clipped(28,111,s,0.90f,muted,84);
  /* Storage snapshot: zero FAT I/O in this frame. Particularly useful on
   * Priiloader cold autoboot when the USB device arrives late. */
- panel(446,78,170,36,0xff18232au);
- label(458,91,"USB",0.84f,muted);
- label(486,91,u->storage_usb?"OK":"--",0.84f,
+ panel(421,78,195,36,0xff18232au);
+ label(432,91,"USB",0.84f,muted);
+ label(460,91,u->storage_usb?"OK":"--",0.84f,
        u->storage_usb?0xff77d5a6u:0xffe2a68au);
- label(526,91,"SD",0.84f,muted);
- label(546,91,u->storage_sd?"OK":"--",0.84f,
+ label(498,91,"SD",0.84f,muted);
+ label(520,91,u->storage_sd?"OK":"--",0.84f,
        u->storage_sd?0xff77d5a6u:0xffe2a68au);
+ unsigned renderer=c->video_backend?accent:0xff53616au;
+ rounded_alpha(566,84,42,23,renderer,c->video_backend?232:190);
+ if(c->video_backend)
+  rounded(566,84,2,23,accent);
+ label(578,92,c->video_backend?"GX":"VI",0.78f,
+       c->video_backend?0xff10171bu:muted);
 }
 static void grid_tile(const State*u,const Library*l,int home,int pos,
                       float x,float y){
@@ -379,16 +366,13 @@ static void split_list(const State*u,const Library*l,int home){
   }
  }
 }
-/* Premium carousel: no counters or hints on the home and game library. */
-static void carousel(const State*u,const Library*l,int home){
- int n=count_items(u,l,home);
+/* Console-style showcase: one cinematic feature card and a stable cover rail.
+ * The selected item stays centered; only artwork and focus state change. */
+static void dashboard(const State*u,const Library*l){
+ int n=count_items(u,l,0);
  if(n<=0)return;
- int focused=home?(int)u->system:u->selected;
- static const int order[5]={-2,2,-1,1,0};
- /* Pixel-stable slots: NEVER translate the whole row on a selection event.
-  * The previous global 'shift' moved every cover ~9 pixels and then
-  * stepped back, producing wobble/flicker on CRT and Dolphin. Only the
-  * selected card gets a fixed, pixel-aligned size increase. */
+ int focused=u->selected;
+ const Game*g=game_at(u,l,0,focused);
  static int previous_focus=-1,previous_page=-1,focus_frames=8;
  if(previous_page!=(int)u->page){
   previous_focus=focused;previous_page=(int)u->page;focus_frames=8;
@@ -407,36 +391,158 @@ static void carousel(const State*u,const Library*l,int home){
   }
   focus_color=0xff000000u|rgb;
  }
- /* Give the focused artwork more visual weight without changing the
-  * neighboring slots or introducing a GPU/video-mode dependency. */
- quad(120,356,400,1,mix_rgb(base,accent,66),mix_rgb(base,accent,18));
- quad(196,358,248,2,mix_rgb(base,accent,36),mix_rgb(base,accent,12));
- unsigned sweep_x=132u+(unsigned)(u->frame*3u%376u);
- maizo_video_rect_alpha((float)sweep_x,356,26,1,accent,74);
+ rounded_alpha(28,128,584,194,0xff101820u,238);
+ quad(29,128,582,2,mix_rgb(0xff101820u,accent,138),
+      mix_rgb(0xff101820u,accent,40));
+ quad(438,132,170,184,mix_rgb(base,accent,29),
+      mix_rgb(base,accent,8));
+ label(51,148,"EM DESTAQUE",0.82f,accent);
+ const char*name=g?g->name:"SEM TITULO";
+ int length=(int)strlen(name);
+ float scale=length>31?1.12f:length>24?1.25f:1.42f;
+ title_text(50,174,name,scale,ink);
+ char summary[72];
+ if(g&&g->year)
+  snprintf(summary,sizeof(summary),"%s  /  LANCAMENTO %u",
+           module_name(u->system),(unsigned)g->year);
+ else snprintf(summary,sizeof(summary),"%s  /  SUA COLECAO",
+                module_name(u->system));
+ clipped(53,207,summary,0.92f,muted,48);
+ dashboard_badge(52,234,92,sys_short[u->system],accent);
+ char year[20];snprintf(year,sizeof(year),"ANO %u",g?(unsigned)g->year:0u);
+ dashboard_badge(151,234,88,g&&g->year?year:"ANO --",muted);
+ dashboard_badge(248,234,134,g&&g->favorite?"FAVORITO":"NA BIBLIOTECA",
+                 g&&g->favorite?accent:muted);
+ int ready=module_available(u->system);
+ unsigned ready_color=ready?0xff67d8a5u:0xffe58b83u;
+ rounded_alpha(52,270,188,34,ready_color,ready?38:32);
+ rounded(52,270,3,34,ready_color);
+ label(64,282,ready?"A  INICIAR JOGO":"MODULO INDISPONIVEL",0.91f,
+       ready?ink:0xffffd6d2u);
+ rounded_alpha(250,270,132,34,surface,225);
+ clipped(263,282,"Y  DETALHES",0.84f,ink,20);
+ if(g&&g->id[0]){
+  char id[24];snprintf(id,sizeof(id),"ID  %.6s",g->id);
+  clipped(52,310,id,0.72f,muted,20);
+ }
+ const float hero_x=472,hero_y=140,hero_w=118,hero_h=162;
+ rounded(hero_x+4,hero_y+6,hero_w,hero_h,0xff080c12u);
+ rounded_alpha(hero_x-5,hero_y-5,hero_w+10,hero_h+10,accent,62);
+ rounded(hero_x-2,hero_y-2,hero_w+4,hero_h+4,focus_color);
+ art(u,l,0,focused,hero_x,hero_y,hero_w,hero_h);
+ maizo_video_rect_alpha(hero_x,hero_y+hero_h-18,hero_w,18,0xff081017u,74);
+
+ label(31,332,"SUA BIBLIOTECA",0.78f,muted);
+ static const int order[5]={-2,2,-1,1,0};
+ static const float tile_x[5]={28,496,145,379,262};
  for(int i=0;i<5;i++){
-  int delta=order[i],pos=focused+delta;
-  if(pos<0||pos>=n)continue;
-  MaizoCardSlot slot;
-  if(!maizo_card_slot(delta,&slot))continue;
-  float x=(float)slot.x,y=(float)slot.y;
-  float w=(float)slot.w,h=(float)slot.h;
-  if(delta==0){x-=10;y-=10;w+=20;h+=20;}
-  /* Shadow and background must not move when another card is selected. */
-  rounded(x+4,y+7,w,h,0xff080c12u);
-  if(delta==0){
-   rounded_alpha(x-5,y-5,w+10,h+10,focus_color,92);
+  int delta=order[i];
+  int pos=(focused+delta+n)%n;
+  int duplicate=0;
+  for(int j=0;j<i;j++)
+   if((focused+order[j]+n)%n==pos)duplicate=1;
+  if(duplicate)continue;
+  float x=tile_x[i],y=344,w=110,h=84;
+  int selected=delta==0;
+  if(selected){x-=3;y-=6;w+=6;h+=12;}
+  rounded(x+3,y+5,w,h,0xff080c12u);
+  if(selected){
+   rounded_alpha(x-6,y-6,w+12,h+12,focus_color,
+                 24u+(unsigned)focus_frames*4u);
    rounded(x-2,y-2,w+4,h+4,focus_color);
   }
-  rounded(x-3,y-3,w+6,h+6,0xff29343du);
-  art(u,l,home,pos,x,y,w,h);
-  if(delta==0){
-   maizo_video_rect_alpha(x,y,w,17,0xfff4fbffu,18);
-   maizo_video_rect_alpha(x,y+h-13,w,13,0xff081017u,48);
-   quad(x+4,y+4,2,h-8,mix_rgb(0xff29343du,accent,72),
-        mix_rgb(0xff29343du,accent,12));
+  rounded(x,y,w,h,selected?0xff263a43u:card);
+  art(u,l,0,pos,x+33,y+5,44,59);
+  clipped(x+5,y+69,item_name(u,l,0,pos),0.75f,
+          selected?ink:muted,16);
+  const Game*tile_game=game_at(u,l,0,pos);
+  if(tile_game&&tile_game->favorite){
+   quad(x+w-9,y+7,4,4,accent,accent);
   }
  }
- carousel_deck(u,l,home,focused);
+}
+static void shelf_dashboard(const State*u,const Library*l){
+ static const int offsets[3]={-1,0,1};
+ static const int order[5]={-2,2,-1,1,0};
+ static const float row_y[3]={132,232,332};
+ static const float cover_x[5]={230,514,301,443,372};
+ for(int row=0;row<3;row++){
+  int delta=offsets[row];
+  int sys=((int)u->system+delta+SYSTEM_COUNT)%SYSTEM_COUNT;
+  int count=library_total(l,(System)sys,"",0);
+  int selected=delta==0?u->selected:u->home_selected[sys];
+  if(selected<0)selected=0;
+  if(count>0&&selected>=count)selected=count-1;
+  float y=row_y[row];
+  int focused=delta==0;
+  unsigned fill=focused?0xff18242cu:0xff111a21u;
+  rounded_alpha(25,y,590,94,fill,focused?238:204);
+  if(focused){
+   rounded(25,y,3,94,accent);
+   quad(40,y,565,1,mix_rgb(fill,accent,58),mix_rgb(fill,accent,18));
+  }
+  const char*system_name=system_title((System)sys);
+  int system_name_len=(int)strlen(system_name);
+  float system_name_scale=focused?
+    system_name_len>16?0.78f:system_name_len>13?0.88f:1.05f:
+    system_name_len>16?0.70f:0.82f;
+  title_text(40,y+13,system_name,system_name_scale,focused?ink:muted);
+  char category[16];snprintf(category,sizeof(category),"%02d/%02d",
+                              sys+1,SYSTEM_COUNT);
+  label(174,y+17,category,0.68f,focused?accent:muted);
+  char summary[24];snprintf(summary,sizeof(summary),"%d JOGOS",count);
+  clipped(41,y+41,summary,0.74f,muted,16);
+  int ready=module_available((System)sys);
+  unsigned ready_color=ready?0xff67d8a5u:0xffd9988du;
+  quad(113,y+43,5,5,ready_color,ready_color);
+  clipped(123,y+41,ready?"PRONTO":"INDISPONIVEL",0.69f,
+          ready?ready_color:0xffd9988du,14);
+  art(u,l,1,sys,181,y+31,32,44);
+  int current_game=library_visible(l,(System)sys,"",0,selected);
+  if(current_game>=0){
+   const Game*g=&l->games[current_game];
+   int name_len=(int)strlen(g->name);if(name_len>19)name_len=19;
+   clipped(41,y+67,g->name,0.68f,focused?accent:muted,name_len);
+  }else if(!count){
+   clipped(41,y+67,"SEM ITENS",0.68f,muted,16);
+  }
+  if(count<=0){
+   rounded_alpha(226,y+7,356,78,0xff121b22u,190);
+   clipped(244,y+41,"NENHUM JOGO NESTA CATEGORIA",0.86f,muted,38);
+   continue;
+  }
+  for(int slot=0;slot<5;slot++){
+   int position=order[slot];
+   int pos=(selected+position+count)%count;
+   int duplicate=0;
+   for(int prior=0;prior<slot;prior++)
+    if((selected+order[prior]+count)%count==pos)duplicate=1;
+   if(duplicate)continue;
+   float x=cover_x[slot],card_y=y+7,w=54,h=62;
+   int centered=position==0;
+   if(centered){x-=3;card_y-=2;w+=6;h+=4;}
+   rounded(x+2,card_y+3,w,h,0xff080c12u);
+   if(centered){
+    unsigned border=focused?accent:mix_rgb(surface,accent,62);
+    rounded_alpha(x-4,card_y-4,w+8,h+8,border,focused?75:30);
+    rounded(x-1,card_y-1,w+2,h+2,border);
+   }
+   rounded(x,card_y,w,h,focused&&centered?0xff293a43u:card);
+   int game_index=library_visible(l,(System)sys,"",0,pos);
+   if(game_index>=0&&game_index<l->count){
+    const Game*g=&l->games[game_index];
+    if(!cover_draw(g,x+3,card_y+2,w-6,h-4)){
+     rounded(x+3,card_y+2,w-6,h-4,0xff344550u);
+     quad(x+7,card_y+6,w-14,2,accent,accent);
+     clipped(x+7,card_y+30,sys_short[sys],0.68f,ink,7);
+    }
+    clipped(x-2,y+73,g->name,0.72f,
+            focused&&centered?ink:muted,9);
+   }
+   if(focused&&centered)
+    quad(x+3,y+91,w-6,2,accent,accent);
+  }
+ }
 }
 static void no_items(const State*u,const Library*l){
  rounded(44,140,552,270,surface);
@@ -452,9 +558,10 @@ static void catalog(const State*u,const Library*l,const Config*c,int home){
  /* Shared title and live storage status on BOTH home and game libraries. */
  section_title(u,l,c,home);
  if(!count_items(u,l,home)){no_items(u,l);return;}
+ if(home){shelf_dashboard(u,l);return;}
  switch(layout_of(c)){
   case 1:split_list(u,l,home);break;
-  case 2:carousel(u,l,home);break;
+  case 2:dashboard(u,l);break;
   default:grid(u,l,c,home);break;
  }
 }
@@ -537,8 +644,8 @@ static void welcome(const Config*c){
  panel(42,214,559,174,surface);
  quad(42,214,559,3,accent,accent);
  label(69,248,"100% GAMEPAD",1.30f,ink);
- label(69,284,"GRADE  |  LISTA  |  CARROSSEL",1.10f,muted);
- label(69,320,"USB + SD  |  CAPAS  |  CONFIG POR JOGO",1.00f,muted);
+ label(69,284,"PRATELEIRAS POR SISTEMA  |  CAPAS  |  CONTROLE",1.10f,muted);
+ label(69,320,"WII  |  GAMECUBE  |  RETRO  |  VIDEO  |  HOMEBREWS",0.88f,muted);
  char s[65];snprintf(s,sizeof(s),"TEMA: %s   <  >",premium_themes[c->theme%6]);
  label(69,352,s,1.05f,accent);
 }

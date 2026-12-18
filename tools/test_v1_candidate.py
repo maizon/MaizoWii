@@ -26,7 +26,7 @@ class CandidateContracts(unittest.TestCase):
         self.assertIn("void maizo_video_icon(",video)
         self.assertIn("int alpha=src[offset]",video)
         self.assertIn("cover_draw_icon(",cache)
-        self.assertIn("static Cache cache[27]",cache)
+        self.assertIn("static Cache cache[36]",cache)
     def test_art_sources_are_real_and_cancelable(self):
         dl=code("source/cover_download.c")
         for marker in ("https://art.gametdb.com", "https://thumbnails.libretro.com",

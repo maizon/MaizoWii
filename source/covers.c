@@ -11,9 +11,9 @@
 #define COV_H 176
 #define COV_BYTES (COV_W*COV_H*4)
 typedef struct { char key[120]; void *pixels; int valid; int system; unsigned last; unsigned height,tint; } Cache;
-/* Nine resident icons are isolated from nine LRU game covers so changing
- * games never evicts the top navigation artwork. No FAT IO during draw. */
-static Cache cache[27];static unsigned clock_id=0;
+/* Platform icons have isolated caches; eighteen game covers keep the three
+ * visible five-cover shelves resident without evicting their artwork. */
+static Cache cache[36];static unsigned clock_id=0;
 static int platform_icon(const Game*g){
  static const char*keys[SYSTEM_COUNT]={
   "IWII","IGC","IPS1","ISNES","INES","IGBA","IGB","IMEDIA","IHB"
@@ -36,7 +36,8 @@ static Cache*lookup(const Game*g,int allow_io){
  if(!g||g->system<0||g->system>=SYSTEM_COUNT)return NULL;
  char key[120];key_for(g,key,sizeof(key));if(!*key)return NULL;
  const int kind=platform_icon(g)?(g->id[0]=='T'?2:1):0;
- const int first=kind==1?0:kind==2?9:18,stop=first+9;
+ const int first=kind==1?0:kind==2?9:18;
+ const int stop=first+(kind==0?18:9);
  clock_id++;
  for(int j=first;j<stop;j++)if(cache[j].key[0]&&cache[j].system==(int)g->system&&!strcmp(cache[j].key,key)){
   cache[j].last=clock_id;return cache[j].valid?&cache[j]:NULL;

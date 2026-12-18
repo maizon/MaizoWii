@@ -78,10 +78,15 @@ class WiiRecoverySourceGuards(unittest.TestCase):
         self.assertIn("mode->viWidth=",video)
         self.assertIn("mode->viXOrigin=",video)
         self.assertIn("VIDEO_Configure(mode);",video)
-    def test_three_shared_home_and_game_layouts(self):
+    def test_library_layouts_and_home_game_shelves(self):
         ui=self.source("source/ui.c")
         cfg=self.source("source/config.c")
-        self.assertIn('"GRADE","LISTA","CARROSSEL"',ui)
+        app=self.source("include/app.h")
+        main=self.source("source/main.c")
+        self.assertIn('"GRADE","LISTA","DASHBOARD"',ui)
+        self.assertIn("if(home){shelf_dashboard(u,l);return;}",ui)
+        self.assertIn("home_selected[SYSTEM_COUNT]",app)
+        self.assertIn("state.system=SYSTEM_WII;",main)
         self.assertIn("case PAGE_HOME:catalog(u,l,c,1)",ui)
         self.assertIn("case PAGE_LIBRARY:catalog(u,l,c,0)",ui)
         self.assertIn("c->layout=val%3;",cfg)

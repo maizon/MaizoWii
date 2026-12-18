@@ -32,10 +32,9 @@ class PremiumUpdateContracts(unittest.TestCase):
         self.assertIn("ImageOps.contain", builder)
         self.assertIn('rglob("*.png")', builder)
         ui = source("source/ui.c")
-        self.assertIn("maizo_card_slot(delta,&slot)", ui)
-        geometry = source("source/carousel_layout.c")
-        self.assertIn("{240,127,160,220}", geometry)
-        self.assertIn("{116,169,112,154}", geometry)
+        self.assertIn("static void shelf_dashboard(", ui)
+        self.assertIn("static const float row_y[3]", ui)
+        self.assertIn("static const float cover_x[5]", ui)
         self.assertNotIn("x+=shift",ui)
         covers = source("source/covers.c")
         self.assertIn("(hdr[7]!=128&&hdr[7]!=160&&hdr[7]!=176)", covers)
@@ -43,6 +42,23 @@ class PremiumUpdateContracts(unittest.TestCase):
         video = source("source/video_sw.c")
         self.assertIn("tex_h!=128&&tex_h!=160&&tex_h!=176", video)
         self.assertIn("int ty=(py-y0)*(int)tex_h/", video)
+
+    def test_home_shelves_have_independent_selection_and_vertical_navigation(self):
+        app = source("include/app.h")
+        main = source("source/main.c")
+        ui = source("source/ui.c")
+        self.assertIn("home_selected[SYSTEM_COUNT]", app)
+        self.assertIn("state.home_selected[state.system]=state.selected", main)
+        home = main.split("/* Library shows all games. No favorites filter. */", 1)[1].split(
+            "if(state.page==PAGE_SETTINGS){", 1)[0]
+        self.assertIn("if(i->up)change_system(-1)", home)
+        self.assertIn("if(i->down)change_system(1)", home)
+        self.assertIn("if(count>0&&i->left)", home)
+        self.assertIn("if(count>0&&i->right)", home)
+        self.assertIn("library_total(l,(System)sys", ui)
+        self.assertIn("cover_draw(g,x+3,card_y+2,w-6,h-4)", ui)
+        self.assertIn("play_game(idx,PAGE_HOME)", main)
+        self.assertIn("Y TODOS OS JOGOS", ui)
 
     def test_system_scoped_covers_and_both_devices(self):
         covers = source("source/covers.c")

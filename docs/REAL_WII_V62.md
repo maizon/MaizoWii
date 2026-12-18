@@ -27,10 +27,14 @@ símbolos correspondente).
 - Scanner Wii analisa o ID6 real do disco, no início da ISO e no cabeçalho
   embutido do WBFS (0x200), quando o nome de arquivo não contém o ID6.
   Isso NÃO recupera imagem corrompida e NÃO converte ISO em WBFS.
-- Interface sem barra lateral. Menu de sistemas e biblioteca compartilham
-  três layouts: GRADE com cards do mesmo tamanho, LISTA com títulos à
-  esquerda e capa à direita, CARROSSEL com capas centrais deslizantes.
-  START abre Configurações; B volta; L/R alterna sistemas.
+- Dashboard por prateleiras: Wii, GameCube, PS1, SNES, NES, GBA, GB,
+  mídia e homebrews têm carrosséis independentes de capas. CIMA/BAIXO
+  percorre categorias; ESQUERDA/DIREITA percorre os jogos da categoria;
+  A inicia o item em foco e Y abre a biblioteca completa.
+- A tela da biblioteca mantém GRADE, LISTA e DASHBOARD de destaque.
+  O dashboard mostra o jogo selecionado em arte grande e uma faixa de
+  capas ao redor. START abre Configurações; B retorna ao hub; L/R alterna
+  sistemas na biblioteca.
 - Calibração de largura e deslocamento modifica agora também viWidth e
   viXOrigin **da saída VI do frontend MAIZO**, preservando parâmetros de
   modo/entrelaçamento, sem inventar resolução 480p. Os outros homebrews
@@ -50,8 +54,9 @@ símbolos correspondente).
 2. Extrair novo `MAIZOWII-PREVIEW-USB-SD` na raiz do pendrive, com
    `usb:/apps/maizo/boot.dol` e os demais `apps/...`.
 3. Abrir MAIZO primeiro por **outro homebrew que já funciona** para medir
-   separadamente frontend e canal. Ver indicadores USB e HID no canto,
-   navegar com o controle e conferir módulos. Repetir pelo WAD v6.
+   separadamente frontend e canal. Ver indicadores USB e SD, percorrer as
+   prateleiras com controles USB HID/Wii/GameCube, conferir capas e módulos.
+   Repetir pelo WAD v6.
 4. Alterar largura VI na tela de calibração aos poucos; não aumentar
    exageradamente para além da área segura da CRT. Isso não afeta Nintendont
    nem WiiMC, e não substitui calibração própria do televisor.

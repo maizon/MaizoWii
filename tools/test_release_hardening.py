@@ -27,12 +27,13 @@ class FirstReleaseRegression(unittest.TestCase):
         self.assertIn("n.VideoOffset=(s8)x",launch)
         # The frontend VI TV standard is never exported blindly.
         self.assertNotIn("frontend_video_mode=",launch)
-    def test_nine_resident_icons_and_visible_selection_ring(self):
+    def test_platform_icons_and_three_shelf_covers_have_resident_caches(self):
         ui=src("source/ui.c")
         cover=src("source/covers.c")
         self.assertIn("tab_halo((int)x+22,31+dy)",ui)
         self.assertIn("cover_draw_icon(&icon,x+10,17+dy,24,30)",ui)
-        self.assertIn("static Cache cache[27]",cover)
+        self.assertIn("static Cache cache[36]",cover)
+        self.assertIn("kind==0?18:9",cover)
         self.assertIn("const int first=kind==1?0:kind==2?9:18",cover)
         self.assertNotIn("fopen(",ui)
     def test_homebrew_details_show_meta_description_and_per_game_options(self):

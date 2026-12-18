@@ -147,10 +147,21 @@ static void prefetch_covers(void){
  if(!media_ready)return;
  unsigned round=cover_cycle++;
  if(state.page==PAGE_HOME){
-  unsigned system=round%SYSTEM_COUNT;
-  Game icon={0};icon.system=(System)system;
-  snprintf(icon.id,sizeof(icon.id),"%s",icon_codes[system]);
-  cover_prefetch(&icon);
+  static const int offsets[5]={0,-1,1,-2,2};
+  unsigned system=(round/6u)%SYSTEM_COUNT;
+  if(round%6u==0){
+   Game icon={0};icon.system=(System)system;
+   snprintf(icon.id,sizeof(icon.id),"%s",icon_codes[system]);
+   cover_prefetch(&icon);
+  }else{
+   int count=library_total(&library_state,(System)system,"",0);
+   if(count<=0)return;
+   int selected=system==(unsigned)state.system?state.selected:
+                state.home_selected[system];
+   int pos=(selected+offsets[round%6u-1]+count)%count;
+   int idx=library_visible(&library_state,(System)system,"",0,pos);
+   if(idx>=0)cover_prefetch(&library_state.games[idx]);
+  }
  }else if(state.page==PAGE_LIBRARY){
   /* After reindex/hotplug a cover_reset clears icons too. Refill pinned
    * console artwork in small slices without blocking frame rendering. */
@@ -181,13 +192,20 @@ static void prefetch_covers(void){
 static void clamp_selection(void){
  int count=total();if(state.selected>=count)state.selected=count?count-1:0;
  if(state.selected<0)state.selected=0;
+ if(state.page==PAGE_HOME||
+    (state.page==PAGE_LIBRARY&&state.in_system))
+  state.home_selected[state.system]=state.selected;
  state.scroll=maizo_nav_scroll(state.selected,state.scroll,count,
                                  config.layout==0?4:1,8);
 }
-static void change_system(int diff){state.system=(System)((state.system+SYSTEM_COUNT+diff)%SYSTEM_COUNT);
- state.selected=0;state.scroll=0;state.favorites=0;state.search[0]=0;
+static void change_system(int diff){
+ if(state.page==PAGE_HOME)state.home_selected[state.system]=state.selected;
+ state.system=(System)((state.system+SYSTEM_COUNT+diff)%SYSTEM_COUNT);
+ state.selected=state.page==PAGE_HOME?state.home_selected[state.system]:0;
+ state.scroll=0;state.favorites=0;state.search[0]=0;
  if(state.page==PAGE_DETAIL)state.page=PAGE_LIBRARY;
- state.settings_row=0;}
+ state.settings_row=0;
+}
 static void close_settings(void){
  if(state.settings_for_game){
   int idx=state.detail;
@@ -438,10 +456,23 @@ static void handle(const Input*i){
  }
  /* Library shows all games. No favorites filter. */
  if(state.page==PAGE_HOME){
-  if(i->left)change_system(-1);if(i->right)change_system(1);
-  if(i->up)change_system(config.layout==0?-4:-1);
-  if(i->down)change_system(config.layout==0?4:1);
-  if(i->accept){state.page=PAGE_LIBRARY;state.in_system=1;state.selected=state.scroll=0;}
+  int count=library_total(&library_state,state.system,"",0);
+  if(count>0&&i->left)state.selected=(state.selected+count-1)%count;
+  if(count>0&&i->right)state.selected=(state.selected+1)%count;
+  state.home_selected[state.system]=state.selected;
+  if(i->up)change_system(-1);
+  if(i->down)change_system(1);
+  if(i->favorite||(!count&&(i->accept))){
+   state.page=PAGE_LIBRARY;state.in_system=1;
+   state.selected=state.home_selected[state.system];state.scroll=0;
+  }else if(i->accept){
+   int idx=library_visible(&library_state,state.system,"",0,state.selected);
+   if(idx>=0)play_game(idx,PAGE_HOME);
+   else{
+    state.page=PAGE_LIBRARY;state.in_system=1;
+    state.selected=state.scroll=0;
+   }
+  }
   return;
  }
  if(state.page==PAGE_SETTINGS){
@@ -588,14 +619,14 @@ int main(int argc,char**argv){
  int nincfg_sync_failed=module_available(SYSTEM_GC)&&
                         !module_sync_nintendont(&config,NULL);
  memset(&state,0,sizeof(state));
- state.system=SYSTEM_GC;
+ state.system=SYSTEM_WII;
  state.covers_mask=0x7fu;
  state.info_return=PAGE_HOME;
  state.settings_return=PAGE_HOME;
  state.settings_global=1;
  state.in_system=0;
  state.storage_usb=storage_usb;state.storage_sd=storage_sd;
- /* Start in the carousel, without the first-run wizard. */
+ /* Start on the Wii shelf, without the first-run wizard. */
   state.page=PAGE_HOME;
  if(nincfg_sync_failed){
   snprintf(state.info,sizeof(state.info),gx_fallback?
@@ -611,7 +642,7 @@ int main(int argc,char**argv){
  if(media_ready)library_begin(&library_state);
  else memset(&library_state,0,sizeof(library_state));
  ui_boot_message("CARREGANDO CAPAS...");
- /* Boot splash makes initialization explicit; the carousel never waits
+ /* Boot splash makes initialization explicit; dashboard shelves never wait
   * for storage during a redraw. Platform tiles are loaded once here. */
  if(media_ready){
   for(int system=0;system<SYSTEM_COUNT;system++){

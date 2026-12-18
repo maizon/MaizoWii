@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Dashboard shelf geometry and category-navigation contracts."""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DashboardShelfTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ui = (ROOT / "source/ui.c").read_text(encoding="utf-8")
+        cls.main = (ROOT / "source/main.c").read_text(encoding="utf-8")
+
+    def test_shelf_cards_stay_inside_the_480_line_dashboard(self):
+        row_text = re.search(r"row_y\[3\]=\{([^}]+)\}", self.ui).group(1)
+        cover_text = re.search(r"cover_x\[5\]=\{([^}]+)\}", self.ui).group(1)
+        rows = [float(value) for value in row_text.split(",")]
+        covers = [float(value) for value in cover_text.split(",")]
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(covers), 5)
+        self.assertEqual(covers[4], 372)
+        self.assertTrue(all(y >= 120 and y + 94 <= 444 for y in rows))
+        self.assertTrue(all(x >= 25 and x + 60 <= 615 for x in covers))
+        self.assertIn("static const int offsets[3]={-1,0,1}", self.ui)
+        self.assertIn("static const int order[5]={-2,2,-1,1,0}", self.ui)
+
+    def test_home_has_a_carousel_per_system_and_remembers_each_selection(self):
+        app = (ROOT / "include/app.h").read_text(encoding="utf-8")
+        self.assertIn("home_selected[SYSTEM_COUNT]", app)
+        self.assertIn("library_total(l,(System)sys", self.ui)
+        self.assertIn("cover_draw(g,x+3,card_y+2,w-6,h-4)", self.ui)
+        self.assertIn("if(i->up)change_system(-1)", self.main)
+        self.assertIn("if(i->down)change_system(1)", self.main)
+        self.assertIn("if(count>0&&i->left)", self.main)
+        self.assertIn("if(count>0&&i->right)", self.main)
+        self.assertIn("play_game(idx,PAGE_HOME)", self.main)
+        prefetch = self.main.split("static void prefetch_covers(void)", 1)[1].split(
+            "static void clamp_selection", 1)[0]
+        self.assertIn("static const int offsets[5]={0,-1,1,-2,2}", prefetch)
+        self.assertIn("cover_prefetch(&library_state.games[idx])", prefetch)
+
+
+if __name__ == "__main__":
+    unittest.main()
