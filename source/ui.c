@@ -65,6 +65,23 @@ static void label(float x,float y,const char*s,float z,unsigned col){txt(x,y,s,z
 static void clipped(float x,float y,const char*s,float z,unsigned col,int max){
  txt(x,y,s,z,col,max);
 }
+static void label_shadow(float x,float y,const char*s,float z,unsigned col,unsigned shadow){
+ if(s&&*s)txt(x+z,y+z,s,z,shadow,80);
+ txt(x,y,s,z,col,80);
+}
+static void title_text(float x,float y,const char*s,float z,unsigned col){
+ txt(x+(z>1?2:1),y+(z>1?2:1),s,z,0xff000000u,80);
+ txt(x,y,s,z,col,80);
+}
+static void panel(float x,float y,float w,float h,unsigned fill){
+ rounded(x,y,w,h,fill);
+ quad(x+10,y,w-20,1,mix_rgb(fill,accent,44),mix_rgb(fill,accent,44));
+}
+static void pill(float x,float y,float w,float h,unsigned fill,unsigned border){
+ rounded(x,y,w,h,fill);
+ rounded(x+1,y+1,w-2,h-2,border);
+ rounded(x+2,y+2,w-4,h-4,fill);
+}
 static const char *sys_short[SYSTEM_COUNT]={
  "WII","GC","PS1","SNES","NES","GBA","GBC","VID","HB"
 };
@@ -154,13 +171,17 @@ static void topbar(const State*u,const Library*l,int hid){
   "TWII","TGC","TPS1","TSNES","TNES","TGBA","TGB","TMEDIA","THB"
  };
  const int dy=(8-topbar_phase)*-6;
- quad(0,0,640,(float)(62*topbar_phase)/8,0xff07090bu,0xff141b20u);
+ quad(0,0,640,(float)(66*topbar_phase)/8,0xff0a1015u,0xff151d24u);
+ quad(0,(float)(64*topbar_phase)/8,640,2,mix_rgb(0xff151d24u,accent,70),mix_rgb(0xff151d24u,accent,20));
  /* Brand is NOT part of the animated console strip. */
- label(145,28+dy,"L",1.1f,muted);
+ label(144,28+dy,"<",0.95f,muted);
  for(int k=0;k<SYSTEM_COUNT;k++){
   float x=164+k*46;
   int selected=(int)u->system==k;
-  if(selected)tab_halo((int)x+22,31+dy);
+  if(selected){
+   rounded(x+2,12+dy,40,38,mix_rgb(0xff111a20u,accent,55));
+   quad(x+6,48+dy,32,2,accent,accent);
+  }
   Game icon={0};icon.system=(System)k;
   snprintf(icon.id,sizeof(icon.id),"%s",codes[k]);
   if(!cover_draw_icon(&icon,x+10,17+dy,24,30)){
@@ -169,23 +190,26 @@ static void topbar(const State*u,const Library*l,int hid){
    label(x+(44.0f-n*8.0f*z)*0.5f,28+dy,name,z,selected?accent:ink);
   }
  }
- label(592,28+dy,"R",1.1f,muted);
+ label(594,28+dy,">",0.95f,muted);
 }
 /* The always-on MAIZO brand stays in its original position (25,23).
  * Draw this AFTER pages, tabs and dialogs so nothing can obscure it.
  * A quiet backdrop protects legibility on 4:3 CRTs without rearranging UI. */
 static void brand_overlay(void){
- rounded(16,13,102,38,0xff10171eu);
- quad(19,23,2,17,accent,accent);
- label(25,23,"MAIZO",2.0f,0xfff7f8fau);
- quad(25,46,74,2,mix_rgb(0xff10171eu,accent,110),
-      mix_rgb(0xff10171eu,accent,110));
+ rounded(14,11,118,44,0xff0f171eu);
+ rounded(15,12,116,42,0xff18222au);
+ quad(20,21,3,20,accent,accent);
+ title_text(28,22,"MAIZO",2.0f,0xfff8fafcu);
+ quad(28,46,78,2,mix_rgb(0xff10171eu,accent,130),
+      mix_rgb(0xff10171eu,accent,40));
 }
 static void footer(const State*u){
- rounded(19,446,602,26,surface);
+ rounded(18,444,604,30,0xff0f171eu);
+ rounded(19,445,602,28,surface);
+ quad(19,445,602,1,mix_rgb(surface,accent,70),mix_rgb(surface,accent,70));
  const char *msg="A ABRIR  B VOLTAR  L/R SISTEMA  START GERAIS";
  if(u->page==PAGE_LIBRARY)
-  msg="A ABRIR  Y DETALHES  B INICIO  START SISTEMA";
+  msg="A ABRIR  Y DETALHES  B INICIO  START SISTEMA  Z BUSCA";
  else if(u->page==PAGE_HOME)
   msg="A ENTRAR  SETAS SISTEMAS  START GERAIS  Z REINDEXAR";
  else if(u->page==PAGE_DETAIL)
@@ -198,10 +222,10 @@ static void footer(const State*u){
   msg="B CANCELAR   A VOLTAR AO FINAL";
  else if(u->page==PAGE_SEARCH)
   msg="A ESCREVER  B APAGAR  START RESULTADOS";
- else if(u->page==PAGE_INFO)msg="A/B VOLTAR";
+ else if(u->page==PAGE_INFO)msg="A / B VOLTAR";
  else if(u->page==PAGE_CALIBRATION)
   msg="SETAS AJUSTAR  A APLICAR  B SALVAR";
- clipped(31,455,msg,0.88f,0xffcad4dcu,82);
+ clipped(30,454,msg,0.86f,0xffd7e3e8u,90);
 }
 static void game_metadata(const Game *g,float y){
  if(!g)return;
@@ -224,21 +248,20 @@ static void game_metadata(const Game *g,float y){
  }
 }
 static void section_title(const State*u,const Library*l,const Config*c,int home){
- char s[98];
+ char s[110];
  int n=count_items(u,l,home);
- label(27,83,home?"ESCOLHA UMA PLATAFORMA":system_title(u->system),
-       1.56f,ink);
- snprintf(s,sizeof(s),"%s  /  %d %s  /  %s",layout_name[layout_of(c)],n,
+ title_text(26,81,home?"ESCOLHA UMA PLATAFORMA":system_title(u->system),1.52f,ink);
+ snprintf(s,sizeof(s),"%s  -  %d %s  -  %s",layout_name[layout_of(c)],n,
     home?"SISTEMAS":"ITENS",l->scanning?"INDEXANDO...":"PRONTO");
- clipped(29,111,s,0.94f,muted,77);
+ clipped(28,112,s,0.90f,muted,84);
  /* Storage snapshot: zero FAT I/O in this frame. Particularly useful on
   * Priiloader cold autoboot when the USB device arrives late. */
- rounded(463,81,151,30,surface);
- label(474,91,"USB",0.88f,muted);
- label(500,91,u->storage_usb?"OK":"--",0.88f,
+ panel(446,78,170,36,0xff18232au);
+ label(458,91,"USB",0.84f,muted);
+ label(486,91,u->storage_usb?"OK":"--",0.84f,
        u->storage_usb?0xff77d5a6u:0xffe2a68au);
- label(536,91,"SD",0.88f,muted);
- label(554,91,u->storage_sd?"OK":"--",0.88f,
+ label(526,91,"SD",0.84f,muted);
+ label(546,91,u->storage_sd?"OK":"--",0.84f,
        u->storage_sd?0xff77d5a6u:0xffe2a68au);
 }
 static void grid_tile(const State*u,const Library*l,int home,int pos,
@@ -352,10 +375,13 @@ static void carousel(const State*u,const Library*l,int home){
 }
 static void no_items(const State*u,const Library*l){
  rounded(44,140,552,270,surface);
- label(75,188,l->scanning?"PROCURANDO JOGOS...":"NENHUM ARQUIVO ENCONTRADO",1.47f,ink);
- clipped(76,232,l->scanning?l->status:"CONFIRA USB/SD, PASTAS E FORMATOS",1.08f,muted,51);
- label(75,281,"B VOLTA PARA ESCOLHER OUTRO SISTEMA",1.01f,muted);
- if(!u->storage_usb)label(75,324,"USB NAO MONTADO: TENTANDO NOVAMENTE",0.95f,0xffe7ab89u);
+ quad(44,140,552,4,accent,accent);
+ label(75,186,l->scanning?"PROCURANDO JOGOS...":"NENHUM ARQUIVO ENCONTRADO",1.42f,ink);
+ clipped(76,232,l->scanning?l->status:"CONFIRA USB/SD, PASTAS E FORMATOS ACEITOS.",1.02f,muted,56);
+ label(75,272,"B  VOLTAR",0.98f,muted);
+ label(75,296,"START  AJUSTES",0.98f,muted);
+ if(!u->storage_usb)label(75,332,"USB NAO MONTADO: CONECTE E AGUARDE A LEITURA.",0.92f,0xffe7ab89u);
+ if(u->storage_usb)label(75,332,"USB PRONTO. SD TAMBEM E SUPORTADO.",0.92f,0xff9fd7b0u);
 }
 static void catalog(const State*u,const Library*l,const Config*c,int home){
  /* Shared title and live storage status on BOTH home and game libraries. */
@@ -370,82 +396,102 @@ static void catalog(const State*u,const Library*l,const Config*c,int home){
 static void detail(const State*u,const Library*l,const Config*c){
  if(u->detail<0||u->detail>=l->count)return;
  const Game*g=&l->games[u->detail];
- label(35,89,"DETALHES",1.52f,ink);
- rounded(35,130,193,278,surface);
- rounded(45,140,172,251,0xff38525cu);
- clipped(70,256,sys_short[g->system],1.66f,ink,8);
+ title_text(35,86,"DETALHES",1.52f,ink);
+ panel(32,126,206,288,surface);
+ rounded(44,138,182,252,0xff2f4550u);
+ quad(44,138,182,3,accent,accent);
+ clipped(78,258,sys_short[g->system],1.66f,ink,8);
  /* Cover must always belong to the actual selected detail game. */
- cover_draw(g,48,143,168,235);
- clipped(255,141,g->name,1.54f,ink,25);
- clipped(255,184,module_name(g->system),1.04f,muted,38);
+ cover_draw(g,47,141,176,236);
+ panel(248,126,360,288,0xff1a262du);
+ clipped(266,146,g->name,1.42f,ink,28);
+ clipped(266,184,module_name(g->system),0.98f,muted,42);
  if(g->id[0]){
-  char id[24];snprintf(id,sizeof(id),"ID: %.6s",g->id);
-  label(255,208,id,1.05f,muted);
+  char id[32];snprintf(id,sizeof(id),"ID  %.6s",g->id);
+  label(266,212,id,1.00f,0xffd4e4e8u);
  }
- clipped(255,244,g->path,0.87f,muted,48);
+ clipped(266,242,g->path,0.82f,muted,52);
  if(g->system==SYSTEM_HB && g->description[0])
-  clipped(255,280,g->description,0.87f,muted,45);
+  clipped(266,274,g->description,0.84f,muted,50);
  else if(g->system==SYSTEM_MEDIA){
   /* PAL-M/NTSC forced mode requires the rebuilt WiiMC adapter. */
   unsigned requested=u->game_config.tv_module[SYSTEM_MEDIA];
   requested=requested?requested-1:u->game_config.tv_global;
-  label(255,280,requested?"WIIMC MOD / VIDEO CRT":
-        u->game_config.media_player?"WIIMC ORIGINAL":"WIIMC HID",0.93f,muted);
+  static const char*tvnames[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
+  char line[72];
+  snprintf(line,sizeof(line),"VIDEO %s  |  %s", tvnames[requested<=4?requested:0],
+           requested?(module_variant_available(SYSTEM_MEDIA,&u->game_config)?"WIIMC MOD":"FALTA WIIMC MOD"):
+           (u->game_config.media_player?"WIIMC ORIGINAL":"WIIMC HID"));
+  clipped(266,274,line,0.82f,requested&&!module_variant_available(SYSTEM_MEDIA,&u->game_config)?0xffe7ab89u:muted,52);
+  if(requested && !module_variant_available(SYSTEM_MEDIA,&u->game_config))
+   clipped(266,296,"PAL-M/CRT precisa do WiiMC adaptado (nao original).",0.72f,0xffe7ab89u,58);
  }
- else label(255,280,"OPCOES AVANCADAS NO MODULO",0.81f,muted);
+ else {
+  unsigned requested=u->game_config.tv_module[g->system];
+  requested=requested?requested-1:u->game_config.tv_global;
+  static const char*tvnames[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
+  char line[72]; snprintf(line,sizeof(line),"VIDEO  %s", tvnames[requested<=4?requested:0]);
+  label(266,274,line,0.90f,muted);
+ }
  int can=module_variant_available(g->system,&u->game_config);
- rounded(255,317,322,52,can?0xff40675bu:0xff754d4du);
- label(279,334,can?"A   INICIAR":"MODULO NAO INSTALADO",1.26f,ink);
- game_metadata(g,393);
+ rounded(266,330,324,54,can?mix_rgb(0xff2d4a4fu,accent,40):0xff6a4343u);
+ quad(266,330,324,2,can?accent:0xffd07b7bu,can?accent:0xffd07b7bu);
+ label(292,348,can?"A   INICIAR":"MODULO NAO INSTALADO",1.24f,ink);
+ game_metadata(g,396);
 }
 static void search_ui(const State*u,const Library*l){
  const char*alphabet=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
- label(36,84,"BUSCA",1.75f,ink);
+ title_text(36,84,"BUSCA",1.68f,ink);
  char count[45];snprintf(count,sizeof(count),"%d RESULTADOS",count_items(u,l,0));
- label(450,93,count,0.91f,muted);
- rounded(34,127,571,40,surface);
- clipped(50,139,u->search[0]?u->search:"DIGITE UM NOME",1.16f,ink,44);
+ clipped(450,94,count,0.90f,muted,20);
+ panel(34,126,571,44,surface);
+ quad(34,126,571,2,accent,accent);
+ clipped(50,141,u->search[0]?u->search:"DIGITE UM NOME...",1.10f,u->search[0]?ink:muted,48);
  int n=(int)strlen(alphabet);
  for(int i=0;i<n;i++){
   int col=i%8,row=i/8;
   float x=48+col*70.0f,y=184+row*43.0f;
-  rounded(x,y,56,35,i==u->search_index?accent:surface);
+  int sel=i==u->search_index;
+  rounded(x,y,56,35,sel?mix_rgb(0xff2b3d45u,accent,90):surface);
+  if(sel)quad(x,y,56,2,0xfff2fbffu,0xfff2fbffu);
   char t[2]={alphabet[i]==' '?'_':alphabet[i],0};
-  txt(x+21,y+11,t,1.3f,ink,1);
+  txt(x+21,y+11,t,1.25f,sel?0xff0f171bu:ink,1);
  }
 }
 static void welcome(const Config*c){
- label(44,112,"BEM-VINDO AO MAIZO",2.16f,ink);
- clipped(47,164,"SEU WII, SUAS CAPAS, SEUS JOGOS E VIDEOS.",1.19f,muted,56);
- rounded(42,220,559,163,surface);
- label(69,250,"100% GAMEPAD",1.36f,ink);
- label(69,287,"GRADE  |  LISTA  |  CARROSSEL",1.16f,ink);
- char s[65];snprintf(s,sizeof(s),"TEMA: %s  < >",premium_themes[c->theme%6]);
- label(69,346,s,1.11f,accent);
+ title_text(44,108,"BEM-VINDO AO MAIZO",2.10f,ink);
+ clipped(47,160,"SEU WII, SUAS CAPAS, SEUS JOGOS E VIDEOS.",1.10f,muted,60);
+ panel(42,214,559,174,surface);
+ quad(42,214,559,3,accent,accent);
+ label(69,248,"100% GAMEPAD",1.30f,ink);
+ label(69,284,"GRADE  |  LISTA  |  CARROSSEL",1.10f,muted);
+ label(69,320,"USB + SD  |  CAPAS  |  CONFIG POR JOGO",1.00f,muted);
+ char s[65];snprintf(s,sizeof(s),"TEMA: %s   <  >",premium_themes[c->theme%6]);
+ label(69,352,s,1.05f,accent);
 }
 static void hid_page(const State*u){
  HidDiagnostics d;input_hid_diagnostics(&d);
- label(42,92,"DIAGNOSTICO USB HID",1.58f,ink);
- char s[110];
- snprintf(s,sizeof(s),"CONTROLE: %04X:%04X  %s",d.vid,d.pid,
+ title_text(42,90,"DIAGNOSTICO USB HID",1.50f,ink);
+ panel(34,124,572,292,surface);
+ char s[128];
+ snprintf(s,sizeof(s),"CONTROLE  %04X:%04X   %s",d.vid,d.pid,
    d.connected?"CONECTADO":d.vid?"DESCONECTADO":"NAO DETECTADO");
- label(43,139,s,1.02f,ink);
- snprintf(s,sizeof(s),"RELATORIOS %u   FALHAS %u   PERFIL %d",
-   d.reports,d.read_errors,d.profile_loaded);
- label(43,176,s,1.00f,muted);
+ label(48,148,s,1.00f,d.connected?0xff9fe7b8u:ink);
+ snprintf(s,sizeof(s),"RELATORIOS %u   FALHAS %u   PERFIL %d   MULTIIN %u",
+   d.reports,d.read_errors,d.profile_loaded,d.multiin);
+ label(48,178,s,0.94f,muted);
  snprintf(s,sizeof(s),"ENDPOINT %02X   TAMANHO %u",d.endpoint,d.packet_size);
- label(43,212,s,1.00f,muted);
- snprintf(s,sizeof(s),"ROTEAMENTO MULTIIN: %u",d.multiin);
- label(43,237,s,0.95f,muted);
+ label(48,204,s,0.94f,muted);
  for(int i=0;i<4;i++){
-  snprintf(s,sizeof(s),"PORTA %d  BOT: %04X   X %+4d   Y %+4d",
+  snprintf(s,sizeof(s),"PORTA %d   BTN %04X   X %+4d   Y %+4d",
    i+1,d.held[i],d.stick_x[i],d.stick_y[i]);
-  label(43,260+i*36,s,0.99f,ink);
+  rounded(48,236+i*34,544,28,i==0?0xff22343au:0xff1b2830u);
+  label(58,244+i*34,s,0.92f,ink);
  }
- snprintf(s,sizeof(s),"DISPOSITIVOS: USB %s  /  SD %s",
+ snprintf(s,sizeof(s),"USB %s  /  SD %s",
   u->storage_usb?"MONTADO":"AUSENTE",u->storage_sd?"MONTADO":"AUSENTE");
- label(43,391,s,0.91f,u->storage_usb?0xff77d5a6u:0xffe2a68au);
- label(43,423,"B OU START PARA VOLTAR",0.90f,muted);
+ label(48,388,s,0.90f,u->storage_usb?0xff77d5a6u:0xffe2a68au);
+ label(48,424,"B OU START PARA VOLTAR",0.88f,muted);
 }
 static void cover_pick_ui(const State*u,const Config*c){
  label(38,80,"CENTRAL DE CAPAS",1.55f,ink);
@@ -544,11 +590,12 @@ static void hid_note(void){
  clipped(38,414,s,0.82f,muted,80);
 }
 static void settings_ui(const State*u,const Config*c){
- label(39,83,u->settings_for_game?"OPCOES DESTE JOGO":u->settings_global?"CONFIGURACOES GERAIS":"CONFIGURACOES DO SISTEMA",1.44f,ink);
- char group[88];
+ title_text(39,82,u->settings_for_game?"OPCOES DESTE JOGO":u->settings_global?"CONFIGURACOES GERAIS":"CONFIGURACOES DO SISTEMA",1.40f,ink);
+ char group[96];
  System scope=u->settings_global?SYSTEM_COUNT:u->system;
- snprintf(group,sizeof(group),"%s / %s",u->settings_global?"MAIZO":system_title(u->system),settings_category(scope,u->settings_row));
- clipped(39,111,group,0.95f,muted,65);
+ snprintf(group,sizeof(group),"%s  /  %s",u->settings_global?"MAIZO":system_title(u->system),settings_category(scope,u->settings_row));
+ clipped(39,112,group,0.90f,muted,72);
+ panel(32,130,576,286,0xff172228u);
  int n=settings_count(scope);
  /* Work in VISIBLE rows: hiding theme/layout on per-system screens
   * must not make the selected row disappear near the end of a long list. */
@@ -567,11 +614,11 @@ static void settings_ui(const State*u,const Config*c){
   if(visible>=top+9)break;
   int y=139+(visible++-top)*29;
   int selected=u->settings_row==i;
-  rounded(39,y,555,25,selected?0xff4b7479u:surface);
-  if(selected)quad(42,y+5,3,15,accent,accent);
-  clipped(52,y+8,settings_label(scope,i),0.99f,ink,35);
+  rounded(42,y,556,25,selected?mix_rgb(0xff243842u,accent,105):0xff1d2a31u);
+  if(selected){quad(42,y,556,1,accent,accent);quad(42,y+24,556,1,accent,accent);quad(42,y+4,3,17,accent,accent);}
+  clipped(54,y+8,settings_label(scope,i),0.96f,ink,36);
   char val[56];settings_value(c,scope,i,val,sizeof(val));
-  clipped(454,y+8,val,0.92f,selected?0xfff7f8fau:muted,18);
+  clipped(452,y+8,val,0.90f,selected?0xfff7f8fau:muted,20);
  }
  hid_note();
 }
@@ -579,20 +626,19 @@ void ui_boot_message(const char*stage){
  maizo_video_clear();
  /* Boot is also a frontend screen: keep the branding at the same
   * top-left location while the loading message changes. */
- quad(0,0,640,480,0xff000000u,0xff000000u);
- /* Loading is intentionally static: no fake progress percentage or extra
-  * FAT calls on the video thread. The brand remains at its fixed origin. */
- rounded(101,183,438,122,0xff171e26u);
- quad(105,187,430,3,0xff41676eu,0xff41676eu);
- label(129,210,"PREPARANDO SEU WII",1.53f,0xfff7f8fau);
- if(stage)clipped(130,258,stage,0.89f,0xffb3bed5u,48);
+ quad(0,0,640,480,0xff0b1116u,0xff16232bu);
+ rounded(88,176,464,138,0xff121b22u);
+ rounded(89,177,462,136,0xff1a252eu);
+ quad(89,177,462,4,0xff5f9ea8u,0xff2d5963u);
+ title_text(128,214,"PREPARANDO SEU WII",1.56f,0xfff7f8fau);
+ if(stage)clipped(130,258,stage,0.90f,0xffc2d3d9u,52);
  brand_overlay();
  if(stage){
   int count=(int)strlen(stage);if(count>57)count=57;
-  float scale=0.85f;
+  float scale=0.82f;
   float px=608.0f-count*8.0f*scale;
   if(px<20.0f)px=20.0f;
-  clipped(px,447,stage,scale,0xffa9b5bdu,count);
+  clipped(px,447,stage,scale,0xff9fb1bbu,count);
  }
  maizo_video_present();
 }
@@ -646,9 +692,11 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  case PAGE_CALIBRATION:calibration_ui(u,c);break;
  case PAGE_WELCOME:welcome(c);break;
  case PAGE_INFO:
-  label(43,126,"AVISO MAIZO",1.83f,ink);
-  clipped(43,197,u->info,1.05f,muted,70);
-  label(43,259,"APERTE A OU B PARA VOLTAR",1.13f,accent);
+  panel(34,118,572,170,surface);
+  quad(34,118,572,3,accent,accent);
+  title_text(50,142,"AVISO MAIZO",1.72f,ink);
+  clipped(50,196,u->info,0.98f,muted,72);
+  label(50,252,"APERTE A OU B PARA VOLTAR",1.02f,accent);
   break;
  }
  footer(u);

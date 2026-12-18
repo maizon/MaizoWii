@@ -126,9 +126,8 @@ const char*module_name(System sys){
  * that fail to transport the binary argv, write the same game config to
  * both mounted roots.  argv[1] is still the primary launch contract.
  * Each write is best effort and never prevents a valid argv boot. */
-static int maizo_write_nincfg_root(const NIN_CFG *n,const char *root){
- char dest[32],tmp[48],backup[48];
- snprintf(dest,sizeof(dest),"%s:/nincfg.bin",root);
+static int maizo_write_nincfg_path(const NIN_CFG *n,const char *dest){
+ char tmp[96],backup[96];
  snprintf(tmp,sizeof(tmp),"%s.tmp",dest);
  snprintf(backup,sizeof(backup),"%s.maizobak",dest);
  FILE*f=fopen(tmp,"wb");
@@ -143,8 +142,6 @@ static int maizo_write_nincfg_root(const NIN_CFG *n,const char *root){
                           !memcmp(&stored,n,sizeof(stored));
   fclose(readback);return verified;
  }
- /* If a previous write was interrupted, remove only OUR stale backup,
-  * never the user's active /nincfg.bin before replacement is prepared. */
  remove(backup);
  if(rename(dest,backup)!=0){remove(tmp);return 0;}
  if(rename(tmp,dest)==0){
@@ -158,6 +155,23 @@ static int maizo_write_nincfg_root(const NIN_CFG *n,const char *root){
  }
  rename(backup,dest);remove(tmp);return 0;
 }
+static int maizo_write_nincfg_root(const NIN_CFG *n,const char *root){
+ char dest[96],dir[96];
+ int ok=0;
+ /* Root is the primary Nintendont location. */
+ snprintf(dest,sizeof(dest),"%s:/nincfg.bin",root);
+ ok|=maizo_write_nincfg_path(n,dest);
+ /* Also write to common app folders so Nintendont finds the same config
+  * regardless of where it was launched from. */
+ snprintf(dir,sizeof(dir),"%s:/apps",root); mkdir(dir,0777);
+ snprintf(dir,sizeof(dir),"%s:/apps/Nintendont",root); mkdir(dir,0777);
+ snprintf(dest,sizeof(dest),"%s:/nincfg.bin",dir);
+ ok|=maizo_write_nincfg_path(n,dest);
+ snprintf(dir,sizeof(dir),"%s:/apps/nintendont",root); mkdir(dir,0777);
+ snprintf(dest,sizeof(dest),"%s:/nincfg.bin",dir);
+ ok|=maizo_write_nincfg_path(n,dest);
+ return ok;
+}
 /* Game profile overrides module selection; zero means use global default. */
 static unsigned maizo_effective_tv_standard(const Config *c,System sys){
  if(!c||sys<0||sys>=SYSTEM_COUNT)return 0;
@@ -168,14 +182,23 @@ static unsigned maizo_effective_tv_standard(const Config *c,System sys){
  * database of per-game settings. Preserve its unexposed options, sync
  * frontend GC settings immediately, and use game profiles for overrides.
  * NO autoboot in a menu-settings save: only launching a title sets it. */
-static int maizo_read_nincfg_root(const char *root,NIN_CFG*out){
- char path[32];snprintf(path,sizeof(path),"%s:/nincfg.bin",root);
+static int maizo_read_nincfg_file(const char *path,NIN_CFG*out){
  FILE*f=fopen(path,"rb");if(!f)return 0;
  NIN_CFG n;int ok=fread(&n,1,sizeof(n),f)==sizeof(n);
  fclose(f);
  if(!ok||n.Magicbytes!=NIN_CFG_MAGIC||n.Version!=NIN_CFG_VERSION||
     n.MaxPads>4)return 0;
  *out=n;return 1;
+}
+static int maizo_read_nincfg_root(const char *root,NIN_CFG*out){
+ char path[96];
+ snprintf(path,sizeof(path),"%s:/nincfg.bin",root);
+ if(maizo_read_nincfg_file(path,out))return 1;
+ snprintf(path,sizeof(path),"%s:/apps/Nintendont/nincfg.bin",root);
+ if(maizo_read_nincfg_file(path,out))return 1;
+ snprintf(path,sizeof(path),"%s:/apps/nintendont/nincfg.bin",root);
+ if(maizo_read_nincfg_file(path,out))return 1;
+ return 0;
 }
 static int maizo_build_nincfg(const Game*g,const Config*c,NIN_CFG*out,int autoboot){
  if(!c||!out)return 0;
@@ -252,7 +275,16 @@ int module_sync_nintendont(const Config*c,const Game*g){
 
 static void save_launch_record(const Game*g,const Config*c) {
  char dest[96];snprintf(dest,sizeof(dest),"%s/maizo",(g->path[0]=='s')?"sd:":"usb:");
- mkdir(dest,0777);strncat(dest,"/maizo-launch.txt",sizeof(dest)-strlen(dest)-1);
+ mkdir(dest,0777);
+ /* Small dedicated TV-standard file: easiest for adapted modules to read
+  * before full launch parsing/mount timing. Written for both devices. */
+ char tvp[96];
+ unsigned tv=maizo_effective_tv_standard(c,g->system);
+ snprintf(tvp,sizeof(tvp),"%s/maizo/maizo-tv.txt",(g->path[0]=='s')?"sd:":"usb:");
+ FILE*tf=fopen(tvp,"wb");if(tf){fprintf(tf,"%u\n",tv);fclose(tf);} 
+ char tvp2[96];snprintf(tvp2,sizeof(tvp2),"%s/maizo/maizo-tv.txt",(g->path[0]=='s')?"usb:":"sd:");
+ FILE*tf2=fopen(tvp2,"wb");if(tf2){fprintf(tf2,"%u\n",tv);fclose(tf2);} 
+ strncat(dest,"/maizo-launch.txt",sizeof(dest)-strlen(dest)-1);
  FILE*f=fopen(dest,"wb");if(!f)return;
  /* The frontend calibration is the baseline for games. Per-game mode
   * corrections are added, but frontend-only TV standard is never exported.
@@ -279,7 +311,7 @@ static void save_launch_record(const Game*g,const Config*c) {
  g->system,g->path,module_name(g->system),
  c->media_volume,c->ps1_interpreter,c->ps1_frameskip,c->ps1_audio,c->ps1_engine,c->ps1_native,
  x240,x480,y,y,w240,w480,h,h,(c->force_vi704&&g->system!=SYSTEM_MEDIA)?1u:0u,
- maizo_effective_tv_standard(c,g->system));
+ tv);
  if(g->system==SYSTEM_WII)
   fprintf(f,"wii_ios=%u\nwii_usb_port=%u\n",c->wii_ios,c->wii_usb_port);
  if(g->system==SYSTEM_GC)

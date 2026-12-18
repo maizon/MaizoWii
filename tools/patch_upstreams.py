@@ -25,6 +25,15 @@ def replace_once(src: str, old: str, new: str, where: str):
         raise ValueError(f"{where}: expected 1 occurrence of {old!r}, got {count}")
     return src.replace(old, new, 1)
 
+def try_replace_once(src: str, old: str, new: str, where: str):
+    count = src.count(old)
+    if count == 0:
+        print(f"WARN optional patch missing: {where}")
+        return src
+    if count != 1:
+        raise ValueError(f"{where}: expected 1 occurrence of {old!r}, got {count}")
+    return src.replace(old, new, 1)
+
 def patch_file(root: Path, rel: str, fun):
     path = root / rel
     original_bytes = path.read_bytes()
@@ -100,6 +109,16 @@ def patch_wiimc(root: Path):
             "WiiMC apply Maizo options after XML load")
         return t
     patch_file(root, "source/settings.cpp", wiimc_settings)
+
+    # Some WiiMC builds set a startup video mode before InitVideo2 applies
+    # the Maizo TV standard. Best-effort patch to preserve requested mode.
+    def wiimc_startup_video(t):
+        t=try_replace_once(t,
+            'void InitVideo()\n{',
+            'void InitVideo()\n{\n\t/* Maizo TV standard is applied in InitVideo2(); avoid forcing console default first. */',
+            "WiiMC InitVideo startup note")
+        return t
+    patch_file(root, "source/video.cpp", wiimc_startup_video)
     # Libretro's old libogc/newlib runtime bridge; needed for the matched
     # precompiled WiiMC player to use memory, threads and FAT on GCC 2026.
     shutil.copyfile(SOURCE.parent / "wiimc_syscalls_compat.c",
@@ -235,19 +254,25 @@ def patch_wiimc(root: Path):
             'void SetDoubleStrikeOff()\n{\n\tCONF_GetVideo();\n\tvmode = VIDEO_GetPreferredMode(NULL);',
             'void SetDoubleStrikeOff()\n{\n\tCONF_GetVideo();\n'
             '\tvmode = VIDEO_GetPreferredMode(NULL);\n'
-            '\tif(maizo_tv_standard_from_launch()){\n'
+            '\t{int maizo_tv=maizo_tv_standard_from_launch();\n'
+            '\tif(maizo_tv){\n'
             '\t\tstatic GXRModeObj maizo_restored;maizo_restored=*vmode;\n'
-            '\t\tmaizo_tv_apply_to_mode(&maizo_restored,maizo_tv_standard_from_launch());\n'
-            '\t\tvmode=&maizo_restored;\n\t}',
+            '\t\tmaizo_tv_apply_to_mode(&maizo_restored,maizo_tv);\n'
+            '\t\tvmode=&maizo_restored;\n'
+            '\t\tpal=(maizo_tv==2);pal60=(maizo_tv==3);want576i=(maizo_tv==2);\n'
+            '\t}}',
             "WiiMC preserve PAL-M leaving double strike")
         t=replace_once(t,
             'void Set576pOff()\n{\n\t//Need to check for NTSC\n\tpal = false;\n\tCONF_GetVideo();\n\tvmode = VIDEO_GetPreferredMode(NULL);',
             'void Set576pOff()\n{\n\t//Need to check for NTSC\n\tpal = false;\n'
             '\tCONF_GetVideo();\n\tvmode = VIDEO_GetPreferredMode(NULL);\n'
-            '\tif(maizo_tv_standard_from_launch()){\n'
+            '\t{int maizo_tv=maizo_tv_standard_from_launch();\n'
+            '\tif(maizo_tv){\n'
             '\t\tstatic GXRModeObj maizo_restored;maizo_restored=*vmode;\n'
-            '\t\tmaizo_tv_apply_to_mode(&maizo_restored,maizo_tv_standard_from_launch());\n'
-            '\t\tvmode=&maizo_restored;\n\t}',
+            '\t\tmaizo_tv_apply_to_mode(&maizo_restored,maizo_tv);\n'
+            '\t\tvmode=&maizo_restored;\n'
+            '\t\tpal=(maizo_tv==2);pal60=(maizo_tv==3);want576i=(maizo_tv==2);\n'
+            '\t}}',
             "WiiMC preserve PAL-M leaving 576p")
         t=replace_once(t,
             'if(pal60 || pal)\n\t\tvmode = &TVEurgb60Hz240Ds;\n\telse\n\t\tvmode = &TVNtsc240Ds;',

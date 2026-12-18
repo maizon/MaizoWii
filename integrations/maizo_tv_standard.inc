@@ -13,6 +13,22 @@
 static int maizo_tv_standard_from_launch(void){
  static int cached=-1;
  if(cached>=0)return cached;
+ /* Dedicated tiny file is written by the frontend and is the most
+  * reliable source when the module starts before full launch record
+  * parsing or when only the TV standard matters. */
+ static const char *tvpaths[]={"usb:/maizo/maizo-tv.txt","sd:/maizo/maizo-tv.txt"};
+ for(unsigned i=0;i<2;i++){
+  FILE *f=fopen(tvpaths[i],"rb");
+  if(!f)continue;
+  char line[32];
+  int tv=-1;
+  if(fgets(line,sizeof(line),f)){
+   int requested=atoi(line);
+   if(requested>=0&&requested<=4)tv=requested;
+  }
+  fclose(f);
+  if(tv>=0){cached=tv;return tv;}
+ }
  static const char *paths[]={"usb:/maizo/maizo-launch.txt","sd:/maizo/maizo-launch.txt"};
  for(unsigned root=0;root<2;root++){
   FILE *f=fopen(paths[root],"rb");

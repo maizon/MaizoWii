@@ -178,11 +178,12 @@ static void close_settings(void){
          config_game_save(&state.game_config,&library_state.games[idx]);
   state.settings_for_game=0;
   if(ok&&idx>=0&&idx<library_state.count &&
-     library_state.games[idx].system==SYSTEM_GC &&
-     !module_sync_nintendont(&state.game_config,&library_state.games[idx])){
-   snprintf(state.info,sizeof(state.info),
-            "PERFIL SALVO, MAS NINTENDONT /NINCFG.BIN NAO FOI GRAVADO");
-   state.info_return=state.settings_return;state.page=PAGE_INFO;return;
+     library_state.games[idx].system==SYSTEM_GC){
+   if(!module_sync_nintendont(&state.game_config,&library_state.games[idx])){
+    snprintf(state.info,sizeof(state.info),
+             "PERFIL SALVO, MAS NINTENDONT NAO GRAVOU /NINCFG.BIN. CONFIRA SD/USB E INICIE O JOGO PELO MAIZO.");
+    state.info_return=state.settings_return;state.page=PAGE_INFO;return;
+   }
   }
   if(ok)state.page=state.settings_return;
   else {
@@ -191,13 +192,15 @@ static void close_settings(void){
    state.info_return=state.settings_return==PAGE_DETAIL?PAGE_DETAIL:PAGE_LIBRARY;state.page=PAGE_INFO;
   }
  }else{
-  if(config_save(&config)){
-   if((state.settings_global||state.system==SYSTEM_GC)&&
-      module_available(SYSTEM_GC)&&
-      !module_sync_nintendont(&config,NULL)){
-    snprintf(state.info,sizeof(state.info),
-             "MAIZO SALVO; NINTENDONT NAO GRAVOU NINCFG.BIN NO SD/USB");
-    state.info_return=state.settings_return;state.page=PAGE_INFO;return;
+  int saved=config_save(&config);
+  if(saved){
+   /* Nintendont uses one active nincfg.bin. Sync whenever GC context is active. */
+   if((state.settings_global||state.system==SYSTEM_GC) && module_available(SYSTEM_GC)){
+    if(!module_sync_nintendont(&config,NULL)){
+     snprintf(state.info,sizeof(state.info),
+              "MAIZO SALVO, MAS NINTENDONT NAO GRAVOU /NINCFG.BIN. CONFIRA SD/USB E INICIE O JOGO PELO MAIZO.");
+     state.info_return=state.settings_return;state.page=PAGE_INFO;return;
+    }
    }
    state.page=state.settings_return;
   }else{
