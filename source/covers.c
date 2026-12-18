@@ -2,6 +2,7 @@
 #include "video_sw.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <malloc.h>
 #include <string.h>
 #include <sys/stat.h>
 /* Preprocessed native GX RGBA8 tiles. No PNG decoding, no network calls or
@@ -45,6 +46,7 @@ static Cache*lookup(const Game*g,int allow_io){
  if(slot<0){slot=first;for(int j=first+1;j<stop;j++)if(cache[j].last<cache[slot].last)slot=j;}
  Cache*c=&cache[slot];
  /* CPU rendering completes before this cache entry is recycled. */
+ maizo_video_forget_texture(c->pixels);
  free(c->pixels);
  memset(c,0,sizeof(*c));
  snprintf(c->key,sizeof(c->key),"%s",key);c->system=(int)g->system;c->last=clock_id;
@@ -71,7 +73,7 @@ static Cache*lookup(const Game*g,int allow_io){
  if(fread(hdr,1,8,f)!=8||memcmp(hdr,"MZG1",4)||hdr[4]!=0||hdr[5]!=COV_W||hdr[6]!=0||(hdr[7]!=128&&hdr[7]!=160&&hdr[7]!=176)){fclose(f);return NULL;}
  c->height=hdr[7];
  size_t bytes=(size_t)COV_W*c->height*4u;
- c->pixels=malloc(bytes);if(!c->pixels){fclose(f);return NULL;}
+ c->pixels=memalign(32,bytes);if(!c->pixels){fclose(f);return NULL;}
  if(fread(c->pixels,1,bytes,f)!=bytes){free(c->pixels);c->pixels=NULL;fclose(f);return NULL;}
  fclose(f);
  /* Compute a muted ambient palette once, never on the hot drawing path. */
@@ -130,6 +132,7 @@ void cover_prefetch(const Game*g){
  * Never touch running WiiMC/Nintendont modules: this is frontend-only. */
 void cover_reset(void){
  for(unsigned i=0;i<sizeof(cache)/sizeof(cache[0]);i++){
+  maizo_video_forget_texture(cache[i].pixels);
   free(cache[i].pixels);
   memset(&cache[i],0,sizeof(cache[i]));
  }
@@ -172,6 +175,7 @@ void cover_forget(const Game*g){
  for(unsigned i=0;i<sizeof(cache)/sizeof(cache[0]);i++){
   Cache*c=&cache[i];
   if(c->system==(int)g->system&&c->key[0]&&!strcmp(c->key,key)){
+   maizo_video_forget_texture(c->pixels);
    free(c->pixels);memset(c,0,sizeof(*c));
   }
  }

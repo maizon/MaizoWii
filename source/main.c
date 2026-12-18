@@ -16,6 +16,23 @@
 static Library library_state;
 static Config config;
 static State state;
+static void force_safe_vi(void){
+ config.video_backend=0;
+ maizo_video_backend_select(0);
+ if(!config_save(&config))
+  snprintf(state.info,sizeof(state.info),
+           "VI SEGURO ATIVADO. FALHA AO SALVAR RENDERIZADOR.");
+ else
+  snprintf(state.info,sizeof(state.info),
+           "MODO SEGURO: VI ATIVADO.");
+ state.info_return=PAGE_HOME;state.page=PAGE_INFO;
+}
+void frontend_release_resources(void){
+ maizo_cover_download_cancel();
+ library_end(&library_state);
+ cover_reset();
+ ui_shutdown();
+}
 /* Mount both devices like a standalone homebrew, not by relying on the
  * previous channel's libfat state. In particular, fatInitDefault() may report
  * overall success after SD mount while USB is absent. The previously used
@@ -216,7 +233,7 @@ static void option_change(int dir){
  }
  if(state.settings_for_game && state.settings_row<2)return;
  Config*active=state.settings_for_game?&state.game_config:&config;
- if(scope==SYSTEM_COUNT&&state.settings_row==3&&!state.settings_for_game){
+ if(scope==SYSTEM_COUNT&&settings_is_tv_standard(scope,state.settings_row)&&!state.settings_for_game){
   /* Delay persist until explicit A confirms the new color standard.
    * If TV loses sync, the previous encoder mode returns automatically. */
   unsigned previous=config.tv_global;
@@ -229,6 +246,26 @@ static void option_change(int dir){
  }
  if(settings_change(active,scope,state.settings_row,dir) &&
     !state.settings_for_game){
+   if(scope==SYSTEM_COUNT&&state.settings_row==3){
+    unsigned requested=config.video_backend;
+    if(!maizo_video_backend_select(requested)){
+     config.video_backend=0;
+     maizo_video_backend_select(0);
+     config_save(&config);
+     snprintf(state.info,sizeof(state.info),
+              "GX NAO INICIOU. VI SEGURO FOI RESTAURADO.");
+     state.info_return=PAGE_SETTINGS;state.page=PAGE_INFO;
+     return;
+    }
+    if(!config_save(&config)){
+     config.video_backend=requested?0:1;
+     maizo_video_backend_select(config.video_backend);
+     snprintf(state.info,sizeof(state.info),
+              "FALHA AO SALVAR O RENDERIZADOR. VALOR ANTERIOR RESTAURADO.");
+     state.info_return=PAGE_SETTINGS;state.page=PAGE_INFO;
+    }
+    return;
+   }
    if(scope==SYSTEM_COUNT && state.settings_row==2)
     maizo_video_force_vi704(config.force_vi704);
    if(!state.tv_preview_pending && config_save(&config) &&
@@ -410,7 +447,7 @@ static void handle(const Input*i){
  if(state.page==PAGE_SETTINGS){
   System scope=state.settings_global?SYSTEM_COUNT:state.system;
   if(state.tv_preview_pending){
-   if(state.settings_global&&state.settings_row==3&&i->accept){
+   if(state.settings_global&&settings_is_tv_standard(scope,state.settings_row)&&i->accept){
     state.tv_preview_pending=0;state.video_preview_frames=0;
     if(config_save(&config)&&module_available(SYSTEM_GC))
      module_sync_nintendont(&config,NULL);
@@ -541,6 +578,11 @@ int main(int argc,char**argv){
  maizo_video_frontend_tv_select(config.tv_global);
  maizo_video_frontend_select(config.frontend_video_mode);
  maizo_video_set_calibration((int)config.video_x-50,(int)config.video_y-50,config.video_w,config.video_h);
+ int gx_fallback=config.video_backend&&!maizo_video_backend_select(config.video_backend);
+ if(gx_fallback){
+  config.video_backend=0;
+  config_save(&config);
+ }
  ui_boot_message("CARREGANDO MODULOS...");
  module_refresh_available();
  int nincfg_sync_failed=module_available(SYSTEM_GC)&&
@@ -556,8 +598,13 @@ int main(int argc,char**argv){
  /* Start in the carousel, without the first-run wizard. */
   state.page=PAGE_HOME;
  if(nincfg_sync_failed){
-  snprintf(state.info,sizeof(state.info),
+  snprintf(state.info,sizeof(state.info),gx_fallback?
+           "GX FALHOU, VI ATIVADO. NINTENDONT NAO GRAVOU CONFIG; CONFIRA SD/USB.":
            "NAO FOI POSSIVEL APLICAR CONFIGURACOES AO NINTENDONT. VERIFIQUE SD/USB.");
+  state.info_return=PAGE_HOME;state.page=PAGE_INFO;
+ }else if(gx_fallback){
+  snprintf(state.info,sizeof(state.info),
+           "GX NAO INICIOU. VI SEGURO FOI ATIVADO.");
   state.info_return=PAGE_HOME;state.page=PAGE_INFO;
  }
  ui_boot_message("VERIFICANDO LISTA DE JOGOS...");
@@ -579,9 +626,21 @@ int main(int argc,char**argv){
  input_storage_ready(media_ready);
  /* Show a complete home frame before the first USB HID probe. */
  ui_draw(&state,&library_state,&config,0);
+ int safe_boot_checked=0;
  for(;;){
   Input in;
   input_poll(&in);
+  if(config.video_backend&&in.back&&in.settings){
+   force_safe_vi();
+   in.back=0;in.settings=0;safe_boot_checked=1;
+  }
+  if(!safe_boot_checked){
+   safe_boot_checked=1;
+   if(config.video_backend&&in.back){
+    force_safe_vi();
+    in.back=0;
+   }
+  }
   handle(&in);
   retry_missing_storage();
   if(media_ready)library_step(&library_state,10);

@@ -29,11 +29,12 @@ class WiiFrontendBootSafety(unittest.TestCase):
         self.assertIn("yuyv_pair(",video)
         self.assertIn("set_pair(dest,pair,x0,x1",video)
         self.assertIn("maizo_video_cover(",video)
-        self.assertNotIn("GX_",video)
+        self.assertIn("if(gx_active)",video)
         self.assertNotIn("GX_",source("source/ui.c"))
         self.assertNotIn("GX_",source("source/covers.c"))
-        self.assertLess(video.index("VIDEO_SetNextFramebuffer(buffers[back])"),
-                        video.index("VIDEO_SetBlack(FALSE)"))
+        present=video.split("void maizo_video_present(void){",1)[1]
+        self.assertLess(present.index("VIDEO_SetNextFramebuffer(buffers[back])"),
+                        present.index("VIDEO_SetBlack(FALSE)"))
 
     def test_no_disk_probing_from_draw_loop(self):
         launch=source("source/launch.c")
@@ -66,6 +67,56 @@ class WiiFrontendBootSafety(unittest.TestCase):
                 for x in range(width):
                     base=((y//4)*32+x//4)*64+(((y&3)*4+(x&3))*2)
                     self.assertLess(base+33,data_size)
+
+    def test_ui_effects_use_bounded_alpha_blending_on_vi(self):
+        video=source("source/video_sw.c")
+        ui=source("source/ui.c")
+        self.assertIn("void maizo_video_rect_alpha(",video)
+        self.assertIn("uint32_t overlay=yuyv_pair(",video)
+        self.assertIn("if(left>=x0&&left<x1)",video)
+        self.assertIn("if(right>=x0&&right<x1)",video)
+        self.assertIn("ambient_background(u);",ui)
+        self.assertIn("page_transition(u);",ui)
+        self.assertIn("rounded_alpha(x,y,w,h,fill,226)",ui)
+        self.assertIn("if(delta==0){x-=10;y-=10;w+=20;h+=20;}",ui)
+        self.assertIn("carousel_deck(u,l,home,focused);",ui)
+        self.assertIn("maizo_video_rect_alpha(x,y+h-13,w,13",ui)
+        self.assertIn("maizo_video_fade_out(8)",ui)
+        self.assertNotIn("GX_",ui)
+
+    def test_gx_renderer_is_optional_persistent_and_falls_back_to_vi(self):
+        config=source("source/config.c")
+        settings=source("source/settings.c")
+        main=source("source/main.c")
+        video=source("source/video_sw.c")
+        gx=source("source/video_gx.c")
+        self.assertIn("c->video_backend=0",config)
+        self.assertIn('"video_backend"))c->video_backend=val<=1?val:0',config)
+        self.assertIn('video_backend=%u',config)
+        self.assertIn("case SYSTEM_COUNT:return 8",settings)
+        self.assertIn('GX EXPERIMENTAL',settings)
+        self.assertIn("RENDERIZADOR GRAFICO",settings)
+        self.assertIn("maizo_video_backend_select(requested)",main)
+        self.assertIn("int gx_fallback=config.video_backend&&!maizo_video_backend_select",main)
+        self.assertIn("if(config.video_backend&&in.back)",main)
+        self.assertIn("if(config.video_backend&&in.back&&in.settings)",main)
+        self.assertIn("maizo_video_backend_select(unsigned backend)",video)
+        self.assertIn("if(!maizo_video_gx_init(mode,buffers[0],buffers[1]))",video)
+        self.assertIn("GX_Init(fifo,GX_FIFO_SIZE)",gx)
+        self.assertIn("GX_CopyDisp(xfb,GX_FALSE)",gx)
+
+    def test_module_handoff_releases_frontend_resources_before_storage(self):
+        main=source("source/main.c")
+        launch=source("source/launch.c")
+        release=main.split("void frontend_release_resources(void){",1)[1].split("\n}",1)[0]
+        self.assertIn("maizo_cover_download_cancel();",release)
+        self.assertIn("library_end(&library_state);",release)
+        self.assertIn("cover_reset();",release)
+        self.assertIn("ui_shutdown();",release)
+        self.assertLess(launch.index("frontend_release_resources();"),
+                        launch.index("fatUnmount(\"sd\");",launch.index("int module_launch(")))
+        self.assertLess(launch.index("input_shutdown();",launch.index("int module_launch(")),
+                        launch.index("fatUnmount(\"sd\");",launch.index("int module_launch(")))
 
 if __name__ == "__main__":
     unittest.main()

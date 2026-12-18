@@ -56,7 +56,7 @@ int settings_is_tv_standard(System s,int row){
  return row==maizo_standard_row(s);
 }
 int settings_count(System s){
- switch(s){case SYSTEM_COUNT:return 7;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
+ switch(s){case SYSTEM_COUNT:return 8;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
  case SYSTEM_PS1:return 21;case SYSTEM_SNES:return 10;
  case SYSTEM_MEDIA:return 9+MAIZO_WIIMC_OPTION_COUNT;
  case SYSTEM_HB:return 5;default:return 6;}
@@ -64,6 +64,7 @@ int settings_count(System s){
 const char*settings_label(System s,int row){
  if(row==0)return "TEMA";
  if(row==maizo_standard_row(s))return "PADRAO DE VIDEO / TV";
+ if(s==SYSTEM_COUNT&&row==3)return "RENDERIZADOR GRAFICO";
  if(s==SYSTEM_MEDIA&&row>=5&&row<5+MAIZO_WIIMC_OPTION_COUNT)
   return maizo_wiimc_options[row-5].label;
  if(row==1)return "MODO DA BIBLIOTECA";
@@ -90,6 +91,7 @@ const char*settings_label(System s,int row){
 static unsigned get(const Config*c,System s,int row){
  if(row==0)return c->theme;if(row==1)return c->layout;
  if(s==SYSTEM_COUNT&&row==2)return c->force_vi704;
+ if(s==SYSTEM_COUNT&&row==3)return c->video_backend;
  if(row==maizo_standard_row(s))
   return s==SYSTEM_COUNT?c->tv_global:c->tv_module[s];
  if(s==SYSTEM_WII)return row==2?c->wii_ios:c->wii_usb_port;
@@ -132,6 +134,10 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
   return;
  }
  unsigned v=get(c,s,row);
+ if(s==SYSTEM_COUNT&&row==3){
+  snprintf(dest,cap,"%s",v?"GX EXPERIMENTAL":"VI SEGURO");
+  return;
+ }
  if(s==SYSTEM_PS1&&row>2)row--;
  if(s==SYSTEM_MEDIA&&row>=5&&row<5+MAIZO_WIIMC_OPTION_COUNT){
   const MaizoWiiMCOption *o=&maizo_wiimc_options[row-5];
@@ -176,6 +182,7 @@ int settings_change(Config*c,System s,int row,int dir){
   *v=(*v+count+(dir<0?-1:1))%count;return 1;
  }
  if(s==SYSTEM_COUNT&&row==2){c->force_vi704=!c->force_vi704;return 1;}
+ if(s==SYSTEM_COUNT&&row==3){c->video_backend=(c->video_backend+2+(dir<0?-1:1))%2;return 1;}
  if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3){
   unsigned *p=row==settings_count(s)-7?&c->game_x240:row==settings_count(s)-6?&c->game_x480:
              row==settings_count(s)-5?&c->game_w240:&c->game_w480;
@@ -234,6 +241,7 @@ int settings_change(Config*c,System s,int row,int dir){
 const char*settings_category(System s,int row){
  if(row==maizo_standard_row(s))return "SINAL CRT / NUCLEO";
  if(s==SYSTEM_COUNT&&row==2)return "VIDEO CRT GLOBAL";
+ if(s==SYSTEM_COUNT&&row==3)return "RENDERIZACAO";
  if(row==0||row==1)return "APARENCIA";
  if(row>=settings_count(s)-3)return "GERAL";
  if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3)return "VIDEO JOGO";

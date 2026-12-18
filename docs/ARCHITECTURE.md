@@ -5,9 +5,9 @@
 ```
 GameCube / WPAD / USB HID
           |
-frontend em libogc (GX, teclado e páginas)
+frontend libogc (VI seguro por padrão; GX experimental opcional)
           |
-índice incremental USB/SD + preferências/favoritos + capa GX
+índice incremental USB/SD + preferências/favoritos + cache RGBA8 alinhado
           |
 adaptador por sistema: NIN_CFG / argv WiiSXRX / argv USBLoaderGX
           |
@@ -35,7 +35,15 @@ parâmetros é diferente em cada um.
 ## Organização
 
 - `source/main.c`: estado, transições e callbacks de navegação.
-- `source/ui.c`, `source/covers.c`: renderização GX/texturas.
+- `source/ui.c`: páginas, animações e transições pela API de desenho
+  compartilhada entre VI e GX.
+- `source/video_sw.c`, `source/covers.c`: backend CPU VI YUYV e cache de
+  capas/sprites RGBA8; a mistura alpha limitada mantém o caminho VI leve.
+- `source/video_gx.c`: backend GX experimental, ativado apenas pela opção
+  global de renderização. A inicialização falha para VI sem alterar o padrão;
+  o GX usa as mesmas capas RGBA8 alinhadas e o mesmo handoff para módulos.
+  Se a opção GX produzir uma saída inutilizável, segurar B no início ou
+  pressionar B+START força VI e salva a preferência segura.
 - `source/library.c`: DFS limitado por profundidade, filtros e IDs;
   varredura incremental com orçamento por quadro.
 - `source/input.c`: Wii Remote, até quatro GameCube pads, joystick e
@@ -73,3 +81,12 @@ um driver HID próprio e recebe perfis em `controllers/`.
 `build-adapted-modules.yml` tenta compilar os seis módulos modificados.
 A compilação por si só não garante compatibilidade real de gamepad;
 sem testes no Wii não é correto afirmar suporte universal.
+
+Antes do handoff para outro DOL, o frontend cancela downloads, libera
+índice e capas, faz fade-out do framebuffer e então encerra controles e
+desmonta FAT. Se o usuário optou pelo GX, o frontend drena a fila de desenho
+antes do handoff; os módulos externos continuam inicializando seus próprios
+modos de vídeo. GX permanece opt-in: falha de inicialização reverte para VI
+e o frontend informa o usuário; uma tela preta em runtime não pode ser
+detectada automaticamente com segurança, por isso B no início ou B+START
+durante a execução força VI.

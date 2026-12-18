@@ -1,5 +1,5 @@
 /* MAIZO Wii: full-width, gamepad-first catalog UI.
- * 4:3 CRT logical canvas 640x480. CPU/YUYV VI backend: no GX FIFO.
+ * 4:3 CRT logical canvas 640x480. Drawing goes through the VI/GX backend API.
  * Three identical library/system layouts: grid, split list and carousel. */
 #include "app.h"
 #include "video_sw.h"
@@ -32,6 +32,22 @@ static void rounded(float x,float y,float w,float h,unsigned color){
   int inset=r-dx;
   quad(x+inset,y+row,w-2*inset,1,color,color);
   quad(x+inset,y+h-row-1,w-2*inset,1,color,color);
+ }
+}
+static void rounded_alpha(float x,float y,float w,float h,
+                          unsigned color,unsigned alpha){
+ if(w<=0||h<=0||!alpha)return;
+ int r=10;
+ if(r>(int)h/2-1)r=(int)h/2-1;
+ if(r>(int)w/2-1)r=(int)w/2-1;
+ if(r<2){maizo_video_rect_alpha(x,y,w,h,color,alpha);return;}
+ maizo_video_rect_alpha(x,y+r,w,h-2*r,color,alpha);
+ for(int row=0;row<r;row++){
+  int dy=r-1-row,dx=r;
+  while(dx>0&&dx*dx+dy*dy>r*r)dx--;
+  int inset=r-dx;
+  maizo_video_rect_alpha(x+inset,y+row,w-2*inset,1,color,alpha);
+  maizo_video_rect_alpha(x+inset,y+h-row-1,w-2*inset,1,color,alpha);
  }
 }
 static unsigned char ascii(unsigned char first,unsigned char last){
@@ -71,7 +87,7 @@ static void title_text(float x,float y,const char*s,float z,unsigned col){
  txt(x,y,s,z,col,80);
 }
 static void panel(float x,float y,float w,float h,unsigned fill){
- rounded(x,y,w,h,fill);
+ rounded_alpha(x,y,w,h,fill,226);
  quad(x+10,y,w-20,1,mix_rgb(fill,accent,44),mix_rgb(fill,accent,44));
 }
 static const char *sys_short[SYSTEM_COUNT]={
@@ -197,6 +213,56 @@ static void brand_overlay(void){
  quad(28,46,78,2,mix_rgb(0xff10171eu,accent,130),
       mix_rgb(0xff10171eu,accent,40));
 }
+static void ambient_background(const State*u){
+ unsigned frame=(unsigned)u->frame;
+ for(int i=0;i<9;i++){
+  unsigned speed=(unsigned)(i%3+1);
+  int x=(int)((frame*speed/2u+(unsigned)i*137u)%820u)-90;
+  int y=116+(i*37+(int)((frame/3u+(unsigned)i*11u)%36u))%300;
+  unsigned alpha=10u+(unsigned)(i%3)*4u;
+  maizo_video_rect_alpha((float)x,(float)y,
+                         88.0f+(float)(i%3)*42.0f,1.0f+(float)(i%2),
+                         accent,alpha);
+ }
+}
+static void game_metadata(const Game*,float);
+static void carousel_deck(const State*u,const Library*l,int home,int focused){
+ rounded_alpha(42,367,556,69,0xff101920u,232);
+ quad(56,367,528,1,mix_rgb(0xff101920u,accent,96),
+      mix_rgb(0xff101920u,accent,24));
+ label(61,375,home?"SISTEMA EM FOCO":"JOGO EM FOCO",0.70f,accent);
+ const char*name=item_name(u,l,home,focused);
+ int length=(int)strlen(name);if(length>39)length=39;
+ float scale=length>27?1.02f:length>19?1.18f:1.42f;
+ clipped(320.0f-length*4.0f*scale,387,name,scale,ink,length);
+ if(home){
+  char games[64];
+  snprintf(games,sizeof(games),"%d JOGOS  /  %s",
+    library_total(l,(System)focused,"",0),
+    module_available((System)focused)?"PRONTO PARA ABRIR":"MODULO AUSENTE");
+  clipped(61,414,games,0.82f,muted,54);
+ }else{
+  const Game*g=game_at(u,l,home,focused);
+  if(g)game_metadata(g,407);
+ }
+ int total=count_items(u,l,home);
+ char position[16];
+ snprintf(position,sizeof(position),"%02d / %02d",focused+1,total);
+ label(532,375,position,0.72f,muted);
+}
+static void page_transition(const State*u){
+ static int previous_page=-1;
+ static unsigned phase=9;
+ if(previous_page!=(int)u->page){
+  previous_page=(int)u->page;phase=0;
+ }
+ if(phase>=9)return;
+ int y=104+(int)phase*36;
+ unsigned alpha=(9u-phase)*17u;
+ maizo_video_rect_alpha(0,(float)y,640,1,accent,alpha);
+ maizo_video_rect_alpha(0,(float)y+1,640,4,accent,alpha/6u);
+ phase++;
+}
 static void footer(const State*u){
  rounded(18,444,604,30,0xff0f171eu);
  rounded(19,445,602,28,surface);
@@ -321,8 +387,8 @@ static void carousel(const State*u,const Library*l,int home){
  static const int order[5]={-2,2,-1,1,0};
  /* Pixel-stable slots: NEVER translate the whole row on a selection event.
   * The previous global 'shift' moved every cover ~9 pixels and then
-  * stepped back, producing the reported wobble/flicker on CRT and Dolphin.
-  * Animate only the focus frame; card geometry is exact integers each frame. */
+  * stepped back, producing wobble/flicker on CRT and Dolphin. Only the
+  * selected card gets a fixed, pixel-aligned size increase. */
  static int previous_focus=-1,previous_page=-1,focus_frames=8;
  if(previous_page!=(int)u->page){
   previous_focus=focused;previous_page=(int)u->page;focus_frames=8;
@@ -341,31 +407,36 @@ static void carousel(const State*u,const Library*l,int home){
   }
   focus_color=0xff000000u|rgb;
  }
+ /* Give the focused artwork more visual weight without changing the
+  * neighboring slots or introducing a GPU/video-mode dependency. */
+ quad(120,356,400,1,mix_rgb(base,accent,66),mix_rgb(base,accent,18));
+ quad(196,358,248,2,mix_rgb(base,accent,36),mix_rgb(base,accent,12));
+ unsigned sweep_x=132u+(unsigned)(u->frame*3u%376u);
+ maizo_video_rect_alpha((float)sweep_x,356,26,1,accent,74);
  for(int i=0;i<5;i++){
   int delta=order[i],pos=focused+delta;
   if(pos<0||pos>=n)continue;
   MaizoCardSlot slot;
   if(!maizo_card_slot(delta,&slot))continue;
-  const float x=(float)slot.x,y=(float)slot.y;
-  const float w=(float)slot.w,h=(float)slot.h;
+  float x=(float)slot.x,y=(float)slot.y;
+  float w=(float)slot.w,h=(float)slot.h;
+  if(delta==0){x-=10;y-=10;w+=20;h+=20;}
   /* Shadow and background must not move when another card is selected. */
   rounded(x+4,y+7,w,h,0xff080c12u);
-  if(delta==0)rounded(x-5,y-5,w+10,h+10,focus_color);
+  if(delta==0){
+   rounded_alpha(x-5,y-5,w+10,h+10,focus_color,92);
+   rounded(x-2,y-2,w+4,h+4,focus_color);
+  }
   rounded(x-3,y-3,w+6,h+6,0xff29343du);
   art(u,l,home,pos,x,y,w,h);
+  if(delta==0){
+   maizo_video_rect_alpha(x,y,w,17,0xfff4fbffu,18);
+   maizo_video_rect_alpha(x,y+h-13,w,13,0xff081017u,48);
+   quad(x+4,y+4,2,h-8,mix_rgb(0xff29343du,accent,72),
+        mix_rgb(0xff29343du,accent,12));
+  }
  }
- const char*name=item_name(u,l,home,focused);
- int length=(int)strlen(name);if(length>39)length=39;
- float scale=length>27?0.95f:length>19?1.20f:1.48f;
- clipped(320.0f-length*4.0f*scale,372,name,scale,ink,length);
- /* Focus micro-accent: fixed position, no moving/flashing cover geometry. */
- quad(295,394,50,2,focus_color,focus_color);
- if(!home)game_metadata(game_at(u,l,home,focused),406);
- else{
-  char games[72];snprintf(games,sizeof(games),"Jogos Disponíveis: %d",library_total(l,(System)focused,"",0));
-  int chars=(int)strlen(games);
-  clipped(320.0f-chars*4.0f,412,games,1.0f,muted,64);
- }
+ carousel_deck(u,l,home,focused);
 }
 static void no_items(const State*u,const Library*l){
  rounded(44,140,552,270,surface);
@@ -684,6 +755,7 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  }
  quad(0,104,640,304,base,previous);
  quad(0,408,640,72,previous,base);
+ ambient_background(u);
  /* Paint the page first, including any overlays. */
  switch(u->page){
  case PAGE_HOME:catalog(u,l,c,1);break;
@@ -705,10 +777,11 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   break;
  }
  footer(u);
+ page_transition(u);
  if(u->in_system){if(topbar_phase<8)topbar_phase++;topbar(u,l,hid);}
  else topbar_phase=0;
  /* LAST overlay pass: independent of page, modal and tab animation. */
  brand_overlay();
  maizo_video_present();
 }
-void ui_shutdown(void){maizo_video_shutdown();}
+void ui_shutdown(void){maizo_video_fade_out(8);}

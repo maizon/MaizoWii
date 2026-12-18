@@ -1,14 +1,17 @@
-/* MAIZO software-only 2D VI backend.
+/* MAIZO CPU/YUYV VI backend and safe fallback.
  * Wii XFB is an uncached YUYV 4:2:2 buffer, not a linear RGB surface.
- * This path deliberately avoids a GX FIFO, draw-done waits and EFB copies:
- * those operations regressed to a black screen on Dolphin and on real Wii.
+ * The experimental GX path is isolated in video_gx.c and never selected
+ * unless the user opts in from global settings.
  */
 #include "app.h"
+#include "video_sw.h"
+#include "video_gx.h"
 #include <ogc/video.h>
 #include <string.h>
 #include <ogc/system.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <stdlib.h>
 /* Own a writable mode snapshot: the shared preferred template must never
  * be mutated because it is reused by libogc and other homebrew code. */
 static GXRModeObj video_mode,boot_video_mode;
@@ -20,6 +23,7 @@ static int cal_x=0,cal_y=0;
 static unsigned cal_w=100,cal_h=100;
 static int force_vi704=0;
 static unsigned frontend_tv=0,frontend_selection=0;
+static int gx_active=0;
 static void apply_vi_geometry(void);
 /* Frontend output only. Other DOLs reconfigure the VI on their own. */
 int maizo_video_frontend_select(unsigned selection){
@@ -59,7 +63,9 @@ int maizo_video_frontend_select(unsigned selection){
  }
  original_vi_width=video_mode.viWidth;
  original_vi_x=video_mode.viXOrigin;
- apply_vi_geometry();return 1;
+ apply_vi_geometry();
+ maizo_video_gx_configure(mode);
+ return 1;
 }
 void maizo_video_frontend_tv_select(unsigned standard){
  frontend_tv=standard<=4?standard:0;
@@ -96,6 +102,10 @@ void maizo_video_set_calibration(int x,int y,unsigned w,unsigned h){
 }
 void maizo_video_clear(void){
  if(!mode||!buffers[back])return;
+ if(gx_active){
+  maizo_video_gx_rect(0,0,640,480,0xff000000u,0xff000000u,255);
+  return;
+ }
  uint32_t *dst=(uint32_t *)buffers[back];
  size_t count=((size_t)mode->fbWidth*mode->xfbHeight)/2u;
  for(size_t i=0;i<count;i++)dst[i]=0x10801080u;
@@ -156,7 +166,34 @@ int maizo_video_init(void){
  VIDEO_WaitVSync();
  return 1;
 }
+int maizo_video_backend_select(unsigned backend){
+ if(!mode||backend>1)return 0;
+ if(backend==1){
+  if(!buffers[0]||!buffers[1])return 0;
+  VIDEO_SetBlack(TRUE);
+  VIDEO_Flush();
+  VIDEO_Configure(mode);
+  if(!maizo_video_gx_init(mode,buffers[0],buffers[1])){
+   VIDEO_SetBlack(FALSE);
+   VIDEO_Flush();
+   return 0;
+  }
+  gx_active=1;back=0;visible=0;
+  return 1;
+ }
+ if(gx_active)maizo_video_gx_finish();
+ gx_active=0;back=0;visible=0;
+ VIDEO_Configure(mode);
+ VIDEO_Flush();
+ VIDEO_SetBlack(TRUE);
+ return 1;
+}
 void maizo_video_rect(float x,float y,float w,float h,unsigned a,unsigned b){
+ if(gx_active){
+  float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
+  maizo_video_gx_rect(x,yy,w,h*cal_h/100.0f,a,b,255);
+  return;
+ }
  if(!mode||w<=0||h<=0)return;
  int x0,y0,x1,y1;
  rect_coords(x,y,w,h,&x0,&y0,&x1,&y1);
@@ -184,8 +221,46 @@ void maizo_video_rect(float x,float y,float w,float h,unsigned a,unsigned b){
    set_pair(dest,pair,x0,x1,color);
  }
 }
+void maizo_video_rect_alpha(float x,float y,float w,float h,
+                            unsigned color,unsigned alpha){
+ if(alpha>255)alpha=255;
+ if(gx_active){
+  float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
+  maizo_video_gx_rect(x,yy,w,h*cal_h/100.0f,color,color,alpha);
+  return;
+ }
+ if(!mode||!buffers[back]||!alpha||w<=0||h<=0)return;
+ int x0,y0,x1,y1;rect_coords(x,y,w,h,&x0,&y0,&x1,&y1);
+ if(x0>=x1||y0>=y1)return;
+ int fg[3]={(int)((color>>16)&255u),(int)((color>>8)&255u),(int)(color&255u)};
+ unsigned inverse=255u-alpha;
+ uint32_t overlay=yuyv_pair(fg[0],fg[1],fg[2],fg[0],fg[1],fg[2]);
+ for(int py=y0;py<y1;py++){
+  uint32_t *dest=(uint32_t*)((uint8_t*)buffers[back]+
+                             (size_t)py*mode->fbWidth*2u);
+  for(int pair=x0/2;pair<(x1+1)/2;pair++){
+   uint32_t original=dest[pair];
+   int left=pair*2,right=left+1;
+   int y0v=(int)(original>>24)&255,y1v=(int)(original>>8)&255;
+   if(left>=x0&&left<x1)
+    y0v=(y0v*(int)inverse+((int)(overlay>>24)&255)*(int)alpha+127)/255;
+   if(right>=x0&&right<x1)
+    y1v=(y1v*(int)inverse+((int)(overlay>>8)&255)*(int)alpha+127)/255;
+   int u=(int)(original>>16)&255,v=(int)original&255;
+   u=(u*(int)inverse+((int)(overlay>>16)&255)*(int)alpha+127)/255;
+   v=(v*(int)inverse+((int)overlay&255)*(int)alpha+127)/255;
+   dest[pair]=((uint32_t)y0v<<24)|((uint32_t)u<<16)|
+              ((uint32_t)y1v<<8)|(uint32_t)v;
+  }
+ }
+}
 void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h,
                        float x,float y,float w,float h){
+ if(gx_active){
+  float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
+  maizo_video_gx_cover(source,tex_w,tex_h,x,yy,w,h*cal_h/100.0f);
+  return;
+ }
  if(!mode||!source||tex_w!=128||(tex_h!=128&&tex_h!=160&&tex_h!=176)||w<=0||h<=0)return;
  int x0,y0,x1,y1;
  rect_coords(x,y,w,h,&x0,&y0,&x1,&y1);
@@ -230,6 +305,11 @@ void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h
  * current YUYV framebuffer, leaving transparent areas untouched. */
 void maizo_video_icon(const unsigned char *src,unsigned tw,unsigned th,
                       float x,float y,float w,float h){
+ if(gx_active){
+  float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
+  maizo_video_gx_icon(src,tw,th,x,yy,w,h*cal_h/100.0f);
+  return;
+ }
  if(!mode||!src||tw!=128||(th!=160&&th!=176)||w<=0||h<=0)return;
  int x0,y0,x1,y1;rect_coords(x,y,w,h,&x0,&y0,&x1,&y1);
  if(x0>=x1||y0>=y1)return;
@@ -264,12 +344,51 @@ void maizo_video_icon(const unsigned char *src,unsigned tw,unsigned th,
  }
 }
 void maizo_video_present(void){
+ if(gx_active){
+  maizo_video_gx_present(buffers[back],&visible);
+  back^=1;
+  return;
+ }
  VIDEO_SetNextFramebuffer(buffers[back]);
  if(!visible){VIDEO_SetBlack(FALSE);visible=1;}
  VIDEO_Flush();
  VIDEO_WaitVSync();
  back^=1;
 }
+void maizo_video_fade_out(unsigned frames){
+ if(!mode||!buffers[0]||!buffers[1]){
+  maizo_video_shutdown();return;
+ }
+ if(!frames)frames=1;
+ if(gx_active){
+  for(unsigned frame=1;frame<=frames;frame++){
+   unsigned remaining=frames-frame+1;
+   unsigned alpha=(255u+remaining-1u)/remaining;
+   maizo_video_rect_alpha(0,-500,640,1500,0xff070b10u,alpha);
+   maizo_video_present();
+  }
+  maizo_video_shutdown();
+  return;
+ }
+ size_t bytes=(size_t)mode->fbWidth*mode->xfbHeight*2u;
+ unsigned source=visible?(unsigned)(back^1):0u;
+ void *snapshot=malloc(bytes);
+ if(snapshot){
+  memcpy(snapshot,buffers[source],bytes);
+  for(unsigned frame=1;frame<=frames;frame++){
+   memcpy(buffers[back],snapshot,bytes);
+   maizo_video_rect_alpha(0,-500,640,1500,0xff070b10u,
+                          frame*255u/frames);
+   maizo_video_present();
+  }
+  free(snapshot);
+ }
+ maizo_video_shutdown();
+}
+void maizo_video_forget_texture(const void *pixels){
+ maizo_video_gx_forget(pixels);
+}
 void maizo_video_shutdown(void){
+ if(gx_active)maizo_video_gx_finish();
  VIDEO_SetBlack(TRUE);VIDEO_Flush();VIDEO_WaitVSync();
 }

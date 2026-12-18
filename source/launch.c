@@ -479,6 +479,7 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  DCFlushRange(image,(u32)((size+31L)&~31L));
  /* Preserve the IOS/HBC privileges as far as the standard libogc handoff
   * allows. USB and FAT must be shut down before the child reinitializes. */
+ frontend_release_resources();
  VIDEO_WaitVSync();
  input_shutdown();
  fatUnmount("sd");fatUnmount("usb");

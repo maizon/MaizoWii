@@ -55,7 +55,7 @@ class UserHardwareFixContracts(unittest.TestCase):
   ui=read("source/ui.c")
   self.assertIn("for(int row=0;row<r;row++)",ui)
   self.assertIn("dx*dx+dy*dy>r*r",ui)
-  self.assertIn("rounded(x-5,y-5,w+10,h+10,focus_color)",ui)
+  self.assertIn("rounded_alpha(x-5,y-5,w+10,h+10,focus_color,92)",ui)
 
  def test_tv_mode_ignores_stale_file_on_other_device(self):
   launch=read("source/launch.c")
