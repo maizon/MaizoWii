@@ -179,6 +179,7 @@ static void topbar(const State*u,const Library*l,int hid){
   float x=164+k*46;
   int selected=(int)u->system==k;
   if(selected){
+   tab_halo((int)x+22,31+dy);
    rounded(x+2,12+dy,40,38,mix_rgb(0xff111a20u,accent,55));
    quad(x+6,48+dy,32,2,accent,accent);
   }
@@ -438,7 +439,7 @@ static void detail(const State*u,const Library*l,const Config*c){
  rounded(266,330,324,54,can?mix_rgb(0xff2d4a4fu,accent,40):0xff6a4343u);
  quad(266,330,324,2,can?accent:0xffd07b7bu,can?accent:0xffd07b7bu);
  label(292,348,can?"A   INICIAR":"MODULO NAO INSTALADO",1.24f,ink);
- game_metadata(g,396);
+ game_metadata(g,393);
 }
 static void search_ui(const State*u,const Library*l){
  const char*alphabet=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
