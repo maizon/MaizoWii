@@ -275,16 +275,20 @@ int module_sync_nintendont(const Config*c,const Game*g){
 }
 
 static void save_launch_record(const Game*g,const Config*c) {
- char dest[96];snprintf(dest,sizeof(dest),"%s/maizo",(g->path[0]=='s')?"sd:":"usb:");
+ const char *root=(g->path[0]=='s')?"sd:":"usb:";
+ char dest[96];snprintf(dest,sizeof(dest),"%s/maizo",root);
  mkdir(dest,0777);
- /* Small dedicated TV-standard file: easiest for adapted modules to read
-  * before full launch parsing/mount timing. Written for both devices. */
+ /* Tiny TV-standard file for early module startup. Write it ONLY on the
+  * device that owns the launched game and remove a stale copy from the
+  * other device; otherwise a module probing USB first could apply an old
+  * PAL/NTSC value while the launch record points to SD (or vice versa). */
  char tvp[96];
  unsigned tv=maizo_effective_tv_standard(c,g->system);
- snprintf(tvp,sizeof(tvp),"%s/maizo/maizo-tv.txt",(g->path[0]=='s')?"sd:":"usb:");
- FILE*tf=fopen(tvp,"wb");if(tf){fprintf(tf,"%u\n",tv);fclose(tf);} 
- char tvp2[96];snprintf(tvp2,sizeof(tvp2),"%s/maizo/maizo-tv.txt",(g->path[0]=='s')?"usb:":"sd:");
- FILE*tf2=fopen(tvp2,"wb");if(tf2){fprintf(tf2,"%u\n",tv);fclose(tf2);} 
+ snprintf(tvp,sizeof(tvp),"%s/maizo/maizo-tv.txt",root);
+ FILE*tf=fopen(tvp,"wb");if(tf){fprintf(tf,"%u\n",tv);fclose(tf);}
+ char stale[96];snprintf(stale,sizeof(stale),"%s/maizo/maizo-tv.txt",
+                         (g->path[0]=='s')?"usb:":"sd:");
+ remove(stale);
  strncat(dest,"/maizo-launch.txt",sizeof(dest)-strlen(dest)-1);
  FILE*f=fopen(dest,"wb");if(!f)return;
  /* The frontend calibration is the baseline for games. Per-game mode

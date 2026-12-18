@@ -13,22 +13,9 @@
 static int maizo_tv_standard_from_launch(void){
  static int cached=-1;
  if(cached>=0)return cached;
- /* Dedicated tiny file is written by the frontend and is the most
-  * reliable source when the module starts before full launch record
-  * parsing or when only the TV standard matters. */
- static const char *tvpaths[]={"usb:/maizo/maizo-tv.txt","sd:/maizo/maizo-tv.txt"};
- for(unsigned i=0;i<2;i++){
-  FILE *f=fopen(tvpaths[i],"rb");
-  if(!f)continue;
-  char line[32];
-  int tv=-1;
-  if(fgets(line,sizeof(line),f)){
-   int requested=atoi(line);
-   if(requested>=0&&requested<=4)tv=requested;
-  }
-  fclose(f);
-  if(tv>=0){cached=tv;return tv;}
- }
+ /* The launch record binds tv_standard to the exact launched file/device.
+  * Read it FIRST so a stale tiny file on another mounted device can never
+  * override the selected PAL-M/NTSC/PAL50/PAL60 mode. */
  static const char *paths[]={"usb:/maizo/maizo-launch.txt","sd:/maizo/maizo-launch.txt"};
  for(unsigned root=0;root<2;root++){
   FILE *f=fopen(paths[root],"rb");
@@ -49,6 +36,27 @@ static int maizo_tv_standard_from_launch(void){
   }
   fclose(f);
   if(device_ok&&tv>=0){cached=tv;return tv;}
+ }
+ /* Early fallback when only the tiny file is mounted. The frontend writes
+  * it solely on the launched device and deletes the other device's copy. */
+ static const char *tvpaths[]={"usb:/maizo/maizo-tv.txt","sd:/maizo/maizo-tv.txt"};
+ for(unsigned i=0;i<2;i++){
+  FILE *f=fopen(tvpaths[i],"rb");
+  if(!f)continue;
+  char line[64];
+  int tv=-1;
+  while(fgets(line,sizeof(line),f)){
+   if(!strncmp(line,"tv=",3)){
+    int requested=atoi(line+3);
+    if(requested>=0&&requested<=4)tv=requested;
+   }else if(line[0]>='0'&&line[0]<='9'){
+    int requested=atoi(line); /* legacy single-number file */
+    if(requested>=0&&requested<=4)tv=requested;
+   }
+   if(tv>=0)break;
+  }
+  fclose(f);
+  if(tv>=0){cached=tv;return tv;}
  }
  return 0; /* Retry on next startup stage if FAT is not mounted yet. */
 }

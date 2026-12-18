@@ -57,4 +57,14 @@ class UserHardwareFixContracts(unittest.TestCase):
   self.assertIn("dx*dx+dy*dy>r*r",ui)
   self.assertIn("rounded(x-5,y-5,w+10,h+10,focus_color)",ui)
 
+ def test_tv_mode_ignores_stale_file_on_other_device(self):
+  launch=read("source/launch.c")
+  helper=read("integrations/maizo_tv_standard.inc")
+  self.assertIn("remove(stale);",launch)
+  self.assertIn('snprintf(stale,sizeof(stale),"%s/maizo/maizo-tv.txt"',launch)
+  # The device-bound launch record is authoritative; the tiny file is only
+  # an early fallback and must never override it.
+  self.assertLess(helper.index('static const char *paths[]'),
+                  helper.index('static const char *tvpaths[]'))
+
 if __name__=="__main__":unittest.main()
