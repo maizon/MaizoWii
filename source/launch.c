@@ -89,6 +89,10 @@ int module_variant_available(System sys,const Config*c){
  if(!modules_scanned)module_refresh_available();
  if(sys==SYSTEM_PS1&&c&&c->ps1_engine)return alternate_ps1;
  if(sys==SYSTEM_MEDIA&&c&&c->media_player){
+  /* Direct playback needs the Maizo output fix. Keep the official DOL
+   * available for its normal browser, but use the adapted player for
+   * autoplay with HID disabled when that is the selected preference. */
+  if(c->media_autoboot)return modules_present[sys];
   /* Stock WiiMC never reads MAIZO TV standards. When a TV mode is
    * explicitly forced, use only the patched WiiMC instead of silently
    * launching the official DOL that ignores PAL-M. */
@@ -327,6 +331,8 @@ static void save_launch_record(const Game*g,const Config*c) {
   for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)
    fprintf(f,"wiimc_%s=%u\n",maizo_wiimc_options[i].key,c->wiimc_opts[i]);
  }
+ if(g->system==SYSTEM_MEDIA)
+  fprintf(f,"media_hid=%u\n",c->media_player?0u:1u);
  fclose(f);
 }
 /* MEM2 bootstrap: do not copy target DOL sections over the running frontend.
@@ -382,6 +388,7 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  const char*exe=g->system==SYSTEM_HB?g->path:
                 (g->system==SYSTEM_PS1&&c->ps1_engine)?resolve_ps1_wiisx():
                 (g->system==SYSTEM_MEDIA&&c->media_player&&
+                 !c->media_autoboot&&
                  !maizo_effective_tv_standard(c,SYSTEM_MEDIA))?
                 resolve_media_official():resolve(g->system);if(!exe){snprintf(error,cap,"DOL do %s nao encontrado",module_name(g->system));return 0;}
  if(g->system==SYSTEM_PS1){

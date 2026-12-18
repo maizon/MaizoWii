@@ -11,6 +11,12 @@ Native SI, Remove Limit, vídeo NTSC/PAL/PAL-M, VideoScale e VideoOffset.
 Outras opções não expostas pelo Maizo são preservadas do NIN_CFG
 válido já existente, incluindo idioma e número de controles.
 
+Ao iniciar o frontend, as configurações globais salvas no Maizo são
+sincronizadas para `/nincfg.bin` se o Nintendont estiver instalado; uma
+falha de gravação aparece como aviso. A gravação das opções GC e dos
+perfis de jogo também atualiza o arquivo imediatamente. Ao iniciar um
+jogo pelo catálogo, o mesmo perfil segue no NIN_CFG binário de autoboot.
+
 Como `/nincfg.bin` é **um único conjunto de opções** (não uma base
 de perfis), ao editar um jogo seu perfil Maizo fica salvo separadamente;
 o último perfil aplicado atualiza o Nintendont. Abrir o próximo jogo
@@ -58,6 +64,12 @@ Para instalações sem settings.ini, o tema inicial é **CLÁSSICO**.
 O WiiMC-SSLC com HID é a versão padrão nas novas instalações; o WiiMC
 original continua selecionável sem HID. 
 Um tema já salvo pelo usuário continua sendo respeitado.
+
+O autoboot de vídeo do WiiMC também libera a saída de vídeo após os
+primeiros quadros do menu: o fluxo original mantinha `VIDEO_SetBlack`
+ativo indefinidamente quando `AutobootExit` estava ligado. Ao selecionar
+o modo sem HID e reprodução direta, o frontend usa o player adaptado com
+HID desativado; a cópia oficial segue disponível para abrir seu navegador.
 
 A CI valida código/compilação mas não substitui teste no Wii real,
 com controle e pendrive conectado, internet e diferentes discos.

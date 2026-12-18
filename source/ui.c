@@ -413,12 +413,20 @@ static void detail(const State*u,const Library*l,const Config*c){
   requested=requested?requested-1:u->game_config.tv_global;
   static const char*tvnames[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
   char line[72];
+  const char *player=u->game_config.media_player?
+    (u->game_config.media_autoboot?"WIIMC COMPAT / SEM HID":"WIIMC ORIGINAL"):
+    "WIIMC HID";
   snprintf(line,sizeof(line),"VIDEO %s  |  %s", tvnames[requested<=4?requested:0],
            requested?(module_variant_available(SYSTEM_MEDIA,&u->game_config)?"WIIMC MOD":"FALTA WIIMC MOD"):
-           (u->game_config.media_player?"WIIMC ORIGINAL":"WIIMC HID"));
+           player);
   clipped(266,274,line,0.82f,requested&&!module_variant_available(SYSTEM_MEDIA,&u->game_config)?0xffe7ab89u:muted,52);
   if(requested && !module_variant_available(SYSTEM_MEDIA,&u->game_config))
    clipped(266,296,"PAL-M/CRT precisa do WiiMC adaptado (nao original).",0.72f,0xffe7ab89u,58);
+  rounded(266,306,324,18,0xff15242au);
+  quad(266,306,2,18,accent,accent);
+  clipped(276,312,u->game_config.media_autoboot?
+          (u->game_config.media_player?"DIRETO  /  COMPAT SEM HID":"DIRETO  /  HID ATIVO"):
+          "MODO NAVEGADOR WIIMC",0.72f,accent,40);
  }
  else {
   unsigned requested=u->game_config.tv_module[g->system];

@@ -143,6 +143,7 @@ def patch_wiimc(root: Path):
         s = replace_once(
             s, "WPAD_SetVRes(WPAD_CHAN_ALL, screenwidth, screenheight);",
             "WPAD_SetVRes(WPAD_CHAN_ALL, screenwidth, screenheight);\n"
+            "\tmaizo_hid_configure_from_launch();\n"
             "\t(void)maizo_hid_tick(); /* HID class scan even with USB disk mounted */",
             "WiiMC argv-autoplay HID pre-attach")
         # Never dereference a missing WPAD_Data() with no Wiimote paired.
@@ -306,6 +307,21 @@ def patch_wiimc(root: Path):
             "WiiMC interlaced video selection")
         return t
     patch_file(root,"source/video.cpp",wiimc_keep_tv)
+    # Autoplay sets AutobootExit to suppress the menu's normal unblank, but
+    # WiiMC has no replacement transition after the player starts. The VI
+    # therefore remains black for both HID and stock-controller launches.
+    def wiimc_autoplay_unblank(t):
+        return replace_once(
+            t,
+            "if(delayrender && FrameTimer > 4) {\n"
+            "\t\tif(!AutobootExit)\n"
+            "\t\t\tVIDEO_SetBlack(FALSE);\n"
+            "\t\tdelayrender = false;",
+            "if(delayrender && FrameTimer > 4) {\n"
+            "\t\tVIDEO_SetBlack(FALSE);\n"
+            "\t\tdelayrender = false;",
+            "WiiMC autoplay video unblank")
+    patch_file(root,"source/video.cpp",wiimc_autoplay_unblank)
 
     # WiiMC 3.0 file browser used sprintf(dst, "%s%s/", dst, name):
     # reading and writing the same buffer is undefined behavior, and happens

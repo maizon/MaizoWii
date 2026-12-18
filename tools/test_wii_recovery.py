@@ -86,6 +86,15 @@ class WiiRecoverySourceGuards(unittest.TestCase):
         self.assertIn("case PAGE_LIBRARY:catalog(u,l,c,0)",ui)
         self.assertIn("c->layout=val%3;",cfg)
         self.assertNotIn("static void sidebar(",ui)
+    def test_nintendont_receives_saved_frontend_configuration_at_startup(self):
+        main=self.source("source/main.c")
+        scan=main.index("module_refresh_available();",main.index("int main("))
+        sync=main.index("module_sync_nintendont(&config,NULL);",scan)
+        library=main.index("library_begin(&library_state);",sync)
+        self.assertLess(scan,sync)
+        self.assertLess(sync,library)
+        self.assertIn("if(nincfg_sync_failed)",main)
+        self.assertIn("NAO FOI POSSIVEL APLICAR CONFIGURACOES AO NINTENDONT",main)
 
 if __name__=="__main__":
     unittest.main()

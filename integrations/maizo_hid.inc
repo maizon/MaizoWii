@@ -47,6 +47,39 @@ static volatile s8 mh_ax[4]={0},mh_ay[4]={0},mh_rx[4]={0},mh_ry[4]={0};
 static volatile int mh_live[4]={0};
 static volatile int mh_dead=0,mh_running=0;
 static u32 mh_buttons[4]={0},mh_previous[4]={0},mh_frame=0;
+static int mh_enabled=1;
+extern char loadedFile[1024];
+
+static void maizo_hid_configure_from_launch(void){
+ if(!loadedFile[0])return;
+ const char *root=NULL;
+ char requested[1024];
+ if(!strncmp(loadedFile,"usb1:/",6)){
+  root="usb";
+  snprintf(requested,sizeof(requested),"usb:/%s",loadedFile+6);
+ }else if(!strncmp(loadedFile,"sd1:/",5)){
+  root="sd";
+  snprintf(requested,sizeof(requested),"sd:/%s",loadedFile+5);
+ }else return;
+ char path[96];
+ snprintf(path,sizeof(path),"%s:/maizo/maizo-launch.txt",root);
+ FILE *f=fopen(path,"rb");if(!f)return;
+ char line[1152];int file_matches=0,mode_found=0,enabled=1;
+ while(fgets(line,sizeof(line),f)){
+  if(!strncmp(line,"file=",5)){
+   line[strcspn(line,"\r\n")]=0;
+   file_matches=!strcmp(line+5,requested);
+  }else if(!strncmp(line,"media_hid=",10)){
+   char *end=NULL;
+   unsigned long value=strtoul(line+10,&end,10);
+   if(end!=line+10&&(*end=='\n'||*end=='\r'||*end==0)&&value<=1){
+    enabled=(int)value;mode_found=1;
+   }
+  }
+ }
+ fclose(f);
+ if(file_matches&&mode_found)mh_enabled=enabled;
+}
 
 static int mh_load_profile(u16 vid,u16 pid) {
  char path[132]; FILE *f=NULL; int nin=0;
@@ -318,6 +351,10 @@ static void mh_attach(void){
 }
 static void maizo_hid_tick(void){
  static int initialized=0;mh_frame++;
+ if(!mh_enabled){
+  for(int i=0;i<4;i++){mh_previous[i]=mh_buttons[i];mh_buttons[i]=0;}
+  return;
+ }
  if(!initialized){USB_Initialize();initialized=1;mh_running=1;}
  if(mh_dead&&mh_fd>=0){
   s32 fd=mh_fd;mh_fd=-1;mh_dead=0;
@@ -343,6 +380,7 @@ static s8 maizo_hid_substickY(int chan,s8 native){return maizo_hid_connected(cha
 /* Every DOL owns its own USB stack; avoid leaving async HID reads alive when
  * an application shuts down or replaces its IOS. */
 static void maizo_hid_shutdown(void){
+ int was_running=mh_running;
  mh_running=0;mh_dead=0;
  s32 fd=mh_fd;mh_fd=-1;
  for(int i=0;i<4;i++){
@@ -351,13 +389,14 @@ static void maizo_hid_shutdown(void){
  }
  if(fd>=0)USB_CloseDevice(&fd);
  mh_auto_active=0;
- USB_Deinitialize();
+ if(was_running)USB_Deinitialize();
 }
 
 /* Explicit reinitialization after a deliberate IOS reload by an installer.
  * This is not an IOS-resident HID service; USB is opened afresh under the
  * newly selected IOS, with its own compatibility limitations. */
 static void maizo_hid_resume(void){
+ if(!mh_enabled)return;
  USB_Initialize();
  mh_fd=-1;mh_dead=0;mh_auto_active=0;mh_running=1;mh_frame=0;
 }

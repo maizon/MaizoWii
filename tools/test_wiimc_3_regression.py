@@ -27,6 +27,7 @@ class WiiMC3RegressionTests(unittest.TestCase):
         self.assertIn("maizo_hid_tick_attached",patch)
         self.assertIn("WiiMC no-Wiimote NULL guard",patch)
         self.assertIn("WiiMC missing argv media falls back to stock browser",patch)
+        self.assertIn("WiiMC autoplay video unblank",patch)
         self.assertIn("WiiMC conservative legacy GUI compiler semantics",patch)
         self.assertNotIn("WiiMC cap dead startup/unsupported codec",patch)
         self.assertNotIn("WiiMC 3.0 HID control during tiled video",patch)

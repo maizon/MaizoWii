@@ -541,6 +541,10 @@ int main(int argc,char**argv){
  maizo_video_frontend_tv_select(config.tv_global);
  maizo_video_frontend_select(config.frontend_video_mode);
  maizo_video_set_calibration((int)config.video_x-50,(int)config.video_y-50,config.video_w,config.video_h);
+ ui_boot_message("CARREGANDO MODULOS...");
+ module_refresh_available();
+ int nincfg_sync_failed=module_available(SYSTEM_GC)&&
+                        !module_sync_nintendont(&config,NULL);
  memset(&state,0,sizeof(state));
  state.system=SYSTEM_GC;
  state.covers_mask=0x7fu;
@@ -551,8 +555,11 @@ int main(int argc,char**argv){
  state.storage_usb=storage_usb;state.storage_sd=storage_sd;
  /* Start in the carousel, without the first-run wizard. */
   state.page=PAGE_HOME;
- ui_boot_message("CARREGANDO MODULOS...");
- module_refresh_available();
+ if(nincfg_sync_failed){
+  snprintf(state.info,sizeof(state.info),
+           "NAO FOI POSSIVEL APLICAR CONFIGURACOES AO NINTENDONT. VERIFIQUE SD/USB.");
+  state.info_return=PAGE_HOME;state.page=PAGE_INFO;
+ }
  ui_boot_message("VERIFICANDO LISTA DE JOGOS...");
  if(media_ready)library_begin(&library_state);
  else memset(&library_state,0,sizeof(library_state));

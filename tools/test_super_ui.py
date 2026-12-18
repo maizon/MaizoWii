@@ -109,6 +109,12 @@ class UiIntegration(unittest.TestCase):
         self.assertIn("state.info_return=state.settings_return==PAGE_DETAIL?PAGE_DETAIL:PAGE_LIBRARY",main)
         self.assertIn("state.info_return=PAGE_SETTINGS",main)
 
+    def test_media_detail_explains_direct_and_no_hid_modes(self):
+        ui=self.read("source/ui.c")
+        self.assertIn("DIRETO  /  COMPAT SEM HID",ui)
+        self.assertIn("DIRETO  /  HID ATIVO",ui)
+        self.assertIn("MODO NAVEGADOR WIIMC",ui)
+
     def test_media_official_and_hid_builds_are_separate(self):
         launch=self.read("source/launch.c")
         ui=self.read("source/ui.c")
