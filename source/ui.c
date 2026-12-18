@@ -719,7 +719,7 @@ static void shelf_dashboard(const State*u,const Library*l){
    float w=focused?110.0f:92.0f,h=focused?148.0f:120.0f;
    if(focused){
     rounded_alpha(x-8,y-7,w+16,h+14,accent,
-                  26u+(unsigned)focus_frames*3u);
+                  26u+((unsigned)u->frame%8u)*3u);
     rounded(x-2,y-2,w+4,h+4,mix_rgb(0xff172719u,accent,92));
    }
    rounded_alpha(x,y,w,h,focused?0xff17281du:0xff111d17u,
