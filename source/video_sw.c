@@ -306,8 +306,12 @@ void maizo_video_cover_tilt(const unsigned char *source,unsigned tex_w,
                             float tilt,unsigned alpha){
  if(gx_active){
   float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
-  maizo_video_gx_cover_tilt(source,tex_w,tex_h,x,yy,w,
-                            h*cal_h/100.0f,tilt,alpha);
+  /* Keep GX cover rendering on the established rectangular texture path.
+   * The experimental trapezoid path issued an additional GX state transition
+   * for every poster and can trigger a DSI on real Wii hardware.  The VI
+   * backend keeps its existing flat fallback below. */
+  (void)tilt;(void)alpha;
+  maizo_video_gx_cover(source,tex_w,tex_h,x,yy,w,h*cal_h/100.0f);
   return;
  }
  maizo_video_cover(source,tex_w,tex_h,x,y,w,h);
