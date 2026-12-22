@@ -113,6 +113,17 @@ int cover_draw(const Game*g,float x,float y,float w,float h){
  maizo_video_cover((const unsigned char*)c->pixels,COV_W,c->height,x,y,w,h);
  return 1;
 }
+int cover_draw_tilted(const Game*g,float x,float y,float w,float h,float tilt){
+ Cache*c=lookup(g,0);
+ if(!c)return 0;
+ float wanted=(float)COV_W/(float)c->height;
+ float box=w/h;
+ if(box<wanted){float newh=w/wanted;y+=(h-newh)*0.5f;h=newh;}
+ else {float neww=h*wanted;x+=(w-neww)*0.5f;w=neww;}
+ maizo_video_cover_tilt((const unsigned char*)c->pixels,COV_W,c->height,
+                        x,y,w,h,tilt,255);
+ return 1;
+}
 
 /* RAM-only color lookup: never stall the interface to read a drive. */
 unsigned cover_tint(const Game*g){

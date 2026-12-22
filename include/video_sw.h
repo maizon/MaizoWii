@@ -9,6 +9,8 @@ void maizo_video_clear(void);
 void maizo_video_rect(float,float,float,float,unsigned,unsigned);
 void maizo_video_rect_alpha(float,float,float,float,unsigned,unsigned);
 void maizo_video_cover(const unsigned char *,unsigned,unsigned,float,float,float,float);
+void maizo_video_cover_tilt(const unsigned char *,unsigned,unsigned,
+                            float,float,float,float,float,unsigned);
 void maizo_video_icon(const unsigned char *,unsigned,unsigned,float,float,float,float);
 void maizo_video_present(void);
 void maizo_video_fade_out(unsigned);

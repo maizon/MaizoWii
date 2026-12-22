@@ -39,9 +39,15 @@ símbolos correspondente).
   restaura o carrossel de plataformas e jogos
   da versão anterior; as setas percorrem plataformas e A entra na biblioteca.
   B retorna ao hub; L/R alterna sistemas na biblioteca. No modo MODERNO, a
-  faixa superior de sistemas fica acessível também na home. A home usa
-  tipografia sans proporcional embarcada, capas maiores e foco visual mais
-  claro; ORIGINAL preserva a tipografia e o carrossel anteriores. Sons curtos
+  faixa superior de sistemas fica acessível em todas as telas. A interface
+  MODERNO usa superfícies translucidas, contornos de luz, papel de parede
+  procedural animado, transicao suave do carrossel, capas com perspectiva
+  2.5D no renderizador GX e tipografia sans proporcional embarcada; na VI
+  segura, as capas mantem o desenho plano. O GX continua opcional e retorna
+  automaticamente a VI se nao iniciar. A saida acompanha a frequencia de
+  video configurada no Wii/TV (50/60 Hz); 60 fps constantes nao podem ser
+  garantidos em todo modo de video ou aparelho. ORIGINAL preserva a
+  tipografia e o carrossel anteriores. Sons curtos
   de navegação, confirmação e retorno podem ser desligados nas configurações.
 - Calibração de largura e deslocamento modifica agora também viWidth e
   viXOrigin **da saída VI do frontend MAIZO**, preservando parâmetros de

@@ -38,6 +38,7 @@ void input_storage_ready(int);
 void input_hid_diagnostics(HidDiagnostics*);
 void module_refresh_available(void);
 int cover_draw(const Game*,float,float,float,float);
+int cover_draw_tilted(const Game*,float,float,float,float,float);
 int cover_draw_icon(const Game*,float,float,float,float);
 void cover_prefetch(const Game*);
 void cover_reset(void);

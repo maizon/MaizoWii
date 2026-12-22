@@ -159,6 +159,37 @@ void maizo_video_gx_cover(const unsigned char *pixels,unsigned tw,unsigned th,
  if(tw!=128||(th!=128&&th!=160&&th!=176))return;
  draw_texture(pixels,tw,th,x,y,w,h);
 }
+void maizo_video_gx_cover_tilt(const unsigned char *pixels,unsigned tw,
+                               unsigned th,float x,float y,float w,float h,
+                               float tilt,unsigned alpha){
+ if(tw!=128||(th!=128&&th!=160&&th!=176)||w<=0||h<=0)return;
+ if(alpha>255)alpha=255;
+ float limit=w*0.18f;
+ if(tilt>limit)tilt=limit;
+ if(tilt< -limit)tilt= -limit;
+
+ /* A shallow offset extrusion gives cover tiles depth without a costly
+  * render-to-texture pass; the poster itself is a perspective-mapped quad. */
+ maizo_video_gx_rect(x+3,y+4,w,h,0xff020604u,0xff020604u,
+                     alpha>100?alpha-70:alpha/3);
+ Texture *t=texture_for(pixels,tw,th);
+ if(!t)return;
+ texture_pipeline();
+ GX_LoadTexObj(&t->texture,GX_TEXMAP0);
+ GX_Begin(GX_QUADS,GX_VTXFMT0,4);
+ GX_Position2f32(x+tilt,y);GX_Color4u8(255,255,255,(u8)alpha);
+ GX_TexCoord2f32(0,0);
+ GX_Position2f32(x+w+tilt,y);GX_Color4u8(255,255,255,(u8)alpha);
+ GX_TexCoord2f32(1,0);
+ GX_Position2f32(x+w-tilt,y+h);GX_Color4u8(255,255,255,(u8)alpha);
+ GX_TexCoord2f32(1,1);
+ GX_Position2f32(x-tilt,y+h);GX_Color4u8(255,255,255,(u8)alpha);
+ GX_TexCoord2f32(0,1);
+ GX_End();
+ /* A thin highlight on the leading edge sells the glass/card separation. */
+ maizo_video_gx_rect(x+tilt,y,w,1.0f,0xffd9ffe0u,0xffd9ffe0u,
+                     alpha>180?45:22);
+}
 void maizo_video_gx_icon(const unsigned char *pixels,unsigned tw,unsigned th,
                          float x,float y,float w,float h){
  if(tw!=128||(th!=160&&th!=176))return;

@@ -34,8 +34,8 @@ class PremiumUpdateContracts(unittest.TestCase):
         ui = source("source/ui.c")
         self.assertIn("static void shelf_dashboard(", ui)
         self.assertIn("static const float card_x[5]", ui)
-        self.assertIn("modern_feature_tile(34,317,278,108", ui)
-        self.assertIn("modern_cover_fallback(g,art_x,art_y,art_w,art_h)", ui)
+        self.assertIn("modern_feature_tile(32,318,280,108", ui)
+        self.assertIn("modern_cover_fallback(g,art_x+fabsf(tilt)", ui)
         self.assertNotIn("x+=shift",ui)
         covers = source("source/covers.c")
         self.assertIn("(hdr[7]!=128&&hdr[7]!=160&&hdr[7]!=176)", covers)
@@ -58,9 +58,9 @@ class PremiumUpdateContracts(unittest.TestCase):
         self.assertIn("if(count>0&&i->right)", home)
         self.assertIn('library_total(l,u->system,"",0)', ui)
         self.assertIn('library_visible(l,u->system,"",0,pos)', ui)
-        self.assertIn("cover_draw(g,art_x,art_y,art_w,art_h)", ui)
+        self.assertIn("cover_draw_tilted(g,art_x,art_y,art_w,art_h,tilt)", ui)
         self.assertIn("play_game(idx,PAGE_HOME)", main)
-        self.assertIn('modern_hint(143,"Y","BIBLIOTECA",21)', ui)
+        self.assertIn('modern_hint(139,"Y","BIBLIOTECA",21)', ui)
 
     def test_system_scoped_covers_and_both_devices(self):
         covers = source("source/covers.c")

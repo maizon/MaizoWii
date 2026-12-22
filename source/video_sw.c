@@ -301,6 +301,17 @@ void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h
   }
  }
 }
+void maizo_video_cover_tilt(const unsigned char *source,unsigned tex_w,
+                            unsigned tex_h,float x,float y,float w,float h,
+                            float tilt,unsigned alpha){
+ if(gx_active){
+  float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
+  maizo_video_gx_cover_tilt(source,tex_w,tex_h,x,yy,w,
+                            h*cal_h/100.0f,tilt,alpha);
+  return;
+ }
+ maizo_video_cover(source,tex_w,tex_h,x,y,w,h);
+}
 /* Small alpha-aware navigation sprites. Blend each source pixel with the
  * current YUYV framebuffer, leaving transparent areas untouched. */
 void maizo_video_icon(const unsigned char *src,unsigned tw,unsigned th,
