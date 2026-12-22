@@ -41,6 +41,17 @@ class WiiRealBootRegressions(unittest.TestCase):
                        "sd:/apps/maizo/boot.dol", "usb:/apps/maizo/boot.dol"):
             self.assertIn(marker, fw)
 
+    def test_storage_unsafe_mkdir_paths_are_guarded(self):
+        config = (ROOT / "source/config.c").read_text()
+        launch = (ROOT / "source/launch.c").read_text()
+        cover = (ROOT / "source/cover_download.c").read_text()
+        main = (ROOT / "source/main.c").read_text()
+        self.assertIn("DIR*d=opendir(root);if(!d)return 0", config)
+        self.assertIn("DIR*d=opendir(mounted);if(!d)return 0", launch)
+        self.assertIn("DIR*d=opendir(mounted);if(!d){finish_game", cover)
+        self.assertIn("config.video_backend=0;", main)
+        self.assertIn("media_ready&&module_available(SYSTEM_GC)", main)
+
     def test_bootstub_clears_header_bss(self):
         stub = (ROOT / "bootstub/stub.c").read_text()
         self.assertIn("clear_bytes", stub)

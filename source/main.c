@@ -616,18 +616,22 @@ int main(int argc,char**argv){
   (storage_usb?"USB MONTADO - CARREGANDO DADOS":"SD MONTADO - CARREGANDO DADOS"):
   "ERRO USB E SD - REINSIRA, START/SELECT REVER");
  config_load(&config);
+ /* Dolphin and cold boot can expose stale GX/FAT state. Start the frontend
+  * in the proven-safe VI backend; GX remains available from Settings and
+  * must pass its own initialization fallback. */
+ config.video_backend=0;
  maizo_video_force_vi704(config.force_vi704);
  maizo_video_frontend_tv_select(config.tv_global);
  maizo_video_frontend_select(config.frontend_video_mode);
  maizo_video_set_calibration((int)config.video_x-50,(int)config.video_y-50,config.video_w,config.video_h);
- int gx_fallback=config.video_backend&&!maizo_video_backend_select(config.video_backend);
+ int gx_fallback=0;
  if(gx_fallback){
   config.video_backend=0;
   config_save(&config);
  }
  ui_boot_message("CARREGANDO MODULOS...");
  module_refresh_available();
- int nincfg_sync_failed=module_available(SYSTEM_GC)&&
+ int nincfg_sync_failed=media_ready&&module_available(SYSTEM_GC)&&
                         !module_sync_nintendont(&config,NULL);
  memset(&state,0,sizeof(state));
  state.system=SYSTEM_WII;

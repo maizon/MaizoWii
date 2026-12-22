@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <dirent.h>
 /* Follow the default executable search order (USB first) to avoid reading
  * stale settings from an unused SD card after a USB channel launch. */
 static const char*where(void){struct stat s;
@@ -97,7 +98,8 @@ void config_load(Config*c){config_defaults(c);char p[80];snprintf(p,sizeof(p),"%
     }
    }
  }fclose(f);}
-int config_save(const Config*c){const char*root=where();mkdir(root,0777);
+int config_save(const Config*c){const char*root=where();
+ DIR*d=opendir(root);if(!d)return 0;closedir(d);mkdir(root,0777);
  char p[80],tmp[80];snprintf(p,sizeof(p),"%s/settings.ini",root);snprintf(tmp,sizeof(tmp),"%s/settings.tmp",root);FILE*f=fopen(tmp,"wb");if(!f)return 0;
  fprintf(f,"theme=%u\nlayout=%u\nui_sounds=%u\nwii_ios=%u\nwii_usb_port=%u\ngc_mc_multi=%u\ngc_native_si=%u\ngc_rem_limit=%u\ngc_memcard=%u\ngc_wide=%u\ngc_cheats=%u\ngc_skip_ipl=%u\ngc_video=%u\nps1_interpreter=%u\nps1_frameskip=%u\nps1_audio=%u\nmedia_volume=%u\nps1_engine=%u\nps1_native=%u\nps1_video=%u\nps1_aspect=%u\nps1_deflicker=%u\nps1_dither=%u\nps1_fps=%u\nps1_limit=%u\ngc_scale=%u\ngc_offset=%u\nvideo_x=%u\nvideo_y=%u\nvideo_w=%u\nvideo_h=%u\nfrontend_video_mode=%u\ngame_x240=%u\ngame_x480=%u\ngame_w240=%u\ngame_w480=%u\nmedia_player=%u\nmedia_autoboot=%u\nforce_vi704=%u\n",
  c->theme,c->layout,c->ui_sounds,c->wii_ios,c->wii_usb_port,c->gc_mc_multi,c->gc_native_si,c->gc_rem_limit,c->gc_memcard,c->gc_wide,c->gc_cheats,c->gc_skip_ipl,c->gc_video,c->ps1_interpreter,c->ps1_frameskip,c->ps1_audio,c->media_volume,c->ps1_engine,c->ps1_native,c->ps1_video,c->ps1_aspect,c->ps1_deflicker,c->ps1_dither,c->ps1_fps,c->ps1_limit,c->gc_scale,c->gc_offset,c->video_x,c->video_y,c->video_w,c->video_h,c->frontend_video_mode,c->game_x240,c->game_x480,c->game_w240,c->game_w480,c->media_player,c->media_autoboot,c->force_vi704);
@@ -117,7 +119,7 @@ void favorites_load(Library*l){char p[80];snprintf(p,sizeof(p),"%s/favorites.txt
  f=fopen(backup,"rb");
 }if(!f)return;char line[MAIZO_PATH+4];while(fgets(line,sizeof(line),f)){line[strcspn(line,"\r\n")]=0;for(int i=0;i<l->count;i++)if(!strcmp(line,l->games[i].path)){l->games[i].favorite=1;break;}}fclose(f);}
 int favorites_save(const Library*l){
- const char*r=where();mkdir(r,0777);
+ const char*r=where();DIR*d=opendir(r);if(!d)return 0;closedir(d);mkdir(r,0777);
  char p[80],tmp[80];snprintf(p,sizeof(p),"%s/favorites.txt",r);
  snprintf(tmp,sizeof(tmp),"%s/favorites.tmp",r);
  FILE*f=fopen(tmp,"wb");if(!f)return 0;
@@ -208,6 +210,7 @@ int config_game_save(const Config*c,const Game*g){
  char root[40],folder[64];
  snprintf(root,sizeof(root),"%s/maizo",dev);
  snprintf(folder,sizeof(folder),"%s/maizo/game-profiles",dev);
+ DIR*mounted=opendir(dev);if(!mounted)return 0;closedir(mounted);
  mkdir(root,0777);mkdir(folder,0777);
  snprintf(tmp,sizeof(tmp),"%s.tmp",dest);
  FILE*f=fopen(tmp,"wb");if(!f)return 0;

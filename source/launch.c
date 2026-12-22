@@ -12,6 +12,7 @@
 #include <strings.h>
 #include <malloc.h>
 #include <stdint.h>
+#include <dirent.h>
 /* Nintendont config layout/constants: fix94/nintendont common/include/CommonConfig.h,
  * GPL-2.0. WiiSXRX argv autoboot: niuus/WiiSXRX Gamecube/GamecubeMain.cpp. */
 #define NIN_CFG_MAGIC 0x01070CF6u
@@ -162,6 +163,8 @@ static int maizo_write_nincfg_path(const NIN_CFG *n,const char *dest){
 static int maizo_write_nincfg_root(const NIN_CFG *n,const char *root){
  char dest[128],dir[96];
  int ok=0;
+ char mounted[12];snprintf(mounted,sizeof(mounted),"%s:/",root);
+ DIR*d=opendir(mounted);if(!d)return 0;closedir(d);
  /* Root is the primary Nintendont location. */
  snprintf(dest,sizeof(dest),"%s:/nincfg.bin",root);
  ok|=maizo_write_nincfg_path(n,dest);
@@ -281,6 +284,8 @@ int module_sync_nintendont(const Config*c,const Game*g){
 static void save_launch_record(const Game*g,const Config*c) {
  const char *root=(g->path[0]=='s')?"sd:":"usb:";
  char dest[96];snprintf(dest,sizeof(dest),"%s/maizo",root);
+ char mounted[12];snprintf(mounted,sizeof(mounted),"%s/",root);
+ DIR*d=opendir(mounted);if(!d)return;closedir(d);
  mkdir(dest,0777);
  /* Tiny TV-standard file for early module startup. Write it ONLY on the
   * device that owns the launched game and remove a stale copy from the

@@ -14,6 +14,7 @@
 #include <string.h>
 #include <strings.h>
 #include <time.h>
+#include <dirent.h>
 
 #define ART_WIDTH 128
 #define ART_HEIGHT 176
@@ -538,6 +539,8 @@ void maizo_cover_download_step(const Library *library){
  }
  const char *dev=!strncmp(current_game.path,"sd:/",4)?"sd:":"usb:";
  char folder[100];
+ char mounted[12];snprintf(mounted,sizeof(mounted),"%s:/",dev);
+ DIR*d=opendir(mounted);if(!d){finish_game(0,"DISPOSITIVO DE CAPA AUSENTE");return;}closedir(d);
  snprintf(folder,sizeof(folder),"%s/maizo",dev);mkdir(folder,0777);
  snprintf(folder,sizeof(folder),"%s/maizo/covers",dev);mkdir(folder,0777);
  static const char*directories[SYSTEM_COUNT]={"wii","gc","ps1","snes","nes","gba","gb","media","hb"};

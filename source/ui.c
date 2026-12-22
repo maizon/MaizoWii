@@ -719,7 +719,7 @@ static void dashboard(const State*u,const Library*l){
  rounded_alpha(hero_x-5,hero_y-5,hero_w+10,hero_h+10,accent,62);
  rounded(hero_x-2,hero_y-2,hero_w+4,hero_h+4,focus_color);
  if(g&&modern_typography){
-  if(!cover_draw_tilted(g,hero_x,hero_y,hero_w,hero_h,0))
+  if(!cover_draw(g,hero_x,hero_y,hero_w,hero_h))
    art(u,l,0,focused,hero_x,hero_y,hero_w,hero_h);
  }else art(u,l,0,focused,hero_x,hero_y,hero_w,hero_h);
  maizo_video_rect_alpha(hero_x,hero_y+hero_h-18,hero_w,18,0xff081017u,74);
@@ -826,11 +826,8 @@ static void shelf_dashboard(const State*u,const Library*l){
    rounded_alpha(x+1,y+1,w-2,h-2,focused?0xff102018u:0xff101a13u,
                  focused?220:172);
    float art_x=x+5,art_y=y+5,art_w=w-10,art_h=h-31;
-   float tilt=focused?sinf((float)u->frame*0.055f)*1.6f:
-              delta<0?6.0f:-6.0f;
-   if(!cover_draw_tilted(g,art_x,art_y,art_w,art_h,tilt)){
-    modern_cover_fallback(g,art_x+fabsf(tilt),art_y,
-                          art_w-fabsf(tilt)*2.0f,art_h);
+   if(!cover_draw(g,art_x,art_y,art_w,art_h)){
+    modern_cover_fallback(g,art_x,art_y,art_w,art_h);
    }
    rounded_alpha(x+4,y+h-28,w-8,25,0xff061109u,
                  focused?219:188);
@@ -900,7 +897,7 @@ static void detail(const State*u,const Library*l,const Config*c){
  clipped(78,258,sys_short[g->system],1.66f,ink,8);
  /* Cover must always belong to the actual selected detail game. */
  if(modern_typography){
-  if(!cover_draw_tilted(g,47,141,176,236,2.5f))
+  if(!cover_draw(g,47,141,176,236))
    art(u,l,0,u->selected,47,141,176,236);
  }else cover_draw(g,47,141,176,236);
  panel(248,126,360,288,0xff1a262du);
