@@ -14,18 +14,16 @@ class DashboardHomeTests(unittest.TestCase):
         cls.main = (ROOT / "source/main.c").read_text(encoding="utf-8")
 
     def test_single_game_carousel_and_action_tiles_fit_the_480_line_dashboard(self):
-        x_text = re.search(r"card_x\[5\]=\{([^}]+)\}", self.ui).group(1)
-        positions = [float(value) for value in x_text.split(",")]
+        rail_x = re.search(r"rail_x\[5\]=\{([^}]+)\}", self.ui).group(1)
+        positions = [float(value) for value in rail_x.split(",")]
         self.assertEqual(len(positions), 5)
-        self.assertEqual(positions, [48, 156, 264, 376, 484])
-        self.assertTrue(all(x >= 0 and x + 92 <= 640 for x in positions))
-        self.assertIn("y=focused?120.0f:141.0f", self.ui)
-        self.assertIn("w=focused?112.0f:92.0f,h=focused?168.0f:143.0f", self.ui)
+        self.assertEqual(positions, [238, 310, 382, 454, 526])
+        self.assertTrue(all(x >= 0 and x + 68 <= 640 for x in positions))
+        self.assertIn("rounded_alpha(32,124,176,178", self.ui)
+        self.assertIn("rounded_alpha(222,126,384,174", self.ui)
         self.assertIn("modern_feature_tile(32,318,280,108", self.ui)
         self.assertIn("modern_feature_tile(326,318,282,108", self.ui)
-        self.assertIn("static const int order[5]={-2,-1,0,1,2}", self.ui)
-        self.assertIn("static float rail_shift", self.ui)
-        self.assertIn("rail_shift*=0.76f", self.ui)
+        self.assertIn("static const int rail_delta[5]={-2,-1,0,1,2}", self.ui)
 
     def test_active_system_has_a_carousel_and_remembers_each_selection(self):
         app = (ROOT / "include/app.h").read_text(encoding="utf-8")
@@ -36,8 +34,8 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("modern_cover_fallback(g,art_x,art_y,art_w,art_h)", self.ui)
         self.assertIn("if(i->up)change_system(-1)", self.main)
         self.assertIn("if(i->down)change_system(1)", self.main)
-        self.assertIn("if(count>0&&i->left)", self.main)
-        self.assertIn("if(count>0&&i->right)", self.main)
+        self.assertIn("if(i->left)change_system(-1)", self.main)
+        self.assertIn("if(i->right)change_system(1)", self.main)
         self.assertIn("play_game(idx,PAGE_HOME)", self.main)
         prefetch = self.main.split("static void prefetch_covers(void)", 1)[1].split(
             "static void clamp_selection", 1)[0]
@@ -84,9 +82,9 @@ class DashboardHomeTests(unittest.TestCase):
         capital_a = [int(value.removesuffix("u"), 0) for value in glyph_rows[ord("A") - 32].split(",")]
         self.assertIn("modern_typography=c->layout==2", self.ui)
         self.assertIn("modern_txt(x,y,s,scale,col,max,0)", self.ui)
-        self.assertIn("Continue jogando", self.ui)
+        self.assertIn("Sua biblioteca", self.ui)
         self.assertIn("Meus jogos e apps", self.ui)
-        self.assertIn("Personalizar", self.ui)
+        self.assertIn("Configuracoes do nucleo", self.ui)
         self.assertIn("disc(516,28+dy,14", self.ui)
         self.assertIn("if(modern_typography){", self.ui)
         self.assertIn("maizo_video_cover_tilt", (ROOT / "source/video_sw.c").read_text())

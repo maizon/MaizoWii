@@ -52,6 +52,11 @@ class WiiRealBootRegressions(unittest.TestCase):
         self.assertIn("config.video_backend=0;", main)
         self.assertIn("media_ready&&module_available(SYSTEM_GC)", main)
 
+    def test_start_opens_selected_console_settings_on_modern_home(self):
+        main = (ROOT / "source/main.c").read_text()
+        self.assertIn("state.settings_global=0;", main)
+        self.assertIn("if(state.page==PAGE_HOME)state.settings_row=2;", main)
+
     def test_bootstub_clears_header_bss(self):
         stub = (ROOT / "bootstub/stub.c").read_text()
         self.assertIn("clear_bytes", stub)

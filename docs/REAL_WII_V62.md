@@ -30,7 +30,10 @@ símbolos correspondente).
 - A configuração geral `LAYOUT` oferece GRADE, LISTA, MODERNO e ORIGINAL.
   MODERNO (padrão) adapta a composição Home do `LuanRoger/xbox_launcher`
   para C/libogc: fundo em tela cheia animado, perfil e navegação de sistemas no
-  topo, uma faixa horizontal de jogos e dois cartões de ação. Não traz
+  topo, console selecionado em destaque, faixa de jogos recentes e cartões de
+  ação. A seleção horizontal e vertical segue o comportamento do modo
+  ORIGINAL: esquerda/direita/cima/baixo alternam consoles, A entra na
+  biblioteca e START abre diretamente as opções do núcleo selecionado. Não traz
   dependências Flutter, XInput ou Xbox Cloud. Wii, GameCube, PS1, SNES, NES,
   GBA, GB, mídia e homebrews aparecem como categorias; CIMA/BAIXO alterna a
   categoria e ESQUERDA/DIREITA percorre os jogos, preservando a seleção de

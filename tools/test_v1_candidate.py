@@ -9,7 +9,8 @@ def code(path): return (R / path).read_text(encoding="utf-8")
 class CandidateContracts(unittest.TestCase):
     def test_start_is_scoped_and_b_returns_home(self):
         main=code("source/main.c"); ui=code("source/ui.c")
-        self.assertIn("state.settings_global=state.page==PAGE_HOME",main)
+        self.assertIn("state.settings_global=0;",main)
+        self.assertIn("if(state.page==PAGE_HOME)state.settings_row=2;",main)
         self.assertIn("state.settings_return=state.page",main)
         self.assertIn("settings_count(scope)",main)
         self.assertIn("state.page=PAGE_HOME;state.in_system=0",main)

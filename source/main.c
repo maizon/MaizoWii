@@ -436,9 +436,10 @@ static void handle(const Input*i){
  }
  if(i->settings && state.page!=PAGE_SETTINGS && state.page!=PAGE_SEARCH){
   state.settings_for_game=0;
-  state.settings_global=state.page==PAGE_HOME;
+  state.settings_global=0;
   state.settings_return=state.page;
-  state.settings_row=state.settings_global?0:2;
+  if(state.page==PAGE_HOME)state.settings_row=2;
+  else state.settings_row=state.settings_global?0:2;
   state.page=PAGE_SETTINGS;
   return;
  }
@@ -467,12 +468,12 @@ static void handle(const Input*i){
    }
    return;
   }
-  int count=library_total(&library_state,state.system,"",0);
-  if(count>0&&i->left)state.selected=(state.selected+count-1)%count;
-  if(count>0&&i->right)state.selected=(state.selected+1)%count;
-  state.home_selected[state.system]=state.selected;
+  if(i->left)change_system(-1);
+  if(i->right)change_system(1);
   if(i->up)change_system(-1);
   if(i->down)change_system(1);
+  int count=library_total(&library_state,state.system,"",0);
+  state.home_selected[state.system]=state.selected;
   if(i->favorite||(!count&&(i->accept))){
    state.page=PAGE_LIBRARY;state.in_system=1;
    state.selected=state.home_selected[state.system];state.scroll=0;

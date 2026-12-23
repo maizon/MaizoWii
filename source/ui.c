@@ -430,7 +430,7 @@ static void footer(const State*u,const Config*c){
    modern_hint(25,"A","INICIAR",21);
    modern_hint(139,"Y","BIBLIOTECA",21);
    modern_hint(286,"UP/DN","CATEGORIAS",39);
-   modern_hint(449,"LEFT/RIGHT","JOGOS",85);
+  modern_hint(449,"LEFT/RIGHT","CATEGORIAS",85);
   }else if(u->page==PAGE_LIBRARY){
    modern_hint(25,"A","ABRIR",21);
    modern_hint(122,"Y","DETALHES",21);
@@ -754,97 +754,83 @@ static void dashboard(const State*u,const Library*l){
  }
 }
 static void shelf_dashboard(const State*u,const Library*l){
- static const int order[5]={-2,-1,0,1,2};
- static const int paint_order[5]={0,4,1,3,2};
- static const float card_x[5]={48,156,264,376,484};
  static int motion_system=-1,motion_selection=-1;
- static float rail_shift;
  const int system=(int)u->system;
  int count=library_total(l,u->system,"",0);
  int selected=u->selected;
  if(selected<0)selected=0;
  if(count>0&&selected>=count)selected=count-1;
  if(motion_system!=system){
-  motion_system=system;motion_selection=selected;rail_shift=0;
+  motion_system=system;motion_selection=selected;
  }else if(motion_selection!=selected){
-  int direction=selected-motion_selection;
-  if(direction>count/2)direction=-1;
-  else if(direction< -count/2)direction=1;
-  rail_shift=direction>0?108.0f:-108.0f;
   motion_selection=selected;
  }
- rail_shift*=0.76f;
- if(rail_shift>-0.45f&&rail_shift<0.45f)rail_shift=0.0f;
- const Game*focused=count?game_at(u,l,0,selected):NULL;
- title_text(34,76,"Continue jogando",1.25f,ink);
- clipped(37,103,focused?focused->name:
-         count?"Escolha um jogo para continuar":"Sua biblioteca esta pronta para receber jogos",
-         0.68f,muted,45);
- rounded_alpha(469,76,151,32,0xffb6f5c7u,38);
- rounded_alpha(470,77,149,30,0xff0d1b12u,175);
- label(480,87,"USB",0.57f,muted);
- disc(509,91,3,u->storage_usb?0xff69ddaau:0xffe6a18bu);
- label(521,87,"SD",0.57f,muted);
- disc(546,91,3,u->storage_sd?0xff69ddaau:0xffe6a18bu);
- clipped(557,87,u->storage_sd?"OK":"OFF",0.48f,muted,4);
+ title_text(34,76,"Sua biblioteca",1.24f,ink);
+ clipped(37,103,sys_names[system],0.68f,muted,44);
+
+ /* Selected platform: stable console-style hero, inspired by the ORIGINAL
+  * platform selector but rebuilt with a quieter, minimal frame. */
+ rounded_alpha(34,126,172,178,0xff020604u,112);
+ rounded_alpha(32,124,176,178,0xff10231au,206);
+ rounded_alpha(34,126,172,3,0xffe8ffeau,74);
+ rounded_alpha(34,126,3,174,accent,118);
+ art(u,l,1,system,54,142,132,112);
+ title_text(47,258,sys_names[system],0.66f,ink);
+ char platform_meta[32];
+ snprintf(platform_meta,sizeof(platform_meta),"%02d  /  %02d",
+          system+1,SYSTEM_COUNT);
+ clipped(48,280,platform_meta,0.54f,accent,12);
+ unsigned ready=module_available((System)system);
+ disc(190,286,4,ready?0xff70ddaau:0xffdf9b83u);
+ clipped(132,284,ready?"NUCLEO PRONTO":"NUCLEO AUSENTE",
+         0.48f,ready?0xff9ae9bau:0xffe0ab99u,19);
+
+ rounded_alpha(220,124,388,178,0xff020604u,82);
+ rounded_alpha(222,126,384,174,0xff101b14u,178);
+ rounded_alpha(224,128,380,2,0xffefffeeu,34);
+ clipped(238,139,"JOGOS RECENTES",0.58f,muted,20);
 
  if(count<=0){
-  rounded_alpha(38,128,564,166,0xff8bffad,30);
-  rounded_alpha(40,130,560,162,0xff102018u,178);
-  art(u,l,1,system,61,150,72,116);
-  title_text(157,166,"Tudo pronto para jogar",1.08f,ink);
-  clipped(159,198,"Adicione jogos a esta colecao via USB ou SD.",0.65f,muted,50);
-  clipped(159,221,"Use cima/baixo para explorar os outros sistemas.",0.62f,muted,50);
-  rounded_alpha(158,248,145,23,accent,62);
-  clipped(168,256,"NAVEGAR CATEGORIAS",0.48f,ink,22);
+  rounded_alpha(238,158,350,120,0xff17301eu,150);
+  art(u,l,1,system,258,174,78,104);
+  title_text(352,184,"Nenhum titulo ainda",0.82f,ink);
+  clipped(354,215,"Adicione jogos no USB ou SD.",0.58f,muted,34);
+  clipped(354,236,"A abre esta biblioteca.",0.58f,muted,34);
  }else{
-  for(int paint=0;paint<5;paint++){
-   int slot=paint_order[paint];
-   int delta=order[slot];
-   int pos=(selected+delta+count)%count;
+  static const float rail_x[5]={238,310,382,454,526};
+  static const int rail_delta[5]={-2,-1,0,1,2};
+  for(int slot=0;slot<5;slot++){
+   int pos=(selected+rail_delta[slot]+count)%count;
    int duplicate=0;
-   if(delta!=0&&pos==selected)duplicate=1;
-   if(delta!=0)for(int prior=0;prior<slot;prior++)
-    if((selected+order[prior]+count)%count==pos)duplicate=1;
+   for(int prior=0;prior<slot;prior++)
+    if((selected+rail_delta[prior]+count)%count==pos){duplicate=1;break;}
    if(duplicate)continue;
    int index=library_visible(l,u->system,"",0,pos);
    if(index<0||index>=l->count)continue;
    const Game*g=&l->games[index];
-   int focused=delta==0;
-   float x=card_x[slot]+rail_shift;
-   float y=focused?120.0f:141.0f;
-   float w=focused?112.0f:92.0f,h=focused?168.0f:143.0f;
-   if(focused){
-    float pulse=(sinf((float)u->frame*0.075f)+1.0f)*0.5f;
-    rounded_alpha(x-8,y-7,w+16,h+14,accent,
-                  31u+(unsigned)(pulse*29.0f));
-    rounded_alpha(x-3,y-3,w+6,h+6,accent,130);
+   int is_first=rail_delta[slot]==0;
+   float x=rail_x[slot];
+   float y=is_first?164.0f:174.0f;
+   float w=is_first?82.0f:68.0f,h=is_first?118.0f:108.0f;
+   if(is_first){
+    rounded_alpha(x-5,y-5,w+10,h+10,accent,82);
+    rounded_alpha(x-2,y-2,w+4,h+4,0xffeaffeeu,108);
+   }else{
+    rounded_alpha(x+2,y+3,w,h,0xff020604u,96);
    }
-   rounded_alpha(x+3,y+5,w,h,0xff020604u,112);
-   rounded_alpha(x,y,w,h,focused?0xffd9ffe0u:0xff92c59cu,
-                 focused?100:48);
-   rounded_alpha(x+1,y+1,w-2,h-2,focused?0xff102018u:0xff101a13u,
-                 focused?220:172);
-   float art_x=x+5,art_y=y+5,art_w=w-10,art_h=h-31;
-   if(!cover_draw(g,art_x,art_y,art_w,art_h)){
+   rounded_alpha(x,y,w,h,0xff102018u,220);
+   float art_x=x+4,art_y=y+4,art_w=w-8,art_h=h-22;
+   if(!cover_draw(g,art_x,art_y,art_w,art_h))
     modern_cover_fallback(g,art_x,art_y,art_w,art_h);
-   }
-   rounded_alpha(x+4,y+h-28,w-8,25,0xff061109u,
-                 focused?219:188);
-   clipped(x+8,y+h-18,g->name,focused?0.59f:0.51f,
-           focused?ink:muted,focused?17:14);
-   if(focused){
-    char meta[38];
-    snprintf(meta,sizeof(meta),"%s  /  %d JOGOS",sys_short[system],count);
-    clipped(34,295,meta,0.57f,0xffd7e8dbu,34);
-    quad(x+10,y+h-3,w-20,2,accent,accent);
-   }
+   rounded_alpha(x+3,y+h-17,w-6,14,0xff061109u,192);
+   clipped(x+5,y+h-12,g->name,is_first?0.40f:0.36f,
+           is_first?ink:muted,is_first?12:10);
   }
  }
  modern_feature_tile(32,318,280,108,0xff12331du,0xff53d878u,
                      "Meus jogos e apps","Biblioteca completa","Y");
  modern_feature_tile(326,318,282,108,0xff133223u,0xff83c7a0u,
-                     "Personalizar","Tema, controles e audio","START");
+                     "Configuracoes do nucleo","Opcoes deste console","START");
 }
 static void no_items(const State*u,const Library*l){
  if(modern_typography){
