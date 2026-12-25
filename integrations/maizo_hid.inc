@@ -289,7 +289,7 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   if(d[3]&0x80)mask|=PAD_BUTTON_Y;
   if(d[4]>=30)mask|=PAD_TRIGGER_L; /* LT -> frontend L */
   if(d[5]>=30)mask|=PAD_TRIGGER_R; /* RT -> frontend R */
-  mh_power[chan]=(u8)((d[3]&0x04)!=0); /* Guide -> HOME */
+  mh_power[chan]=0; /* Guide was not individually validated in the capture. */
   mh_ax[chan]=(s8)d[7];
   {s8 y=(s8)d[9];mh_ay[chan]=(y==-128)?127:-y;}
   mh_rx[chan]=(s8)d[11];
