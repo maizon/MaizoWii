@@ -179,6 +179,7 @@ void input_poll(Input*out){
   }
   if(maizo_hid_connected(port)){
    per_device[DEV_USB]|=mz_map_gc(maizo_hid_held(port));
+   if(maizo_hid_power_held(port))per_device[DEV_USB]|=MZ_ACT_HOME;
    per_device[DEV_USB]|=mz_axis_dirs(maizo_hid_stickX(port,0),
                                      maizo_hid_stickY(port,0),dz);
    per_device[DEV_USB]|=mz_cstick_dirs(maizo_hid_substickX(port,0),
