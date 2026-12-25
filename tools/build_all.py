@@ -164,6 +164,7 @@ def install_wiisxrx_libs(env):
 
 
 def build_module(name: str, env):
+    print(f"::notice title=build_all start::{name}", flush=True)
     if name in ("snes9xgx", "fceugx", "vbagx"):
         install_libsmb2(env)
     if name == "WiiSXRX":

@@ -98,6 +98,10 @@ def apply(source: Path) -> None:
                         "CFLAGS\t= -Os -Wall -G0 $(MACHDEP) $(INCLUDE)",
                         "YAWM libogc small-data relocation bounds")
         make_src = once(
+            make_src, "LDFLAGS\t= $(MACHDEP) -Wl,-Map,$(notdir $@).map",
+            "LDFLAGS\t= -G0 $(MACHDEP) -Wl,-Map,$(notdir $@).map",
+            "YAWM link small-data threshold zero")
+        make_src = once(
             make_src,
             "LIBS\t:= -lmxml -ltinysmb -lpng -lfat -lwiikeyboard "
             "-lwiidrc -lwiiuse -lbte -logc -lm -lz -lwiilight",
