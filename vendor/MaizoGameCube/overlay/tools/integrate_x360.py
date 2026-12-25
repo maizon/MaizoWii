@@ -49,8 +49,8 @@ def apply(root: Path):
         "\t\tif ((HID_CTRL->VID == 0x045E) && (HID_CTRL->PID == 0x028E))\n"
         "\t\t{\n"
         "\t\t\t/* LB/RB and analog LT/RT both assert the GC trigger bits. */\n"
-        "\t\t\tif ((HID_Packet[3] & 0x01) || HID_Packet[4] > 0x80) button |= PAD_TRIGGER_L;\n"
-        "\t\t\tif ((HID_Packet[3] & 0x02) || HID_Packet[5] > 0x80) button |= PAD_TRIGGER_R;\n"
+        "\t\t\tif ((HID_Packet[3] & 0x01) || HID_Packet[4] >= 30) button |= PAD_TRIGGER_L;\n"
+        "\t\t\tif ((HID_Packet[3] & 0x02) || HID_Packet[5] >= 30) button |= PAD_TRIGGER_R;\n"
         "\t\t}\n"
         "\t\telse if( HID_CTRL->DigitalLR == 1)\t//digital trigger buttons only",
         "XInput digital triggers",
