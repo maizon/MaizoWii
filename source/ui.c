@@ -1032,6 +1032,40 @@ static void xbox_tile_shadow(float x,float y,float w,float h){
  rounded_alpha(x+3,y+6,w,h,0xff010403u,120);
 }
 
+/* Premium focus treatment for the selected dashboard tile.
+ * Kept deliberately cheap: a handful of alpha rectangles, no texture,
+ * allocation, file access, or renderer-specific path. The sweep is clipped
+ * to the tile bounds and runs only on the focused tile, so VI/CRT keeps a
+ * predictable primitive budget while GX gets a little extra depth. */
+static void dashboard_focus_polish(float x,float y,float s,unsigned frame){
+ unsigned pulse=focus_pulse(frame);
+ unsigned edge=(unsigned)(150u+pulse);
+ /* Fine inner keyline and restrained corner brackets. */
+ maizo_video_rect_alpha(x+2,y+2,s-4,1,0xfff4fbffu,edge);
+ maizo_video_rect_alpha(x+2,y+s-3,s-4,1,accent,112u+pulse/3u);
+ maizo_video_rect_alpha(x+2,y+2,1,s-4,0xffeaffeeu,92);
+ maizo_video_rect_alpha(x+s-3,y+2,1,s-4,accent,118);
+ for(int corner=0;corner<4;corner++){
+  float cx=(corner&1)?x+s-13.0f:x+4.0f;
+  float cy=(corner&2)?y+s-5.0f:y+4.0f;
+  maizo_video_rect_alpha(cx,cy,9,2,0xfff4fbffu,190);
+  maizo_video_rect_alpha(cx,cy,2,9,accent,205);
+ }
+ /* A soft diagonal sheen travels across the artwork every four seconds.
+  * Three narrow bands avoid a large translucent quad over the whole tile. */
+ unsigned phase=frame%240u;
+ float travel=(float)phase/240.0f;
+ float sweep_x=x-18.0f+travel*(s+36.0f);
+ for(int band=0;band<3;band++){
+  float bx=sweep_x+(float)band*5.0f;
+  float top=y+8.0f+(float)band*3.0f;
+  float height=s-16.0f-(float)band*6.0f;
+  if(bx>=x+3.0f&&bx+2.0f<=x+s-3.0f)
+   maizo_video_rect_alpha(bx,top,2.0f,height,0xffeaffeeu,
+                          band==1?22u:12u);
+ }
+}
+
 /* Square game tile, cover filling the whole tile, name on a dark
  * strip at the bottom (focused tile only, like Xbox). */
 static void xbox_game_tile(const State*u,const Library*l,int pos,
@@ -1052,6 +1086,7 @@ static void xbox_game_tile(const State*u,const Library*l,int pos,
   rounded_alpha(x,y+s-34,s,34,0xff020604u,178);
   clipped_fit(x+10,y+s-26,g?g->name:"SEM TITULO",0.68f,ink,s-20,0);
   rounded_alpha(x,y,s,2,0xffeaffeeu,70);
+  dashboard_focus_polish(x,y,s,(unsigned)u->frame);
  }
  if(g&&g->favorite)disc((int)(x+s-12),(int)(y+12),4,accent);
 }
