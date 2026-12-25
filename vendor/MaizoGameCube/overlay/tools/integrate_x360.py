@@ -30,19 +30,6 @@ def apply(root: Path):
     p_raw = pad.read_text()
     p_eol = "\r\n" if "\r\n" in p_raw else "\n"
     p = p_raw.replace("\r\n", "\n")
-    if "Xbox 360 XInput sends short status packets" in p:
-        return
-    p = replace_once(
-        p,
-        "void HIDIRQRead()\n{\n\tu8 controllerNumber;\n",
-        "void HIDIRQRead()\n{\n\tu8 controllerNumber;\n"
-        "\t/* Xbox 360 XInput sends short status packets during startup. */\n"
-        "\tif ((HID_CTRL->VID == 0x045E) && (HID_CTRL->PID == 0x028E) &&\n"
-        "\t    (Packet[0] != 0x00 || Packet[1] != 0x14))\n"
-        "\t\tgoto dohidirqread;\n",
-        "XInput short-packet filter",
-    )
-
     p = replace_once(
         p,
         "\t\tif( HID_CTRL->DigitalLR == 1)\t//digital trigger buttons only",
@@ -99,6 +86,17 @@ def apply(root: Path):
         "\t\t\t\t\tcontinue;",
         "XInput interface signature",
     )
+    if "Xbox 360 XInput sends short status packets" not in source:
+        source = replace_once(
+            source,
+            "void HIDIRQRead()\\n{\\n\\tu8 controllerNumber;\\n",
+            "void HIDIRQRead()\\n{\\n\\tu8 controllerNumber;\\n"
+            "\\t/* Xbox 360 XInput sends short status packets during startup. */\\n"
+            "\\tif ((HID_CTRL->VID == 0x045E) && (HID_CTRL->PID == 0x028E) &&\\n"
+            "\\t    (Packet[0] != 0x00 || Packet[1] != 0x14))\\n"
+            "\\t\\tgoto dohidirqread;\\n",
+            "XInput short-packet filter",
+        )
     hid.write_text(source.replace("\n", hid_eol))
 
 def main():
