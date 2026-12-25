@@ -18,10 +18,10 @@ class Xbox360GameCubeIntegration(unittest.TestCase):
                 "controller DefControllers[] = {\n};\n\nu8 RumbleDataOn_0079_0006[14];\n"
             )
             (root / "kernel/HID.c").write_text(
-                "else if(!HIDControllerConnected &&\\n"
-                "\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\\n"
-                "\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\\n"
-                "\\t\\t\\t{\\n"
+                "else if(!HIDControllerConnected &&\n"
+                "\t\t\t\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\n"
+                "\t\t\t\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\n"
+                "\t\t\t{\n"
             )
             pad = root / "loader/source/ppc/PADReadGC/source/PADReadGC.c"
             pad.write_text(
