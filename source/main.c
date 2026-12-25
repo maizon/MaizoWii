@@ -396,7 +396,12 @@ static void play_game(int index,Page back){
  snprintf(stage,sizeof(stage),"ABRINDO %s...",module_name(g->system));
  ui_boot_message(stage);
  char error[160]="";
+ /* A successful launch never returns (bootstub handoff), so the
+  * "continue playing" history is written now and rolled back only
+  * when the launch actually comes back with an error. */
+ recents_record(&library_state,g);
  if(!module_launch(g,&effective,error,sizeof(error))){
+  recents_forget(&library_state,g);
   snprintf(state.info,sizeof(state.info),"%s",error[0]?error:"FALHA NA INICIALIZACAO DO JOGO");
   state.info_return=back;state.page=PAGE_INFO;
  }

@@ -39,8 +39,13 @@ void config_load(Config*c){config_defaults(c);char p[80];snprintf(p,sizeof(p),"%
   f=fopen(backup,"rb");
  }
  if(!f)return;
- char key[64];unsigned val;int backend_v2=0;
- while(fscanf(f," %63[^=]=%u",key,&val)==2) {
+ char key[64],line[160];unsigned val;int backend_v2=0;
+ while(fgets(line,sizeof(line),f)) {
+  if(!strchr(line,'\n')&&!feof(f)){
+   int ch;while((ch=fgetc(f))!=EOF&&ch!='\n'){} /* skip overlong line */
+   continue;
+  }
+  if(sscanf(line," %63[^=]=%u",key,&val)!=2)continue;
   if(!strcmp(key,"theme"))c->theme=val%6;
   else if(!strcmp(key,"cover_source"))c->cover_source=val%3;
   else if(!strcmp(key,"cover_transport"))c->cover_transport=val<=2?val:0;
@@ -80,7 +85,7 @@ void config_load(Config*c){config_defaults(c);char p[80];snprintf(p,sizeof(p),"%
   else if(!strcmp(key,"video_x"))c->video_x=val<=100?val:50;
   else if(!strcmp(key,"frontend_video_mode"))c->frontend_video_mode=val<=2?val:0;
   else if(!strcmp(key,"force_vi704"))c->force_vi704=!!val;
-  else if(!strcmp(key,"sort_mode"))c->sort_mode=val%3;
+  else if(!strcmp(key,"sort_mode"))c->sort_mode=val%4;
   else if(!strcmp(key,"hide_empty_systems"))c->hide_empty_systems=!!val;
   else if(!strcmp(key,"input_repeat_delay"))c->input_repeat_delay=val>=8&&val<=45?val:22;
   else if(!strcmp(key,"input_repeat_rate"))c->input_repeat_rate=val>=2&&val<=14?val:6;
@@ -145,6 +150,82 @@ int favorites_save(const Library*l){
  return commit_file(tmp,p);
 }
 
+/* ---- Launch history ("continue playing", UI-10) ----
+ * recents.txt holds one game path per line, most recent first,
+ * capped at MAIZO_RECENTS_MAX. Same atomic tmp+rename commit and
+ * .bak recovery as favorites/settings: a FAT write interrupted by
+ * power loss must never lose the whole history. */
+#define MAIZO_RECENTS_MAX 32
+static int recents_read(char paths[][MAIZO_PATH],int cap){
+ char p[80];snprintf(p,sizeof(p),"%s/recents.txt",where());
+ FILE*f=fopen(p,"rb");
+ if(!f){
+  char backup[100];snprintf(backup,sizeof(backup),"%s.bak",p);
+  f=fopen(backup,"rb");
+ }
+ if(!f)return 0;
+ int n=0;char line[MAIZO_PATH+4];
+ while(n<cap&&fgets(line,sizeof(line),f)){
+  line[strcspn(line,"\r\n")]=0;
+  if(!line[0])continue;
+  int dup=0;
+  for(int i=0;i<n;i++)if(!strcmp(paths[i],line))dup=1;
+  if(!dup)snprintf(paths[n++],MAIZO_PATH,"%s",line);
+ }
+ fclose(f);
+ return n;
+}
+static int recents_write(char paths[][MAIZO_PATH],int n){
+ const char*r=where();mkdir(r,0777);
+ DIR*d=opendir(r);if(!d)return 0;closedir(d);
+ char p[80],tmp[80];snprintf(p,sizeof(p),"%s/recents.txt",r);
+ snprintf(tmp,sizeof(tmp),"%s/recents.tmp",r);
+ FILE*f=fopen(tmp,"wb");if(!f)return 0;
+ int ok=1;
+ for(int i=0;i<n;i++)
+  if(fprintf(f,"%s\n",paths[i])<0)ok=0;
+ if(fclose(f))ok=0;
+ if(!ok){remove(tmp);return 0;}
+ return commit_file(tmp,p);
+}
+static void recents_apply(Library*l,char paths[][MAIZO_PATH],int n){
+ for(int i=0;i<l->count;i++)l->games[i].recent_rank=0;
+ for(int i=0;i<n;i++)
+  for(int j=0;j<l->count;j++)
+   if(!strcmp(paths[i],l->games[j].path)){
+    l->games[j].recent_rank=(unsigned)(i+1);break;
+   }
+}
+void recents_load(Library*l){
+ static char paths[MAIZO_RECENTS_MAX][MAIZO_PATH];
+ int n=recents_read(paths,MAIZO_RECENTS_MAX);
+ recents_apply(l,paths,n);
+}
+int recents_record(Library*l,const Game*g){
+ if(!l||!g||!g->path[0])return 0;
+ static char old[MAIZO_RECENTS_MAX][MAIZO_PATH];
+ static char next[MAIZO_RECENTS_MAX][MAIZO_PATH];
+ int old_n=recents_read(old,MAIZO_RECENTS_MAX),n=0;
+ snprintf(next[n++],MAIZO_PATH,"%s",g->path);
+ for(int i=0;i<old_n&&n<MAIZO_RECENTS_MAX;i++)
+  if(strcmp(old[i],g->path))
+   snprintf(next[n++],MAIZO_PATH,"%s",old[i]);
+ int ok=recents_write(next,n);
+ if(ok)recents_apply(l,next,n);
+ return ok;
+}
+int recents_forget(Library*l,const Game*g){
+ if(!l||!g||!g->path[0])return 0;
+ static char old[MAIZO_RECENTS_MAX][MAIZO_PATH];
+ static char next[MAIZO_RECENTS_MAX][MAIZO_PATH];
+ int old_n=recents_read(old,MAIZO_RECENTS_MAX),n=0;
+ for(int i=0;i<old_n;i++)
+  if(strcmp(old[i],g->path))
+   snprintf(next[n++],MAIZO_PATH,"%s",old[i]);
+ int ok=recents_write(next,n);
+ if(ok)recents_apply(l,next,n);
+ return ok;
+}
 
 /* Overlay only the settings the selected engine actually consumes.
  * Themes/layout and unrelated systems stay global. Missing profile is

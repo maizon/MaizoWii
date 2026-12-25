@@ -9,7 +9,7 @@
 typedef enum { SYSTEM_WII=0, SYSTEM_GC, SYSTEM_PS1, SYSTEM_SNES, SYSTEM_NES, SYSTEM_GBA, SYSTEM_GB, SYSTEM_MEDIA, SYSTEM_HB, SYSTEM_COUNT } System;
 typedef enum { PAGE_HOME=0, PAGE_LIBRARY, PAGE_DETAIL, PAGE_SEARCH, PAGE_SETTINGS, PAGE_INFO, PAGE_HID, PAGE_CALIBRATION, PAGE_COVERS, PAGE_COVER_PICK, PAGE_WELCOME, PAGE_MENU } Page;
 typedef enum { UI_SFX_NAVIGATE=0, UI_SFX_CONFIRM, UI_SFX_BACK } UiSfxEvent;
-typedef struct { System system; char path[MAIZO_PATH],name[112],id[8],description[96],region[12],product_code[16],lookup_title[112];unsigned short year;unsigned favorite; } Game;
+typedef struct { System system; char path[MAIZO_PATH],name[112],id[8],description[96],region[12],product_code[16],lookup_title[112];unsigned short year;unsigned favorite;unsigned recent_rank; } Game;
 typedef struct { Game games[MAIZO_MAX_GAMES];int count,scanning,root,depth,entries;char status[128];void *work; } Library;
 typedef struct { unsigned theme,layout,ui_sounds,cover_source,cover_art,cover_region,wii_ios,wii_usb_port,gc_memcard,gc_wide,gc_cheats,gc_skip_ipl,gc_video,gc_mc_multi,gc_native_si,gc_rem_limit,ps1_interpreter,ps1_frameskip,ps1_audio,media_volume,ps1_engine,ps1_native,ps1_video,ps1_aspect,ps1_deflicker,ps1_dither,ps1_fps,ps1_limit,gc_scale,gc_offset,video_x,video_y,video_w,video_h,media_player,media_autoboot,frontend_video_mode,video_backend,game_x240,game_x480,game_w240,game_w480;unsigned wiimc_opts[MAIZO_WIIMC_OPTION_COUNT],wiimc_apply,force_vi704;unsigned tv_global,tv_module[SYSTEM_COUNT];unsigned cover_transport;
 unsigned sort_mode,hide_empty_systems,input_repeat_delay,input_repeat_rate,input_deadzone; } Config;
@@ -29,7 +29,7 @@ typedef struct {
 } HidDiagnostics;
 void library_begin(Library*);void library_step(Library*,int);void library_end(Library*);
 int library_visible(const Library*,System,const char*,int,int);int library_total(const Library*,System,const char*,int);
-void library_set_sort(unsigned mode); /* 0 name, 1 favorites first, 2 year */
+void library_set_sort(unsigned mode); /* 0 name, 1 favorites, 2 year, 3 recents */
 void library_resort(Library*);
 const char* system_title(System);
 int settings_count(System);const char*settings_label(System,int);
@@ -44,6 +44,11 @@ const char*menu_label(int row,int favorites_only);
 void config_defaults(Config*);void config_load(Config*);int config_save(const Config*);int config_has_settings(void);
 void config_game_load(Config*,const Config*,const Game*);int config_game_save(const Config*,const Game*);
 void favorites_load(Library*);int favorites_save(const Library*);
+/* Launch history (recents.txt, most recent first, capped). Recorded
+ * before the bootstub handoff, which never returns on success;
+ * forgotten again if the launch comes back with an error. */
+void recents_load(Library*);int recents_record(Library*,const Game*);
+int recents_forget(Library*,const Game*);
 void input_init(void);void input_poll(Input*);void input_shutdown(void);
 void input_set_tuning(unsigned repeat_delay,unsigned repeat_rate,unsigned deadzone);
 void input_storage_ready(int);

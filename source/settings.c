@@ -174,8 +174,8 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
  if(settings_action(s,row)){snprintf(dest,cap,"ABRIR");return;}
  if(s==SYSTEM_COUNT&&row>=6&&row<=13){
   unsigned v=get(c,s,row);
-  if(row==6){const char*n[]={"NOME A-Z","FAVORITOS PRIMEIRO","ANO + NOME"};
-   snprintf(dest,cap,"%s",n[v%3]);return;}
+  if(row==6){const char*n[]={"NOME A-Z","FAVORITOS PRIMEIRO","ANO + NOME","RECENTES PRIMEIRO"};
+   snprintf(dest,cap,"%s",n[v%4]);return;}
   if(row==7){snprintf(dest,cap,"%s",v?"SIM":"NAO");return;}
   if(row==8){const char*n[]={"AUTO","GAMETDB","LIBRETRO"};
    snprintf(dest,cap,"%s",n[v%3]);return;}
@@ -249,7 +249,7 @@ int settings_change(Config*c,System s,int row,int dir){
  if(s==SYSTEM_COUNT&&row>=6&&row<=13){
   unsigned *v=NULL,lim=2,lo=0,hi=0;
   switch(row){
-  case 6:v=&c->sort_mode;lim=3;break;
+  case 6:v=&c->sort_mode;lim=4;break;
   case 7:v=&c->hide_empty_systems;break;
   case 8:v=&c->cover_source;lim=3;break;
   case 9:v=&c->cover_art;lim=3;break;

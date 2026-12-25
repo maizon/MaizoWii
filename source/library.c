@@ -1,6 +1,7 @@
 #include "app.h"
 #include "wii_id.h"
 #include "game_identity.h"
+#include "text_fold.h"
 #include <stdio.h>
 #include <dirent.h>
 #include <sys/stat.h>
@@ -138,7 +139,9 @@ static int allowed(System s,const char*n){
  if(s==SYSTEM_NES)return ext(n,".nes")||ext(n,".fds")||ext(n,".unf")||ext(n,".zip");
  if(s==SYSTEM_GBA)return ext(n,".gba");
  if(s==SYSTEM_GB)return ext(n,".gb")||ext(n,".gbc")||ext(n,".sgb");
- if(s==SYSTEM_PS1)return ext(n,".cue")||ext(n,".chd")||ext(n,".pbp")||ext(n,".iso")||ext(n,".img")||ext(n,".bin")||ext(n,".m3u");
+ /* CHD/M3U are rejected by WiiSX/WiiSXRX autoboot (launch_args.c);
+  * listing them as playable only to block them frustrates (PS-03). */
+ if(s==SYSTEM_PS1)return ext(n,".cue")||ext(n,".pbp")||ext(n,".iso")||ext(n,".img")||ext(n,".bin");
  const char*e[]={".avi",".mp4",".mkv",".m4v",".mov",".flv",".mpg",".mpeg",".vob",".iso",".wmv",".mp3",".ogg",".flac",".wav",".aac",".m4a"};
  for(unsigned i=0;i<sizeof(e)/sizeof(e[0]);i++)if(ext(n,e[i]))return 1;return 0;
 }
@@ -228,6 +231,11 @@ static int sort_games(const void*a,const void*b){
  if(x->system!=y->system)return (int)x->system-(int)y->system;
  if(library_sort_mode==1&&x->favorite!=y->favorite)
   return x->favorite?-1:1; /* favorites first */
+ if(library_sort_mode==3&&x->recent_rank!=y->recent_rank){
+  if(!x->recent_rank)return 1; /* never played last */
+  if(!y->recent_rank)return -1;
+  return (int)x->recent_rank-(int)y->recent_rank;
+ }
  if(library_sort_mode==2&&x->year!=y->year){
   if(!x->year)return 1; /* unknown year last */
   if(!y->year)return -1;
@@ -236,7 +244,7 @@ static int sort_games(const void*a,const void*b){
  int by_name=strcasecmp(x->name,y->name);
  return by_name?by_name:strcmp(x->path,y->path);
 }
-void library_set_sort(unsigned mode){library_sort_mode=mode%3;}
+void library_set_sort(unsigned mode){library_sort_mode=mode%4;}
 /* Re-sort in place after the user changes ordering/favorites.
  * Only safe between scans; main calls it when not scanning. */
 void library_resort(Library*l){
@@ -251,7 +259,7 @@ static int open_root(Library*l){Work*w=(Work*)l->work;
  snprintf(l->status,sizeof(l->status),"Lendo %s",roots[n].path);return 1;}return 0;}
 void library_step(Library*l,int budget){if(!l->scanning||!l->work)return;Work*w=(Work*)l->work;
  while(budget-->0){
-  if(!l->depth){if(!open_root(l)){l->scanning=0;favorites_load(l);qsort(l->games,l->count,sizeof(Game),sort_games);metadata_end();snprintf(l->status,sizeof(l->status),"%d arquivos encontrados",l->count);free(l->work);l->work=NULL;return;}continue;}
+  if(!l->depth){if(!open_root(l)){l->scanning=0;favorites_load(l);recents_load(l);qsort(l->games,l->count,sizeof(Game),sort_games);metadata_end();snprintf(l->status,sizeof(l->status),"%d arquivos encontrados",l->count);free(l->work);l->work=NULL;return;}continue;}
   Dir*top=&w->dirs[l->depth-1];struct dirent*d=readdir(top->fd);
   if(!d){closedir(top->fd);top->fd=NULL;l->depth--;continue;}
   if(d->d_name[0]=='.')continue;l->entries++;
@@ -261,8 +269,9 @@ void library_step(Library*l,int budget){if(!l->scanning||!l->work)return;Work*w=
   System sys=roots[l->root-1].system;
   if(S_ISREG(st.st_mode)&&allowed(sys,d->d_name) && (sys!=SYSTEM_HB||l->depth==2)){const char*p=strrchr(top->path,'/');insert(l,sys,full,d->d_name,p?p+1:top->path);}
  }}
-static int match(const char*s,const char*q){if(!q||!*q)return 1;
- for(;*s;s++){const char*a=s,*b=q;while(*a&&*b&&tolower((unsigned char)*a)==tolower((unsigned char)*b)){a++;b++;}if(!*b)return 1;}return 0;}
+/* Accent/punctuation-folded substring search: typing ACAO or
+ * POKEMON on the A-Z keyboard finds "Ação"/"Pokémon" (UI-11). */
+static int match(const char*s,const char*q){return maizo_text_match(s,q);}
 int library_visible(const Library*l,System sys,const char*q,int fav,int idx){if(idx<0)return -1;
  for(int i=0;i<l->count;i++){const Game*g=&l->games[i];if(g->system==sys&&(!fav||g->favorite)&&match(g->name,q)&&idx--==0)return i;}return -1;}
 int library_total(const Library*l,System sys,const char*q,int fav){int n=0;for(int i=0;i<l->count;i++){const Game*g=&l->games[i];if(g->system==sys&&(!fav||g->favorite)&&match(g->name,q))n++;}return n;}

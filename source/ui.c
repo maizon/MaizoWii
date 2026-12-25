@@ -1095,6 +1095,14 @@ static void detail(const State*u,const Library*l,const Config*c){
   char line[72]; snprintf(line,sizeof(line),"VIDEO  %s", tvnames[requested<=4?requested:0]);
   label(266,274,line,0.90f,muted);
  }
+ if(g->system!=SYSTEM_MEDIA&&(g->favorite||g->recent_rank)){
+  char marks[72];
+  snprintf(marks,sizeof(marks),"%s%s%s",
+   g->favorite?"FAVORITO":"",
+   g->favorite&&g->recent_rank?"  |  ":"",
+   g->recent_rank?"JOGADO RECENTEMENTE":"");
+  label(266,300,marks,0.82f,accent);
+ }
  int can=module_variant_available(g->system,&u->game_config);
  rounded_alpha(266,330,324,54,
                can?(modern_typography?mix_rgb(0xff17331fu,accent,54):
