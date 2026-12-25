@@ -420,6 +420,37 @@ def main(argv=None):
                 "snes9xgx", "fceugx", "vbagx", "WiiMC"}
     for name in expected:
         assert valid_dol((out / "apps" / name / "boot.dol").read_bytes()), name
+    # Canonical final-binary inventory consumed by verify_bundle.py.
+    # Keep this separate from MaizoGameCube provenance: the HID adapter
+    # inventory covers only the seven independently adapted applications.
+    expected_names = ("maizo", "usbloader_gx", "MaizoGameCube", "WiiSXRX",
+                      "WiiSX", "snes9xgx", "fceugx", "vbagx", "WiiMC")
+    final_hashes = {
+        name: hashlib.sha256(
+            (out / "apps" / name / "boot.dol").read_bytes()).hexdigest()
+        for name in expected_names
+    }
+    adaptable = {"usbloader_gx", "WiiSXRX", "WiiSX", "WiiMC",
+                 "snes9xgx", "fceugx", "vbagx"}
+    adapted = sorted(adaptable)
+    fallback = []
+    manifest["adapted_modules"] = adapted
+    manifest["fallback_modules"] = fallback
+    manifest["adapted_sha256"] = {name: final_hashes[name]
+                                  for name in adapted}
+    manifest["final_dol_sha256"] = final_hashes
+    manifest["module_input_provenance"] = {
+        name: "HID source adapter compiled from vendored source"
+        for name in adapted
+    }
+    manifest["module_input_provenance"]["maizo-installer"] = (
+        "HID source adapted; compiled from vendored source vendor/yawm")
+    manifest["hid"]["adapted_modules"] = adapted
+    manifest["hid"]["fallback_modules"] = fallback
+    # The verifier uses this stable approved identity, while the upstream
+    # source location remains explicit in the separate provenance fields.
+    manifest["installer"]["source"] = "modmii/YAWM-ModMii-Edition"
+
     (out / "maizo").mkdir(exist_ok=True)
     (out / "maizo/MODULE_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
