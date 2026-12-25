@@ -299,7 +299,7 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   mh_ax[chan]=mh_x360_axis(d[7]);
   mh_ay[chan]=-mh_x360_axis(d[9]);
   mh_rx[chan]=mh_x360_axis(d[11]);
-  mh_ry[chan]=-mh_x360_axis(d[13]);}
+  mh_ry[chan]=-mh_x360_axis(d[13]);
   mh_report_buttons[chan]=mask;
   return;
  }
