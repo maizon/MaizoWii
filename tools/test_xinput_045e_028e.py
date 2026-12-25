@@ -48,6 +48,8 @@ class Xbox360XInputTests(unittest.TestCase):
         self.assertIn("d[3]&0x10", hid)
         self.assertIn("d[7]", hid)
         self.assertIn("d[9]", hid)
+        self.assertIn("d[4]>=30", hid)
+        self.assertIn("d[5]>=30", hid)
         self.assertIn("it->bInterfaceSubClass!=0x5D", hid)
         self.assertIn("packet<20||packet>64", hid)
         self.assertIn("mh_vid==0x045E && mh_pid==0x028E", hid)
