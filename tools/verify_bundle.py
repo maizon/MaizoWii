@@ -92,18 +92,16 @@ if bslug_claim.startswith("included") or bslug_manifest_path.is_file():
         for gid in bslug.get("games", []):
             alt = root / "alternative_dols" / (gid + ".dol")
             assert alt.is_file() and valid_dol(alt.read_bytes()), "brainslug alternative DOL missing/invalid: " + gid
-# The original working player must always ship as an integrity-
-# protected WiiMC-official copy: it is both the recovery path for an
-# unverified adapted WiiMC and the frontend's stable browser target.
-# (Previously this was checked only when the hash happened to be
-# present, so omitting it silently passed an adapted-only package.)
+# Vendor model (2026-12-25): no official WiiMC DOL is downloaded, so
+# there is no official recovery copy in the package. If a manifest
+# ever declares one again, it must exist and match its hash.
 backup = manifest.get("wiimc_official_sha256")
-assert backup, "adapted WiiMC without official recovery copy: official recovery hash missing from manifest"
-original = root / "apps/WiiMC-official/boot.dol"
-assert original.is_file() and valid_dol(original.read_bytes()), "Missing WiiMC original"
-assert hashlib.sha256(original.read_bytes()).hexdigest() == backup, "WiiMC recovery hash mismatch"
-if "WiiMC" not in adapted:
-    assert backup == hashes["WiiMC"], "fallback WiiMC differs from official copy"
+if backup:
+    original = root / "apps/WiiMC-official/boot.dol"
+    assert original.is_file() and valid_dol(original.read_bytes()), "Missing WiiMC original"
+    assert hashlib.sha256(original.read_bytes()).hexdigest() == backup, "WiiMC recovery hash mismatch"
+    if "WiiMC" not in adapted:
+        assert backup == hashes["WiiMC"], "fallback WiiMC differs from official copy"
 # Additional HBC DOL and GPL-licensed manager are independent of the
 # eight core modules. Verify their provenance whenever the final manifest
 # declares them; do not treat a naked DOL as an installable channel WAD.

@@ -132,16 +132,20 @@ class ModuleIntegrationTests(unittest.TestCase):
         self.assertNotEqual(gated.returncode, 0)
         self.assertIn("release gate: fallback modules", gated.stderr)
 
-    def test_adapted_wiimc_without_recovery_copy_fails(self):
+    def test_adapted_wiimc_without_recovery_copy_passes_vendor(self):
+        # Vendor model: no official WiiMC DOL is downloaded, so no
+        # recovery copy is required; a declared-but-missing one fails.
         self.stage_adapter("WiiMC", fake_dol() + b"adapted-wiimc")
         overlay(self.patched, self.dist)
         self.assertEqual(self.verify().returncode, 0, self.verify().stderr)
         manifest = self.manifest()
         del manifest["wiimc_official_sha256"]
         self.write_manifest(manifest)
+        self.assertEqual(self.verify().returncode, 0, self.verify().stderr)
+        manifest["wiimc_official_sha256"] = "0" * 64
+        self.write_manifest(manifest)
         result = self.verify()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("without official recovery copy", result.stderr)
 
     def test_maizogamecube_module_copy_must_match(self):
         overlay(self.patched, self.dist)
