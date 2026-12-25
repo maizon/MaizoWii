@@ -57,23 +57,24 @@ static uint32_t mz_map_gc(uint32_t c){
  return m;
 }
 
-/* libogc WPAD bits: Wiimote core in the low half, Nunchuk and Classic
- * expansion buttons shifted <<16 inside WPAD_ButtonsHeld(). The old
- * frontend only read the core bits, so Classic/Nunchuk were dead. */
+/* Normalized Wiimote/Classic/Nunchuk bits. The raw WPAD_* values
+ * differ between libogc generations, so source/input.c translates
+ * the toolchain's symbolic constants into this stable layout and
+ * host tests exercise exactly this mapping. */
 enum {
- MZ_WPAD_2=0x0001, MZ_WPAD_1=0x0002, MZ_WPAD_B=0x0004, MZ_WPAD_A=0x0008,
- MZ_WPAD_MINUS=0x0010, MZ_WPAD_HOME=0x0080, MZ_WPAD_LEFT=0x0100,
- MZ_WPAD_RIGHT=0x0200, MZ_WPAD_DOWN=0x0400, MZ_WPAD_UP=0x0800,
- MZ_WPAD_PLUS=0x1000,
- MZ_NUNCHUK_Z=0x0001<<16, MZ_NUNCHUK_C=0x0002<<16,
- MZ_CLASSIC_UP=0x0001<<16, MZ_CLASSIC_LEFT=0x0002<<16,
- MZ_CLASSIC_ZR=0x0004<<16, MZ_CLASSIC_X=0x0008<<16,
- MZ_CLASSIC_A=0x0010<<16, MZ_CLASSIC_Y=0x0020<<16,
- MZ_CLASSIC_B=0x0040<<16, MZ_CLASSIC_ZL=0x0080<<16,
- MZ_CLASSIC_R=0x0200<<16, MZ_CLASSIC_PLUS=0x0400<<16,
- MZ_CLASSIC_HOME=0x0800<<16, MZ_CLASSIC_MINUS=0x1000<<16,
- MZ_CLASSIC_L=0x2000<<16, MZ_CLASSIC_DOWN=0x4000<<16,
- MZ_CLASSIC_RIGHT=0x8000<<16
+ MZ_WPAD_2=1u<<0, MZ_WPAD_1=1u<<1, MZ_WPAD_B=1u<<2, MZ_WPAD_A=1u<<3,
+ MZ_WPAD_MINUS=1u<<4, MZ_WPAD_HOME=1u<<5, MZ_WPAD_LEFT=1u<<6,
+ MZ_WPAD_RIGHT=1u<<7, MZ_WPAD_DOWN=1u<<8, MZ_WPAD_UP=1u<<9,
+ MZ_WPAD_PLUS=1u<<10,
+ MZ_NUNCHUK_Z=1u<<16, MZ_NUNCHUK_C=1u<<17,
+ MZ_CLASSIC_UP=1u<<16, MZ_CLASSIC_LEFT=1u<<17,
+ MZ_CLASSIC_ZR=1u<<18, MZ_CLASSIC_X=1u<<19,
+ MZ_CLASSIC_A=1u<<20, MZ_CLASSIC_Y=1u<<21,
+ MZ_CLASSIC_B=1u<<22, MZ_CLASSIC_ZL=1u<<23,
+ MZ_CLASSIC_R=1u<<24, MZ_CLASSIC_PLUS=1u<<25,
+ MZ_CLASSIC_HOME=1u<<26, MZ_CLASSIC_MINUS=1u<<27,
+ MZ_CLASSIC_L=1u<<28, MZ_CLASSIC_DOWN=1u<<29,
+ MZ_CLASSIC_RIGHT=1u<<30
 };
 /* expansion: 0 none, 1 nunchuk, 2 classic (WPAD_EXP_* values).
  * Nunchuk and Classic share the <<16 space, so the type decides. */

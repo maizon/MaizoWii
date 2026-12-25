@@ -25,34 +25,6 @@ _Static_assert(MZ_PAD_A==PAD_BUTTON_A&&MZ_PAD_B==PAD_BUTTON_B&&
                MZ_PAD_UP==PAD_BUTTON_UP&&MZ_PAD_DOWN==PAD_BUTTON_DOWN&&
                MZ_PAD_LEFT==PAD_BUTTON_LEFT&&MZ_PAD_RIGHT==PAD_BUTTON_RIGHT,
                "PAD bits drifted");
-_Static_assert(MZ_WPAD_A==WPAD_BUTTON_A&&MZ_WPAD_B==WPAD_BUTTON_B&&
-               MZ_WPAD_1==WPAD_BUTTON_1&&MZ_WPAD_2==WPAD_BUTTON_2&&
-               MZ_WPAD_MINUS==WPAD_BUTTON_MINUS&&
-               MZ_WPAD_PLUS==WPAD_BUTTON_PLUS&&
-               MZ_WPAD_HOME==WPAD_BUTTON_HOME&&
-               MZ_WPAD_UP==WPAD_BUTTON_UP&&MZ_WPAD_DOWN==WPAD_BUTTON_DOWN&&
-               MZ_WPAD_LEFT==WPAD_BUTTON_LEFT&&
-               MZ_WPAD_RIGHT==WPAD_BUTTON_RIGHT,
-               "WPAD bits drifted");
-_Static_assert(MZ_CLASSIC_A==WPAD_CLASSIC_BUTTON_A&&
-               MZ_CLASSIC_B==WPAD_CLASSIC_BUTTON_B&&
-               MZ_CLASSIC_X==WPAD_CLASSIC_BUTTON_X&&
-               MZ_CLASSIC_Y==WPAD_CLASSIC_BUTTON_Y&&
-               MZ_CLASSIC_L==WPAD_CLASSIC_BUTTON_L&&
-               MZ_CLASSIC_R==WPAD_CLASSIC_BUTTON_R&&
-               MZ_CLASSIC_ZL==WPAD_CLASSIC_BUTTON_ZL&&
-               MZ_CLASSIC_ZR==WPAD_CLASSIC_BUTTON_ZR&&
-               MZ_CLASSIC_PLUS==WPAD_CLASSIC_BUTTON_PLUS&&
-               MZ_CLASSIC_MINUS==WPAD_CLASSIC_BUTTON_MINUS&&
-               MZ_CLASSIC_HOME==WPAD_CLASSIC_BUTTON_HOME&&
-               MZ_CLASSIC_UP==WPAD_CLASSIC_BUTTON_UP&&
-               MZ_CLASSIC_DOWN==WPAD_CLASSIC_BUTTON_DOWN&&
-               MZ_CLASSIC_LEFT==WPAD_CLASSIC_BUTTON_LEFT&&
-               MZ_CLASSIC_RIGHT==WPAD_CLASSIC_BUTTON_RIGHT&&
-               MZ_NUNCHUK_Z==WPAD_NUNCHUK_BUTTON_Z&&
-               MZ_NUNCHUK_C==WPAD_NUNCHUK_BUTTON_C,
-               "expansion bits drifted");
-
 enum { DEV_WIIMOTE=0,DEV_EXPANSION=1,DEV_GC=2,DEV_USB=3,DEV_KEYBOARD=4 };
 static int last_device=DEV_WIIMOTE;
 static unsigned diag_wpad_held=0,diag_pad_held=0,diag_kbd_held=0;
@@ -111,6 +83,50 @@ void input_shutdown(void){
  WPAD_Shutdown();
 }
 
+
+/* Translate the toolchain's WPAD bits (they differ between libogc
+ * generations) into the stable normalized layout of input_map.h. */
+static uint32_t normalize_wpad(u32 w,int expansion){
+ uint32_t m=0;
+ if(w&WPAD_BUTTON_UP)m|=MZ_WPAD_UP;
+ if(w&WPAD_BUTTON_DOWN)m|=MZ_WPAD_DOWN;
+ if(w&WPAD_BUTTON_LEFT)m|=MZ_WPAD_LEFT;
+ if(w&WPAD_BUTTON_RIGHT)m|=MZ_WPAD_RIGHT;
+ if(w&WPAD_BUTTON_A)m|=MZ_WPAD_A;
+ if(w&WPAD_BUTTON_B)m|=MZ_WPAD_B;
+ if(w&WPAD_BUTTON_1)m|=MZ_WPAD_1;
+ if(w&WPAD_BUTTON_2)m|=MZ_WPAD_2;
+ if(w&WPAD_BUTTON_MINUS)m|=MZ_WPAD_MINUS;
+ if(w&WPAD_BUTTON_PLUS)m|=MZ_WPAD_PLUS;
+ if(w&WPAD_BUTTON_HOME)m|=MZ_WPAD_HOME;
+ if(expansion==2){
+  if(w&WPAD_CLASSIC_BUTTON_UP)m|=MZ_CLASSIC_UP;
+  if(w&WPAD_CLASSIC_BUTTON_DOWN)m|=MZ_CLASSIC_DOWN;
+  if(w&WPAD_CLASSIC_BUTTON_LEFT)m|=MZ_CLASSIC_LEFT;
+  if(w&WPAD_CLASSIC_BUTTON_RIGHT)m|=MZ_CLASSIC_RIGHT;
+  if(w&WPAD_CLASSIC_BUTTON_A)m|=MZ_CLASSIC_A;
+  if(w&WPAD_CLASSIC_BUTTON_B)m|=MZ_CLASSIC_B;
+  if(w&WPAD_CLASSIC_BUTTON_X)m|=MZ_CLASSIC_X;
+  if(w&WPAD_CLASSIC_BUTTON_Y)m|=MZ_CLASSIC_Y;
+  if(w&WPAD_CLASSIC_BUTTON_ZL)m|=MZ_CLASSIC_ZL;
+  if(w&WPAD_CLASSIC_BUTTON_ZR)m|=MZ_CLASSIC_ZR;
+  if(w&WPAD_CLASSIC_BUTTON_PLUS)m|=MZ_CLASSIC_PLUS;
+  if(w&WPAD_CLASSIC_BUTTON_MINUS)m|=MZ_CLASSIC_MINUS;
+  if(w&WPAD_CLASSIC_BUTTON_HOME)m|=MZ_CLASSIC_HOME;
+#ifdef WPAD_CLASSIC_BUTTON_L
+  if(w&WPAD_CLASSIC_BUTTON_L)m|=MZ_CLASSIC_L;
+  if(w&WPAD_CLASSIC_BUTTON_R)m|=MZ_CLASSIC_R;
+#else
+  if(w&WPAD_CLASSIC_BUTTON_FULL_L)m|=MZ_CLASSIC_L;
+  if(w&WPAD_CLASSIC_BUTTON_FULL_R)m|=MZ_CLASSIC_R;
+#endif
+ }else if(expansion==1){
+  if(w&WPAD_NUNCHUK_BUTTON_Z)m|=MZ_NUNCHUK_Z;
+  if(w&WPAD_NUNCHUK_BUTTON_C)m|=MZ_NUNCHUK_C;
+ }
+ return m;
+}
+
 void input_poll(Input*out){
  if(!out)return;
  memset(out,0,sizeof(*out));
@@ -139,8 +155,9 @@ void input_poll(Input*out){
   WPAD_Probe(port,&expansion);
   int dev=expansion==WPAD_EXP_CLASSIC||expansion==WPAD_EXP_NUNCHUK?
           DEV_EXPANSION:DEV_WIIMOTE;
-  per_device[dev]|=mz_map_wpad(w,expansion==WPAD_EXP_NUNCHUK?1:
-                                 expansion==WPAD_EXP_CLASSIC?2:0);
+  int exp_kind=expansion==WPAD_EXP_NUNCHUK?1:
+               expansion==WPAD_EXP_CLASSIC?2:0;
+  per_device[dev]|=mz_map_wpad(normalize_wpad(w,exp_kind),exp_kind);
   WPADData *data=WPAD_Data(port);
   /* wiiuse joysticks report angle (0=up, clockwise) + magnitude 0..1 */
   if(data&&expansion==WPAD_EXP_CLASSIC){
