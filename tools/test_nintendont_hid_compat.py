@@ -8,6 +8,8 @@ class NintendontHIDCompatibility(unittest.TestCase):
     def test_nintendont_button_order_is_translated_to_frontend_slots(self):
         src = (ROOT / "integrations/maizo_hid.inc").read_text()
         self.assertIn('button_keys[]={"A","B","X","Y","ZL","Z","L","R","S"}', src)
+        self.assertIn("%s:/controller.ini", src)
+        self.assertIn("%s:/controller.ini.ini", src)
         self.assertIn('static const int slot[]={0,1,2,3,-1,8,4,5,6}', src)
         self.assertIn('mh_profile.power.offset=off', src)
         self.assertIn('maizo_hid_power_held(int port)', src)
