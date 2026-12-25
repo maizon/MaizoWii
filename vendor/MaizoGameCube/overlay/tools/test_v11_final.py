@@ -26,6 +26,8 @@ for v in ("MZ11_PpcTrampolineStart","MZ11_PpcTrampolineEnd",
           "icbi","dcbf","bctr"):
     assert v in asm,v
 assert "MZ11_PpcTrampoline" in launch
+load_video=ui.split("static void MZ11_LoadVideo(void)",1)[1].split("static void MZ11_VideoMenu(void)",1)[0]
+assert "MZ11_SetLoaderVideo(mz11_video_mode)" not in load_video
 assert ui.count("static void MZ11_VideoMenu(void)")==1
 assert ui.count("static void MZ11_ModuleMenu(void)")==1
 print("v1.1 Wii loader integration: video, WiiMC playback handoff and modules source checks passed")
