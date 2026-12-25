@@ -49,7 +49,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: boot.dol
-          key: maizo-frontend-v4-vendor-${{ hashFiles('source/**', 'include/**', 'Makefile', 'bootstub/**', 'tools/embed_bootstub.py', 'tools/build_all.py', 'vendor/wii-curl/**', 'assets/**', 'data/**') }}-devkitppc-20261102-${{ inputs.full_rebuild && github.run_id || 'regular' }}
+          key: maizo-frontend-v4-vendor-${{ hashFiles('source/**', 'include/**', 'integrations/**', 'Makefile', 'bootstub/**', 'tools/embed_bootstub.py', 'tools/build_all.py', 'vendor/wii-curl/**', 'assets/**', 'data/**') }}-devkitppc-20261102-${{ inputs.full_rebuild && github.run_id || 'regular' }}
       - name: Compile frontend from vendored deps on cache miss only
         if: steps.cached-frontend.outputs.cache-hit != 'true'
         # build_all installs wii-curl/mbedtls/libwiisocket from
