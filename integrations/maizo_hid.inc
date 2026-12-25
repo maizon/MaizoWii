@@ -118,7 +118,7 @@ static void maizo_hid_configure_from_launch(void){
 }
 
 static int mh_load_profile(u16 vid,u16 pid) {
- char path[132]; FILE *f=NULL; int nin=0;
+ char path[132]; FILE *f=NULL; int nin=0,universal=0;
  memset(&mh_profile,0,sizeof(mh_profile));
  for(int i=0;i<9;i++)mh_profile.buttons[i].offset=-1;
  mh_profile.power.offset=-1;
@@ -126,10 +126,17 @@ static int mh_load_profile(u16 vid,u16 pid) {
  mh_profile.dpad_mask=0x0F;
  memset(mh_profile.axis_deadzone,0,sizeof(mh_profile.axis_deadzone));
  mh_profile.stickx=mh_profile.sticky=mh_profile.cstickx=mh_profile.csticky=-1;
+ /* Match Nintendont's lookup order: VID/PID-specific controller file,
+  * then the universal /controller.ini (including Windows' .ini.ini).
+  * USB first, SD second; Maizo-native profiles remain a last fallback. */
  for(int r=0;r<2&&!f;r++) {
   const char *dev=r?"sd":"usb";
   snprintf(path,sizeof(path),"%s:/controllers/%04X_%04X.ini",dev,vid,pid);
   f=fopen(path,"rb");if(f){nin=1;break;}
+  snprintf(path,sizeof(path),"%s:/controller.ini",dev);
+  f=fopen(path,"rb");if(f){nin=1;universal=1;break;}
+  snprintf(path,sizeof(path),"%s:/controller.ini.ini",dev);
+  f=fopen(path,"rb");if(f){nin=1;universal=1;break;}
   snprintf(path,sizeof(path),"%s:/maizo/controllers/%04X_%04X.ini",dev,vid,pid);
   f=fopen(path,"rb");if(f){nin=0;break;}
  }
@@ -223,7 +230,7 @@ static int mh_load_profile(u16 vid,u16 pid) {
   if(off>=0&&off<64&&mask<=255){b->offset=off;b->mask=(unsigned)mask;got++;}
  }
  fclose(f);
- if(nin&&((gotvid&&gotpid)==0||badid))return 0;
+ if(nin&&(!universal&&((gotvid&&gotpid)==0)||badid))return 0;
  if(mh_profile.dpad_mode==1){
   int same=mh_profile.dirs[0].offset>=0;unsigned used=0;
   for(int i=0;i<8;i++){
