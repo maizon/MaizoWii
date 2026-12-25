@@ -76,9 +76,9 @@ def apply(root: Path):
         "\t\t{\n"
         "\t\t\t/* XInput axes are signed 16-bit LE; Nintendont stores the high byte. */\n"
         "\t\t\tstickX = (s8)HID_Packet[HID_CTRL->StickX.Offset];\n"
-        "\t\t\tstickY = -(s8)HID_Packet[HID_CTRL->StickY.Offset];\n"
+        "\t\t\tstickY = ((s8)HID_Packet[HID_CTRL->StickY.Offset] == -128) ? 127 : -(s8)HID_Packet[HID_CTRL->StickY.Offset];\n"
         "\t\t\tsubstickX = (s8)HID_Packet[HID_CTRL->CStickX.Offset];\n"
-        "\t\t\tsubstickY = -(s8)HID_Packet[HID_CTRL->CStickY.Offset];\n"
+        "\t\t\tsubstickY = ((s8)HID_Packet[HID_CTRL->CStickY.Offset] == -128) ? 127 : -(s8)HID_Packet[HID_CTRL->CStickY.Offset];\n"
         "\t\t}\n"
         "\t\telse if ((HID_CTRL->VID == 0x044F) && (HID_CTRL->PID == 0xB303))\t//Logitech Thrustmaster Firestorm Dual Analog 2",
         "XInput signed axes",
