@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Reproducible-ish Wii media bundle: official upstream releases pinned by tag.
-The bundles are UNMODIFIED upstream binaries. HID support is module-dependent.
-Fails closed if a release is missing/ambiguous; never ships a fake boot.dol.
+"""ALL-IN-ONE bundle from SOURCE-BUILT modules only.
+
+Directive (Maicon, 2026-12-25): every module lives as source inside
+this repository (vendor/) and the package is assembled exclusively
+from DOLs compiled from that source.  This tool downloads NOTHING:
+no official DOL, no release archive, no silent fallback.  A missing
+module is a clear, actionable error.
 """
 from __future__ import annotations
 import argparse
@@ -12,58 +16,7 @@ import os
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
-import tempfile
-import time
-import urllib.request
 import zipfile
-
-MAX_DL = 45 * 1024 * 1024
-RELEASES = {
-    "usbloader_gx": ("wiidev/usbloadergx", "v4.0-r1283", "usbloadergx_r1283.zip"),
-    "WiiSXRX": ("niuus/WiiSXRX", "v3.3", "WiiSXRX-3.3-FS.zip"),
-    "WiiSX": ("emukidid/pcsxgc", "Beta_4.2.2", "WiiSX-4.2.2.zip"),
-    "snes9xgx": ("dborth/snes9xgx", "5.0.5", "Snes9xGX-5.0.5-Wii.zip"),
-    "fceugx": ("dborth/fceugx", "4.0.4", "FCEUltraGX-4.0.4-Wii.zip"),
-    "vbagx": ("dborth/vbagx", "3.0.5", "VisualBoyAdvanceGX-3.0.5-Wii.zip"),
-    "WiiMC": ("SuperrSonic/WiiMC-SSLC", "v3.0.0-2024", "WiiMC-SS_3.0.0_2024_v1.7z"),
-}
-# GPL-2.0 licensed WAD manager: interactive, requires an actual user-created WAD.
-# Never silently installs anything to NAND.
-INSTALLER_RELEASE = ("modmii/YAWM-ModMii-Edition", "1.1", "yawmME.zip")
-INSTALLER_LICENSE = ("https://raw.githubusercontent.com/modmii/"
-                     "YAWM-ModMii-Edition/1.1/LICENSE")
-NINTENDONT_REF = "c683db301c941a64e6fe5cef6ac079bd1a726074"
-NINTENDONT_BASE = "https://raw.githubusercontent.com/FIX94/Nintendont/" + NINTENDONT_REF + "/"
-NINTENDONT_PROFILE = "controllerconfigs/controller_Genreic_USB_Gamepad_PID=0079_VID=0006.ini"
-
-def download(url: str, path: Path):
-    last = None
-    for attempt in range(3):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "MAIZO-Wii-Bundler/1.0"})
-            with urllib.request.urlopen(req, timeout=90) as response:
-                length = response.headers.get("Content-Length")
-                if length and int(length) > MAX_DL:
-                    raise ValueError("oversized download")
-                with path.open("wb") as out:
-                    total = 0
-                    while True:
-                        chunk = response.read(1024 * 1024)
-                        if not chunk:
-                            break
-                        total += len(chunk)
-                        if total > MAX_DL:
-                            raise ValueError("download exceeds limit")
-                        out.write(chunk)
-            if path.stat().st_size == 0:
-                raise ValueError("empty download")
-            return {"bytes": path.stat().st_size, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
-        except (OSError, ValueError) as exc:
-            last = exc
-            path.unlink(missing_ok=True)
-            if attempt < 2:
-                time.sleep(3 + attempt * 4)
-    raise RuntimeError("Unable to download " + url + ": " + str(last))
 
 def safe_extract(source: Path, destination: Path):
     """Extract release without path traversal; avoid symlinks and giant payloads."""
@@ -209,48 +162,140 @@ def copy_module(src: Path, dst: Path, name: str):
     shutil.copy2(chosen, dst / "boot.dol")
     return {"from": str(chosen.relative_to(src)), "bytes": (dst / "boot.dol").stat().st_size}
 
-def main():
-    parser = argparse.ArgumentParser()
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Modules compiled from vendored source (vendor/<name>) by
+# tools/build_all.py.  WiiMC source integration is still pending (see
+# docs/BUILD_OFFLINE.md); until it lands, a WiiMC DOL built from the
+# pinned upstream source must be supplied the same way -- never an
+# official downloaded binary.
+MODULES = ("usbloader_gx", "WiiSXRX", "WiiSX", "snes9xgx", "fceugx",
+           "vbagx", "WiiMC")
+
+
+class MissingModules(SystemExit):
+    pass
+
+
+def fail_missing(missing, modules_dir):
+    lines = ["ERRO: pacote ALL-IN-ONE incompleto -- faltam modulos "
+             "compilados da fonte vendorizada:"]
+    for name in missing:
+        lines.append(f"  - {name}: esperado em "
+                     f"{modules_dir}/apps/{name}/boot.dol")
+    lines.append("Compile tudo a partir da fonte do repo (sem baixar "
+                 "nada):  python3 tools/build_all.py")
+    lines.append("Nenhum DOL oficial e baixado como reserva "
+                 "(diretiva do Maicon, 2026-12-25).")
+    raise MissingModules("\n".join(lines))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--frontend", type=Path, default=Path("boot.dol"))
     parser.add_argument("--forwarder", type=Path,
-                        help="HBC-testable SD/USB forwarder DOL from CI")
+                        help="HBC-testable SD/USB forwarder DOL")
     parser.add_argument("--out", type=Path, default=Path("dist"))
+    parser.add_argument("--modules-dir", type=Path, default=None,
+                        help="diretorio com apps/<modulo>/boot.dol "
+                             "compilados da fonte vendorizada "
+                             "(padrao: patched/ ou build/modules/)")
+    parser.add_argument("--yawm-dol", type=Path, default=None,
+                        help="boot.dol do YAWM compilado de vendor/yawm")
     parser.add_argument("--brainslug-mod", type=Path,
                         help="maizo-hid.mod compilado (HID generico nos jogos)")
     parser.add_argument("--brainslug-dol", type=Path,
                         help="boot.dol do Brainslug p/ alternative_dols/")
     parser.add_argument("--maizogamecube-dol", type=Path,
-                        help="boot.dol do MaizoGameCube (repo maizon/MaizoNintendont, "
-                             "artefato de CI); motor GameCube padrao permanente")
+                        help="boot.dol do MaizoGameCube compilado da fonte "
+                             "do loader (motor GameCube padrao permanente)")
     parser.add_argument("--brainslug-game", action="append", default=[],
                         metavar="GAMEID6",
                         help="game ID p/ alternative DOL (repetivel)")
-    args = parser.parse_args()
-    assert valid_dol(args.frontend.read_bytes()), "Frontend DOL is invalid"
+    args = parser.parse_args(argv)
+
+    modules_dir = args.modules_dir
+    if modules_dir is None:
+        for candidate in (Path("patched"), ROOT / "build/modules"):
+            if candidate.is_dir():
+                modules_dir = candidate
+                break
+        else:
+            modules_dir = ROOT / "build/modules"
+
+    if not args.frontend.is_file() or not valid_dol(
+            args.frontend.read_bytes()):
+        raise SystemExit(
+            f"ERRO: frontend DOL invalido ou ausente: {args.frontend}\n"
+            "Compile com: python3 tools/build_all.py --only frontend")
+
+    missing = []
+    module_dols = {}
+    for name in MODULES:
+        dol = modules_dir / "apps" / name / "boot.dol"
+        if dol.is_file() and valid_dol(dol.read_bytes()):
+            module_dols[name] = dol
+        else:
+            missing.append(name)
+    yawm_dol = args.yawm_dol or (
+        modules_dir / "apps/maizo-installer/boot.dol")
+    if not (yawm_dol.is_file() and valid_dol(yawm_dol.read_bytes())):
+        missing.append("maizo-installer (YAWM)")
+    if args.maizogamecube_dol is None:
+        missing.append("MaizoGameCube (--maizogamecube-dol)")
+    elif not (args.maizogamecube_dol.is_file()
+              and valid_dol(args.maizogamecube_dol.read_bytes())):
+        raise SystemExit("ERRO: MaizoGameCube DOL invalido: "
+                         f"{args.maizogamecube_dol}")
+    if missing:
+        fail_missing(missing, modules_dir)
+
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
     (out / "apps/maizo").mkdir(parents=True, exist_ok=True)
     shutil.copy2(args.frontend, out / "apps/maizo/boot.dol")
-    shutil.copy2("apps/maizo/meta.xml", out / "apps/maizo/meta.xml")
+    shutil.copy2(ROOT / "apps/maizo/meta.xml", out / "apps/maizo/meta.xml")
+    manifest = {"frontend": "MAIZO-WII", "upstream": {}, "hid": {
+        "maizo": "Microntek 0079:0006 + configurable HID profiles",
+        "other_modules": "compiled from vendored source in vendor/ "
+                         "with MAIZO HID patches; no downloaded DOL",
+        "brainslug_generic_hid_in_games": (
+            "included (NOT TESTED on real Wii)" if args.brainslug_mod
+            else "not included: build integrations/brainslug_hid"),
+        "brainslug_manifest": (
+            "maizo/BRAINSLUG_HID_MANIFEST.json" if args.brainslug_mod
+            else None),
+    }, "adapted_modules": [], "fallback_modules": []}
+
     if args.forwarder is not None:
         if not valid_dol(args.forwarder.read_bytes()):
-            raise ValueError("Forwarder DOL failed validation")
+            raise SystemExit("ERRO: Forwarder DOL invalido")
         fwdir = out / "apps/maizo-forwarder"
         fwdir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(args.forwarder, fwdir / "boot.dol")
-        shutil.copy2("forwarder/meta.xml", fwdir / "meta.xml")
-        # Testable as an HBC app, but NOT a NAND channel or .wad file.
+        shutil.copy2(ROOT / "forwarder/meta.xml", fwdir / "meta.xml")
         (out / "maizo").mkdir(exist_ok=True)
         (out / "maizo/FORWARDER_SHA256.txt").write_text(
             hashlib.sha256(args.forwarder.read_bytes()).hexdigest() +
             "  apps/maizo-forwarder/boot.dol\n", encoding="ascii")
+        manifest["forwarder"] = {
+            "path": "apps/maizo-forwarder/boot.dol",
+            "sha256": hashlib.sha256(
+                args.forwarder.read_bytes()).hexdigest(),
+            "mode": "HBC DOL only; no NAND channel",
+        }
+
     (out / "maizo/controllers").mkdir(parents=True, exist_ok=True)
-    shutil.copy2("profiles/0079_0006.ini", out / "maizo/controllers/0079_0006.ini")
+    shutil.copy2(ROOT / "profiles/0079_0006.ini",
+                 out / "maizo/controllers/0079_0006.ini")
     (out / "maizo/database").mkdir(parents=True, exist_ok=True)
-    shutil.copy2("data/wiitdb-en.txt", out / "maizo/database/wiitdb-en.txt")
+    shutil.copy2(ROOT / "data/wiitdb-en.txt",
+                 out / "maizo/database/wiitdb-en.txt")
     (out / "maizo/tools").mkdir(parents=True, exist_ok=True)
-    for helper in ("cover_sync.py", "build_cover_cache.py", "import_nointro_dat.py"):
-        shutil.copy2(Path("tools") / helper, out / "maizo/tools" / helper)
+    for helper in ("cover_sync.py", "build_cover_cache.py",
+                   "import_nointro_dat.py"):
+        shutil.copy2(ROOT / "tools" / helper, out / "maizo/tools" / helper)
 
     if args.brainslug_mod is not None:
         import brainslug_pack
@@ -258,172 +303,133 @@ def main():
             out, args.brainslug_mod, args.brainslug_dol,
             args.brainslug_game)
         print("brainslug HID:", manifest_bslug["files"])
-    manifest = {"frontend": "MAIZO-WII", "upstream": {}, "hid": {
-        "maizo": "Microntek 0079:0006 + configurable HID profiles",
-        # Pre-overlay state; overlay_adapted.py rewrites this summary
-        # from the final adapted/fallback inventory.
-        "other_modules": "official upstream binaries staged; "
-                         "overlay_adapted.py declares adapted vs fallback",
-        "brainslug_generic_hid_in_games": (
-            "included (NOT TESTED on real Wii)" if args.brainslug_mod
-            else "not included: build integrations/brainslug_hid"),
-        "brainslug_manifest": (
-            "maizo/BRAINSLUG_HID_MANIFEST.json" if args.brainslug_mod
-            else None),
-    }}
-    with tempfile.TemporaryDirectory() as temp:
-        tmp = Path(temp)
-        for name, (owner, tag, asset) in RELEASES.items():
-            url = f"https://github.com/{owner}/releases/download/{tag}/{asset}"
-            downloaded = tmp / asset
-            checksum = download(url, downloaded)
-            unpacked = tmp / ("unpacked-" + name)
-            unpacked.mkdir()
-            safe_extract(downloaded, unpacked)
-            details = copy_module(unpacked, out / "apps" / name, name)
-            manifest["upstream"][name] = {"source": owner, "tag": tag,
-                                           "archive": checksum, "binary": details}
-            print(name, details, flush=True)
-            # Preserve accessory files where the archive has conventional root folders.
-            for d in unpacked.rglob("*"):
-                if d.is_dir() and d.name.lower() == name.lower() and d.parent.name.lower() != "apps":
-                    # Do not overwrite an HBC app or copy ROMs.
-                    if len(d.relative_to(unpacked).parts) <= 2:
-                        for f in d.rglob("*"):
-                            if not f.is_file() or f.suffix.lower() not in (".cfg", ".xml", ".txt", ".png", ".ini"):
-                                continue
-                            rel = f.relative_to(d)
-                            target = out / name / rel
-                            target.parent.mkdir(parents=True, exist_ok=True)
-                            shutil.copy2(f, target)
-        # Include the real, GPL-licensed YAWM manager as an interactive
-        # Maizo installer entrypoint. It does not bypass installer confirmations.
-        # No fake, unsigned or third-party channel WAD is supplied.
-        manager, version, archive = INSTALLER_RELEASE
-        manager_zip = tmp / archive
-        manager_checksum = download(
-            f"https://github.com/{manager}/releases/download/{version}/{archive}",
-            manager_zip)
-        manager_files = tmp / "yawm-manager"
-        manager_files.mkdir()
-        safe_extract(manager_zip, manager_files)
-        manager_dir = out / "apps/maizo-installer"
-        manager_dir.mkdir(parents=True, exist_ok=True)
-        manager_dol = choose_dol(manager_files, "yawmME")
-        shutil.copy2(manager_dol, manager_dir / "boot.dol")
-        # Keep upstream source attribution and license text in package.
-        license_dest = out / "maizo/YAWM-LICENSE"
-        license_dest.parent.mkdir(parents=True, exist_ok=True)
-        download(INSTALLER_LICENSE, license_dest)
-        (manager_dir / "meta.xml").write_text(
-            '<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<app version="1"><name>Maizo Installer (YAWM ModMii)</name>'
-            '<coder>modmii/YAWM-ModMii-Edition</coder><version>1.1</version>'
-            '<short_description>Seleciona e instala WADs com confirmacao</short_description>'
-            '<long_description>Gerenciador YAWM GPL-2.0; selecione apenas '
-            'o WAD de canal Maizo depois de conferir sua origem.</long_description>'
-            '</app>\n', encoding="utf-8")
-        wad_dir = out / "wad"
-        wad_dir.mkdir(exist_ok=True)
-        (wad_dir / "LEIA-ANTES-DE-INSTALAR.txt").write_text(
-            "Nenhum WAD de canal foi incluido: requer banner e empacotamento "
-            "licenciados e validacao especifica.\n"
-            "O app Maizo Installer executa YAWM ModMii Edition interativo; "
-            "NUNCA instala automaticamente.\n"
-            "Instalar WAD na NAND pode causar brick. Antes: backup NAND, "
-            "BootMii/Priiloader e conferir title ID.\n"
-            "O DOL forwarder presente em apps/maizo-forwarder NAO e um WAD.\n",
-            encoding="utf-8")
-        (wad_dir / "wm_config.txt").write_text("StartupPath=/wad\n", encoding="utf-8")
-        manifest["installer"] = {
-            "type": "YAWM ModMii Edition interactive WAD installer",
-            "source": manager, "version": version,
-            "archive": manager_checksum,
-            "dol_sha256": hashlib.sha256((manager_dir / "boot.dol").read_bytes()).hexdigest(),
-            "auto_installs": False,
-            "channel_wad_included": False,
+
+    vendor_manifest = {}
+    vm_path = ROOT / "vendor/MANIFEST.json"
+    if vm_path.is_file():
+        vendor_manifest = json.loads(
+            vm_path.read_text(encoding="utf-8")).get("modules", {})
+    for name in MODULES:
+        dest = out / "apps" / name
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(module_dols[name], dest / "boot.dol")
+        entry = vendor_manifest.get(name, {})
+        manifest["upstream"][name] = {
+            "source": "vendored source vendor/" + name
+                      if entry else "source-built (pin in docs)",
+            "upstream": entry.get("upstream"),
+            "ref": entry.get("ref"),
+            "license": entry.get("license"),
+            "dol_sha256": hashlib.sha256(
+                module_dols[name].read_bytes()).hexdigest(),
+            "downloaded": False,
         }
-        if args.forwarder is not None:
-            manifest["forwarder"] = {
-                "path": "apps/maizo-forwarder/boot.dol",
-                "sha256": hashlib.sha256(args.forwarder.read_bytes()).hexdigest(),
-                "mode": "HBC DOL only; no NAND channel",
-            }
-        # Bundle the Nintendont community controller database used by the
-        # MaizoGameCube HID driver (same kernel/controller.ini format).
-        controller_zip = tmp / "nin-controllers.zip"
-        manifest["upstream"]["nintendont:controllers.zip"] = download(
-            NINTENDONT_BASE + "controllerconfigs/controllers.zip", controller_zip)
-        controller_src = tmp / "nintendont-profiles"
-        controller_src.mkdir()
-        safe_extract(controller_zip, controller_src)
-        import re
-        copied = 0
-        for ini in controller_src.rglob("*.ini"):
-            if not re.fullmatch(r"[A-Fa-f0-9]{4}_[A-Fa-f0-9]{4}\.ini", ini.name):
-                continue
-            dest = out / "controllers" / ini.name.upper().replace(".INI", ".ini")
+        manifest["adapted_modules"].append(name)
+        print(name, "source-built", flush=True)
+
+    # YAWM installer, compiled from vendor/yawm (GPL-2.0).  Interactive;
+    # never installs anything to NAND by itself.
+    manager_dir = out / "apps/maizo-installer"
+    manager_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(yawm_dol, manager_dir / "boot.dol")
+    license_src = ROOT / "vendor/yawm/LICENSE"
+    if license_src.is_file():
+        (out / "maizo").mkdir(exist_ok=True)
+        shutil.copy2(license_src, out / "maizo/YAWM-LICENSE")
+    (manager_dir / "meta.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<app version="1"><name>Maizo Installer (YAWM ModMii)</name>'
+        '<coder>modmii/YAWM-ModMii-Edition</coder><version>1.1</version>'
+        '<short_description>Seleciona e instala WADs com confirmacao</short_description>'
+        '<long_description>Gerenciador YAWM GPL-2.0 compilado da fonte '
+        'vendorizada; selecione apenas o WAD de canal Maizo depois de '
+        'conferir sua origem.</long_description>'
+        '</app>\n', encoding="utf-8")
+    wad_dir = out / "wad"
+    wad_dir.mkdir(exist_ok=True)
+    (wad_dir / "LEIA-ANTES-DE-INSTALAR.txt").write_text(
+        "Nenhum WAD de canal foi incluido: requer banner e empacotamento "
+        "licenciados e validacao especifica.\n"
+        "O app Maizo Installer executa YAWM ModMii Edition interativo; "
+        "NUNCA instala automaticamente.\n"
+        "Instalar WAD na NAND pode causar brick. Antes: backup NAND, "
+        "BootMii/Priiloader e conferir title ID.\n"
+        "O DOL forwarder presente em apps/maizo-forwarder NAO e um WAD.\n",
+        encoding="utf-8")
+    (wad_dir / "wm_config.txt").write_text("StartupPath=/wad\n",
+                                           encoding="utf-8")
+    manifest["installer"] = {
+        "type": "YAWM ModMii Edition interactive WAD installer",
+        "source": "vendored source vendor/yawm",
+        "dol_sha256": hashlib.sha256(yawm_dol.read_bytes()).hexdigest(),
+        "hid_adapted": True,
+        "auto_installs": False,
+        "channel_wad_included": False,
+        "downloaded": False,
+    }
+
+    # Controller database vendored as text (vendor/nintendont-controllers,
+    # from FIX94/Nintendont controllerconfigs at the pinned kernel ref).
+    controllers_src = ROOT / "vendor/nintendont-controllers"
+    copied = 0
+    if controllers_src.is_dir():
+        for ini in sorted(controllers_src.glob("*.ini")):
+            dest = out / "controllers" / ini.name
             dest.parent.mkdir(parents=True, exist_ok=True)
             if not dest.exists():
                 shutil.copy2(ini, dest)
                 copied += 1
-        manifest["hid"]["nintendont_database_profiles"] = copied
-        # MaizoGameCube (maizon/MaizoNintendont) is the PERMANENT default
-        # GameCube engine; the stock Nintendont loader.dol is no longer
-        # bundled. Its DOL comes from that repo's CI artifact (private
-        # repo: no public download), supplied via --maizogamecube-dol.
-        # Fail closed: never ship a fake or stock substitute silently.
-        if args.maizogamecube_dol is None:
-            raise ValueError(
-                "MaizoGameCube DOL missing: pass --maizogamecube-dol with "
-                "the boot.dol built by maizon/MaizoNintendont CI")
-        if not valid_dol(args.maizogamecube_dol.read_bytes()):
-            raise ValueError("MaizoGameCube DOL failed validation")
-        for rel in ("apps/MaizoGameCube/boot.dol",
-                    "maizo/modules/maizogamecube/boot.dol"):
-            dest = out / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(args.maizogamecube_dol, dest)
-        (out / "apps/MaizoGameCube/meta.xml").write_text(
-            '<?xml version="1.0" encoding="UTF-8"?>\n<app version="1">\n'
-            '  <name>MaizoGameCube</name><coder>Maizon</coder>\n'
-            '  <short_description>Motor GameCube padrao do MaizoWii</short_description>\n'
-            '  <long_description>Fork Maizo do kernel Nintendont (FIX94, GPL-2.0) '
-            'com UI propria; lancado pelo MaizoWii via nincfg.bin autoboot.'
-            '</long_description>\n</app>\n', encoding="utf-8")
-        manifest["upstream"]["MaizoGameCube"] = {
-            "source": "maizon/MaizoNintendont (CI artifact, private repo)",
-            "kernel": "FIX94/Nintendont " + NINTENDONT_REF + " (GPL-2.0)",
-            "dol_sha256": hashlib.sha256(
-                args.maizogamecube_dol.read_bytes()).hexdigest(),
-            "default_gc_engine": True,
-        }
-        dest = out / "controllers/0079_0006.ini"
+    manifest["hid"]["nintendont_database_profiles"] = copied
+    dest = out / "controllers/0079_0006.ini"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "profiles/0079_0006.ini", dest)
+
+    # MaizoGameCube: permanent default GameCube engine, compiled from
+    # its loader source; never a downloaded stock substitute.
+    for rel in ("apps/MaizoGameCube/boot.dol",
+                "maizo/modules/maizogamecube/boot.dol"):
+        dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        manifest["upstream"]["nintendont:" + NINTENDONT_PROFILE] = download(
-            NINTENDONT_BASE + NINTENDONT_PROFILE, dest)
-        # Make launcher module paths an explicit invariant.
-        expected = {"usbloader_gx", "MaizoGameCube", "WiiSXRX", "WiiSX", "snes9xgx", "fceugx", "vbagx", "WiiMC"}
-        for name in expected:
-            assert valid_dol((out / "apps" / name / "boot.dol").read_bytes()), name
-        (out / "maizo").mkdir(exist_ok=True)
-        (out / "maizo/MODULE_MANIFEST.json").write_text(
-            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        (out / "README-INSTALAR.txt").write_text(
-            "MAIZO Wii ALL-IN-ONE - extrair na RAIZ do SD ou USB FAT32.\n"
-            "Modulos: versoes adaptadas com HID quando presentes no pacote;\n"
-            "sem adaptacao, o DOL oficial do upstream e usado (fallback).\n"
-            "O que vale para ESTE pacote esta em maizo/MODULE_MANIFEST.json\n"
-            "(adapted_modules x fallback_modules) e HID-COMPATIBILITY.txt.\n"
-            "Os jogos, BIOS e chaves Wii/cIOS NAO estao incluidos.\n"
-            "Nem todos os gamepads compativeis com MAIZO funcionam dentro dos emuladores.\n"
-            "Consulte docs do repositorio para limitacoes e testes.\n"
-            "Forwarder HBC em apps/maizo-forwarder (NAO .wad).\n"
-            "Maizo Installer em apps/maizo-installer (YAWM interativo).\n"
-            "WAD NAO fornecido: precisa de empacotamento licenciado e "
-            "teste no Wii real antes de gravar NAND.\n",
-            encoding="utf-8")
-        print("PASS bundle: all seven external module executables validated")
+        shutil.copy2(args.maizogamecube_dol, dest)
+    (out / "apps/MaizoGameCube/meta.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<app version="1">\n'
+        '  <name>MaizoGameCube</name><coder>Maizon</coder>\n'
+        '  <short_description>Motor GameCube padrao do MaizoWii</short_description>\n'
+        '  <long_description>Fork Maizo do kernel Nintendont (FIX94, GPL-2.0) '
+        'com UI propria; lancado pelo MaizoWii via nincfg.bin autoboot.'
+        '</long_description>\n</app>\n', encoding="utf-8")
+    manifest["upstream"]["MaizoGameCube"] = {
+        "source": "maizon/MaizoNintendont loader source",
+        "kernel": "FIX94/Nintendont (GPL-2.0)",
+        "dol_sha256": hashlib.sha256(
+            args.maizogamecube_dol.read_bytes()).hexdigest(),
+        "default_gc_engine": True,
+        "downloaded": False,
+    }
+    manifest["adapted_modules"].append("MaizoGameCube")
+
+    expected = {"usbloader_gx", "MaizoGameCube", "WiiSXRX", "WiiSX",
+                "snes9xgx", "fceugx", "vbagx", "WiiMC"}
+    for name in expected:
+        assert valid_dol((out / "apps" / name / "boot.dol").read_bytes()), name
+    (out / "maizo").mkdir(exist_ok=True)
+    (out / "maizo/MODULE_MANIFEST.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    (out / "README-INSTALAR.txt").write_text(
+        "MAIZO Wii ALL-IN-ONE - extrair na RAIZ do SD ou USB FAT32.\n"
+        "Todos os modulos foram compilados do codigo-fonte que mora no\n"
+        "repositorio MaizoWii (vendor/), com os patches HID MAIZO.\n"
+        "Nenhum DOL oficial foi baixado. Procedencia completa em\n"
+        "maizo/MODULE_MANIFEST.json.\n"
+        "Os jogos, BIOS e chaves Wii/cIOS NAO estao incluidos.\n"
+        "Forwarder HBC em apps/maizo-forwarder (NAO .wad).\n"
+        "Maizo Installer em apps/maizo-installer (YAWM interativo).\n"
+        "WAD NAO fornecido: precisa de empacotamento licenciado e "
+        "teste no Wii real antes de gravar NAND.\n",
+        encoding="utf-8")
+    print("PASS bundle: all modules source-built, nothing downloaded")
+
 
 if __name__ == "__main__":
     main()

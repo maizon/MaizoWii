@@ -1,0 +1,2374 @@
+{
+ "modules": {
+  "snes9xgx": {
+   "path": "snes9xgx",
+   "upstream": "dborth/snes9xgx",
+   "ref": "b90c17a7e791002d2a191a05f7b830476cbb8734",
+   "license": "GPL",
+   "files": 488,
+   "bytes": 11767539,
+   "binary_files": {
+    "data/fonts/font.ttf": {
+     "sha256": "37c31cb6ae359eb961a5364b0a8cf741e3c50b83778ce0376e3a66ee9e46e7a7",
+     "bytes": 55620
+    },
+    "data/images/controller_charging.png": {
+     "sha256": "9b29aeb7a662ef2dd3e4d817dde228815738b919fb30d57f830ada40d970d195",
+     "bytes": 315
+    },
+    "data/images/controller_classic.png": {
+     "sha256": "8f8024b4a15f7c6fff588a9e80acb6c356899268a50d130f613bae84f8a92206",
+     "bytes": 1056
+    },
+    "data/images/controller_ds4.png": {
+     "sha256": "c0e0fb7f3b0e3627129b12eddf0576eb3d643ff3a737c57227f2299fc010e2b0",
+     "bytes": 1039
+    },
+    "data/images/controller_gamecube.png": {
+     "sha256": "fb94ced484b0d057013186f5ff9c1516b45722e15ce3b9f4a88260d858f01693",
+     "bytes": 1023
+    },
+    "data/images/controller_gamepad.png": {
+     "sha256": "c89e47f1f6db99af915f926f179a25c172217f4963b94a39fb29b6041349f879",
+     "bytes": 663
+    },
+    "data/images/controller_nunchuk.png": {
+     "sha256": "8c26f366dc2e69bb2ffd82da7a3a8a11fd8213662d05239f8ef60326a5d33dba",
+     "bytes": 635
+    },
+    "data/images/controller_replug.png": {
+     "sha256": "06b3ccccadf3c3efc8e120c7549f6a3a5f1c7dbabf093d4e3cd0812ef09c2504",
+     "bytes": 359
+    },
+    "data/images/controller_usb.png": {
+     "sha256": "3ef2871f8d8b37ab569a41dce42bc6e8b3a039ffd2b653447488b007357dd9a3",
+     "bytes": 643
+    },
+    "data/images/controller_wiimote.png": {
+     "sha256": "56bd443615dcbf2192aca676a369a27161c1ee26f2075ea8121c53bfe0c70407",
+     "bytes": 254
+    },
+    "data/images/controller_wiiupro.png": {
+     "sha256": "0657748341c0cbb94c33fe814bf60a8698bc7d40ac8ee3ad8aa996f22f710176",
+     "bytes": 1068
+    },
+    "data/images/controller_xbox360.png": {
+     "sha256": "3430b9806dc8e0e316799635691b9773d22467ee69dae6a1ff0d8cc6c18236cd",
+     "bytes": 1033
+    },
+    "data/images/default_preview.png": {
+     "sha256": "2c193cf3322fa293b2fb0ec2aa81bc2b27ac2904936a658ec55519625c1c69a9",
+     "bytes": 19322
+    },
+    "data/images/icon_credits.png": {
+     "sha256": "f6f6d04f2f68589b05f7a79f7b2e5a4fa27dec5ee44d8c7e57017e59dfc78d4d",
+     "bytes": 6971
+    },
+    "data/images/icon_dvd.png": {
+     "sha256": "051a841b6b0494cac952d6c9b8058e4b3e22fa1c3e6a88f56ef2e69969db4336",
+     "bytes": 990
+    },
+    "data/images/icon_folder.png": {
+     "sha256": "11a36cd950ad563107dcb43ad70b205be6d7ab99416b5d76cf36da0d8fb72f5e",
+     "bytes": 467
+    },
+    "data/images/icon_game_cheats.png": {
+     "sha256": "bb7c1612d41d44cfa9c6244eee8ee265020c8d1a7f4a0ba727c9cdbc77566443",
+     "bytes": 3049
+    },
+    "data/images/icon_game_reset.png": {
+     "sha256": "de43c4b80a55c1d6f3beee928ec10d65039f7bf9db70aed3fa987ab1d7555d23",
+     "bytes": 5059
+    },
+    "data/images/icon_game_save.png": {
+     "sha256": "ff832d18ba1f72cc3035a8028d6f20ab75e519567b450ef824bec758ccccf6ac",
+     "bytes": 5520
+    },
+    "data/images/icon_home.png": {
+     "sha256": "010374dffe767abe18c22e7b55df5d64261976f671b7dfa6b90231e0d0b10b28",
+     "bytes": 330
+    },
+    "data/images/icon_sd.png": {
+     "sha256": "de84a88e738470efddc4819da59455c9bd4f0fbbfc26656694286774cf8d56ad",
+     "bytes": 2058
+    },
+    "data/images/icon_settings.png": {
+     "sha256": "17a2187d16c55199af33adcd8f060dadb23e8297e0c3e2cd61e9e5084077ee42",
+     "bytes": 335
+    },
+    "data/images/icon_settings_emulation.png": {
+     "sha256": "7c9db0bc5198688b216a1ce0b5f1d630b29505ad9e8642baa101751ed1492d88",
+     "bytes": 9270
+    },
+    "data/images/icon_settings_file.png": {
+     "sha256": "a79ea6bbc1f88ce8fe61310601d2621861ce905d0fbbc9ce0d3fcaa9b9a15add",
+     "bytes": 5746
+    },
+    "data/images/icon_settings_mappings.png": {
+     "sha256": "70317252f84be96c93b3febfe86938c84fe0dab724adb9f5763bd3b9f4ce4a58",
+     "bytes": 12813
+    },
+    "data/images/icon_settings_menu.png": {
+     "sha256": "7f6da425c6a4817aa8f49384bbac844260ee9f08e416b1be1afbcf04188cfbfa",
+     "bytes": 765
+    },
+    "data/images/icon_settings_network.png": {
+     "sha256": "705ab8c7ba901c95d3d83b9b6757c6a9ae27e522a59d84c0e32339e9cd79030c",
+     "bytes": 6180
+    },
+    "data/images/icon_settings_screenshot.png": {
+     "sha256": "c2de9edfe4f69d93db31428fc23f026abf3ae19d9c96c82dd74087f81aff34d3",
+     "bytes": 11649
+    },
+    "data/images/icon_settings_video.png": {
+     "sha256": "6b5f4213ff2644b20f797092f40d84c48043ad7c1b67e02b3ca57b3e8782ca62",
+     "bytes": 2779
+    },
+    "data/images/icon_smb.png": {
+     "sha256": "8d24df942d4bcbf0b3db7950b907734a70fa49748cb78cdb43bae769b3083af5",
+     "bytes": 713
+    },
+    "data/images/icon_usb.png": {
+     "sha256": "0fd33cee5582dd01101391e5216be8bb0fcfb1b455a50a71314d1cd8c635c056",
+     "bytes": 2242
+    },
+    "data/images/logo.png": {
+     "sha256": "ee39d13cb5a1d591696fb660e39e384bd4f70cee832f8c618ee4407df5360cb1",
+     "bytes": 8661
+    },
+    "data/images/logo_over.png": {
+     "sha256": "38ab5b54e893ad8828f81c18cb558ac09fc12683af502ceec4996d3c5263599c",
+     "bytes": 9528
+    },
+    "data/images/player1_point.png": {
+     "sha256": "7f9b46080330ecb385cd48f21faeeceb325478340c9f67f348908526282cf1c3",
+     "bytes": 2101
+    },
+    "data/images/player2_point.png": {
+     "sha256": "5f5e2bed96c82988d897e57eace3ca8ae939b5dba417457d3343a53503523254",
+     "bytes": 2184
+    },
+    "data/images/player3_point.png": {
+     "sha256": "c320968d5286fc7f01ee690340b93ac5fed585ed20a680e636025c8931eb5801",
+     "bytes": 2206
+    },
+    "data/images/player4_point.png": {
+     "sha256": "1c828b31278197439e8fda840cafe4bb8eb78c466fa05dc66ce5a6389681880a",
+     "bytes": 2133
+    },
+    "data/images_hd/controller_charging.png": {
+     "sha256": "dc8d4b126bd8b0ef5cad2fc57b2c9c701922a0fda6aad7cbd5f8e27bf91a600d",
+     "bytes": 873
+    },
+    "data/images_hd/controller_classic.png": {
+     "sha256": "a7b89d579f03521de63f3b8e9955ea49a40edc3f18cdaa3ad89389e96afad346",
+     "bytes": 3873
+    },
+    "data/images_hd/controller_ds4.png": {
+     "sha256": "d4a66770d11b21cb9b8ec29306959bbae41e0a3ccb7e1d0217bd8cb5ec674873",
+     "bytes": 4145
+    },
+    "data/images_hd/controller_gamecube.png": {
+     "sha256": "af6859de2914e049ac8b1f67d18b635d5f154cfbe43ea7cea6fb473a206a7729",
+     "bytes": 4142
+    },
+    "data/images_hd/controller_gamepad.png": {
+     "sha256": "d7eddf001e575d675461a0b3be4e76becde8b4302143ca44895d0ba50b0f24dd",
+     "bytes": 1952
+    },
+    "data/images_hd/controller_nunchuk.png": {
+     "sha256": "9b9225805b78877baeb21087f10a204130bef8ebee5a4a124430144698622873",
+     "bytes": 2185
+    },
+    "data/images_hd/controller_replug.png": {
+     "sha256": "4d11c7dc42e27a286e0a2645c08dcce113a80df9b0cfd0e8f40a66ca2083c076",
+     "bytes": 1642
+    },
+    "data/images_hd/controller_usb.png": {
+     "sha256": "1144d43caa4f26541604111ea1382117977c176747786f9dc9f95dce849215a3",
+     "bytes": 2544
+    },
+    "data/images_hd/controller_wiimote.png": {
+     "sha256": "60b9362fd544210f04bfcf9bc16220fc7ef2cd3f0add81da7b857d9a50d889cc",
+     "bytes": 988
+    },
+    "data/images_hd/controller_wiiupro.png": {
+     "sha256": "eb4930a710e66f430b3fbc63e1e5b69983b8259331e3262b29d718d3497ecc9f",
+     "bytes": 3846
+    },
+    "data/images_hd/controller_xbox360.png": {
+     "sha256": "b5a7dfd9c7b5caf8822846669cfff20688a391040fcd1774c13906fff88feebe",
+     "bytes": 3619
+    },
+    "data/images_hd/default_preview.png": {
+     "sha256": "949a063d8c66e63b497980fd3fa5025f5411a879439247668bf9208fc127330e",
+     "bytes": 59878
+    },
+    "data/images_hd/icon_credits.png": {
+     "sha256": "9a5c3528920ff1a854616322cb6cd61c989988cc5e1c3dd10737b9015cb8c9f3",
+     "bytes": 29676
+    },
+    "data/images_hd/icon_dvd.png": {
+     "sha256": "cef52634dbcb8b03eaafc5fb8eec4d8239dc01f22247587da7bc89ddf4dad9d4",
+     "bytes": 3797
+    },
+    "data/images_hd/icon_folder.png": {
+     "sha256": "e9db02dfe1027889f22e1fe99bcafc6917b20a6d25c8563a69c0bc2fb38f26a6",
+     "bytes": 2072
+    },
+    "data/images_hd/icon_game_cheats.png": {
+     "sha256": "1291735d55e6fd603090ae54070d613b443e8103d2c8ba618f1cb58df41eab81",
+     "bytes": 18820
+    },
+    "data/images_hd/icon_game_reset.png": {
+     "sha256": "ea57cda1687e96688603181a279d09af4633f275156a8c7d364641665e362e28",
+     "bytes": 25554
+    },
+    "data/images_hd/icon_game_save.png": {
+     "sha256": "e0b539a3d946eae0ee4e5d008b7658d91a1bac8a0876f70e26ea006bb829b0c4",
+     "bytes": 28088
+    },
+    "data/images_hd/icon_home.png": {
+     "sha256": "3db4281c93509926ebf9a0498e103d85cac0cfaa145d727850e2f7d375d809fe",
+     "bytes": 693
+    },
+    "data/images_hd/icon_sd.png": {
+     "sha256": "45446c0a39baf3d80d2ef6ebbe09a3a85d49209af6b89cc82917c8264148f815",
+     "bytes": 1344
+    },
+    "data/images_hd/icon_settings.png": {
+     "sha256": "36ff34ad393a8d61d2b2edb2eb19b0b36eb764775034cc240d9ad45267154d18",
+     "bytes": 925
+    },
+    "data/images_hd/icon_settings_emulation.png": {
+     "sha256": "824c05c8377ce7c0b97280fcc69f04b90a390baac3107fdf0dbf1390bbe15382",
+     "bytes": 34374
+    },
+    "data/images_hd/icon_settings_file.png": {
+     "sha256": "2eeb2ee833046cb6affb60aa910c16c2f2abd4d19c629361e92b33ade0b8ad11",
+     "bytes": 46589
+    },
+    "data/images_hd/icon_settings_mappings.png": {
+     "sha256": "e9c5e0f51d9c391eabb97650d47612ecf3adb7c4763b32d20cc8fa2e443d0a5c",
+     "bytes": 67374
+    },
+    "data/images_hd/icon_settings_menu.png": {
+     "sha256": "98ac2000868d5ada71e48e22f3310a9018b42a43bda8b3539569e239d03c0c59",
+     "bytes": 5633
+    },
+    "data/images_hd/icon_settings_network.png": {
+     "sha256": "79bf8831f7b303da96de99834ed73134595e1df1769eb41d1f3d79ac66e85588",
+     "bytes": 36012
+    },
+    "data/images_hd/icon_settings_screenshot.png": {
+     "sha256": "c915efd7997555909ae50de0bf7344f98d2a8b9264a2db0ed4b5bc79c987871b",
+     "bytes": 49960
+    },
+    "data/images_hd/icon_settings_video.png": {
+     "sha256": "662007cbfd786393f22585840cd0d87ac8e8dacb46032a3bf4d0c2a2d4065d4d",
+     "bytes": 12141
+    },
+    "data/images_hd/icon_smb.png": {
+     "sha256": "506aa818b475790c19d080a8e9b80f4c9a5df58bde34c1a01abd8723913d3ef8",
+     "bytes": 1957
+    },
+    "data/images_hd/icon_usb.png": {
+     "sha256": "fc8e4bad06bd1c54f48667ce5cc6dfadadd503c73ee23047e18544e671d91da9",
+     "bytes": 3774
+    },
+    "data/images_hd/logo.png": {
+     "sha256": "a3d820b282e6e88f8612a8b0d990a310c162b811ec31717a0948cdce89bf9ce1",
+     "bytes": 21854
+    },
+    "data/images_hd/logo_over.png": {
+     "sha256": "b80e86353ebab077340d492ab95bd28d1253a9e10409c42d2d902f2e72fbc41e",
+     "bytes": 28518
+    },
+    "data/images_hd/player1_point.png": {
+     "sha256": "f7fcb0eacd3da99b7f067604c5a83bb29534df6c96ece7b3fb30b4177e50e1a0",
+     "bytes": 8657
+    },
+    "data/images_hd/player2_point.png": {
+     "sha256": "801a3f3e00c6651cfa1c20889bbf2b14b12d85f613931a886bb9f32e4eeac1df",
+     "bytes": 9302
+    },
+    "data/images_hd/player3_point.png": {
+     "sha256": "d10618ab8c833fec184a2c45ddedc9b840e02c628a241a6f8ad5dbbf899b46fb",
+     "bytes": 9355
+    },
+    "data/images_hd/player4_point.png": {
+     "sha256": "edc97adc99d2a9af126756861b649ffca66bf05d2622712626b295d38fb95809",
+     "bytes": 8946
+    },
+    "data/sounds/bg_music.ogg": {
+     "sha256": "deeb6eae11c51f80f2876644be203a15d602be01f7266791b926302439e42e5c",
+     "bytes": 631112
+    },
+    "data/sounds/button_click.pcm": {
+     "sha256": "2b974362e17fd803878d5dd68c39eca2a341ab86d03846670433528b85dae6b2",
+     "bytes": 7204
+    },
+    "data/sounds/button_over.pcm": {
+     "sha256": "6c74086875e6fde62220b1a4f0650c163e20dd4ad941ab9b06416f26cf0fe26c",
+     "bytes": 2876
+    },
+    "data/sounds/enter.ogg": {
+     "sha256": "4784e71dc7f4c1fc6e8cff765ed717c140d7083ce60f5bf8e4ebcb30e5912555",
+     "bytes": 59779
+    },
+    "data/sounds/exit.ogg": {
+     "sha256": "8b008061c8bb2f688913b5b76cc192cc29b1b5846b09cfd80c500193175084de",
+     "bytes": 51898
+    },
+    "hbc/icon.png": {
+     "sha256": "9d50f6fe075f95296632f28c470c116290b28e78df95863bce175b9e7ae8b3ac",
+     "bytes": 6949
+    },
+    "meta/drc_splash.png": {
+     "sha256": "d6e576d30e183ee56b059e84a1ead7032799a158b40ad7e53813ed36abc5571f",
+     "bytes": 192178
+    },
+    "meta/icon.png": {
+     "sha256": "91939c21b5b9c30eddc6d5e6813172193c8042f06e7873e477ae8341c23443e9",
+     "bytes": 11481
+    },
+    "meta/tv_splash.png": {
+     "sha256": "255a46bb124aa70dea0f100c3a1bd85ba8362a821fa755a61675c725e5a5f54d",
+     "bytes": 348080
+    }
+   },
+   "shared_files": {
+    "fonts/jp.ttf": {
+     "shared_path": "shared/gx-fonts/jp.ttf.b64",
+     "sha256": "c0371024b0c8bcba9785b576b6b85b3a13ccecf352e3191a2cddf606092fc229",
+     "bytes": 2044784
+    },
+    "fonts/ko.ttf": {
+     "shared_path": "shared/gx-fonts/ko.ttf.b64",
+     "sha256": "93febf36328b52cadaae2f794b741222f2567f32b9979769c9eaafbe1344f2bf",
+     "bytes": 1603868
+    },
+    "fonts/zh.ttf": {
+     "shared_path": "shared/gx-fonts/zh.ttf.b64",
+     "sha256": "fb08dcd7a9383c8f8fe755b4ecc126c679983b77fe2ca4fab1fcc7db4c924cb4",
+     "bytes": 2385960
+    }
+   },
+   "pruned": [
+    ".gitattributes",
+    ".github/ISSUE_TEMPLATE/bug-report.yml",
+    ".github/ISSUE_TEMPLATE/config.yml",
+    ".github/workflows/build.yml",
+    ".gitignore"
+   ]
+  },
+  "fceugx": {
+   "path": "fceugx",
+   "upstream": "dborth/fceugx",
+   "ref": "6d8d49dacf5a64877ad61fb742dbb0cff8026fdf",
+   "license": "GPL",
+   "files": 678,
+   "bytes": 12589359,
+   "binary_files": {
+    "data/fonts/font.ttf": {
+     "sha256": "37c31cb6ae359eb961a5364b0a8cf741e3c50b83778ce0376e3a66ee9e46e7a7",
+     "bytes": 55620
+    },
+    "data/images/controller_charging.png": {
+     "sha256": "9b29aeb7a662ef2dd3e4d817dde228815738b919fb30d57f830ada40d970d195",
+     "bytes": 315
+    },
+    "data/images/controller_classic.png": {
+     "sha256": "8f8024b4a15f7c6fff588a9e80acb6c356899268a50d130f613bae84f8a92206",
+     "bytes": 1056
+    },
+    "data/images/controller_gamecube.png": {
+     "sha256": "fb94ced484b0d057013186f5ff9c1516b45722e15ce3b9f4a88260d858f01693",
+     "bytes": 1023
+    },
+    "data/images/controller_gamepad.png": {
+     "sha256": "c89e47f1f6db99af915f926f179a25c172217f4963b94a39fb29b6041349f879",
+     "bytes": 663
+    },
+    "data/images/controller_nunchuk.png": {
+     "sha256": "8c26f366dc2e69bb2ffd82da7a3a8a11fd8213662d05239f8ef60326a5d33dba",
+     "bytes": 635
+    },
+    "data/images/controller_wiimote.png": {
+     "sha256": "56bd443615dcbf2192aca676a369a27161c1ee26f2075ea8121c53bfe0c70407",
+     "bytes": 254
+    },
+    "data/images/controller_wiiupro.png": {
+     "sha256": "0657748341c0cbb94c33fe814bf60a8698bc7d40ac8ee3ad8aa996f22f710176",
+     "bytes": 1068
+    },
+    "data/images/default_preview.png": {
+     "sha256": "13392ac27b27f22ed27c437f47332049d8de96308b0fe47b1ec722d95c316363",
+     "bytes": 19974
+    },
+    "data/images/icon_credits.png": {
+     "sha256": "f6f6d04f2f68589b05f7a79f7b2e5a4fa27dec5ee44d8c7e57017e59dfc78d4d",
+     "bytes": 6971
+    },
+    "data/images/icon_dvd.png": {
+     "sha256": "051a841b6b0494cac952d6c9b8058e4b3e22fa1c3e6a88f56ef2e69969db4336",
+     "bytes": 990
+    },
+    "data/images/icon_folder.png": {
+     "sha256": "11a36cd950ad563107dcb43ad70b205be6d7ab99416b5d76cf36da0d8fb72f5e",
+     "bytes": 467
+    },
+    "data/images/icon_game_cheats.png": {
+     "sha256": "bb7c1612d41d44cfa9c6244eee8ee265020c8d1a7f4a0ba727c9cdbc77566443",
+     "bytes": 3049
+    },
+    "data/images/icon_game_reset.png": {
+     "sha256": "de43c4b80a55c1d6f3beee928ec10d65039f7bf9db70aed3fa987ab1d7555d23",
+     "bytes": 5059
+    },
+    "data/images/icon_game_save.png": {
+     "sha256": "ff832d18ba1f72cc3035a8028d6f20ab75e519567b450ef824bec758ccccf6ac",
+     "bytes": 5520
+    },
+    "data/images/icon_home.png": {
+     "sha256": "010374dffe767abe18c22e7b55df5d64261976f671b7dfa6b90231e0d0b10b28",
+     "bytes": 330
+    },
+    "data/images/icon_sd.png": {
+     "sha256": "de84a88e738470efddc4819da59455c9bd4f0fbbfc26656694286774cf8d56ad",
+     "bytes": 2058
+    },
+    "data/images/icon_settings.png": {
+     "sha256": "17a2187d16c55199af33adcd8f060dadb23e8297e0c3e2cd61e9e5084077ee42",
+     "bytes": 335
+    },
+    "data/images/icon_settings_emulation.png": {
+     "sha256": "7c9db0bc5198688b216a1ce0b5f1d630b29505ad9e8642baa101751ed1492d88",
+     "bytes": 9270
+    },
+    "data/images/icon_settings_file.png": {
+     "sha256": "a79ea6bbc1f88ce8fe61310601d2621861ce905d0fbbc9ce0d3fcaa9b9a15add",
+     "bytes": 5746
+    },
+    "data/images/icon_settings_mappings.png": {
+     "sha256": "0175cf2b2c7c112f5f087536b898c6ffd5d60cc3532a93015d7577d491cc9472",
+     "bytes": 9426
+    },
+    "data/images/icon_settings_menu.png": {
+     "sha256": "7f6da425c6a4817aa8f49384bbac844260ee9f08e416b1be1afbcf04188cfbfa",
+     "bytes": 765
+    },
+    "data/images/icon_settings_network.png": {
+     "sha256": "705ab8c7ba901c95d3d83b9b6757c6a9ae27e522a59d84c0e32339e9cd79030c",
+     "bytes": 6180
+    },
+    "data/images/icon_settings_screenshot.png": {
+     "sha256": "c2de9edfe4f69d93db31428fc23f026abf3ae19d9c96c82dd74087f81aff34d3",
+     "bytes": 11649
+    },
+    "data/images/icon_settings_video.png": {
+     "sha256": "6b5f4213ff2644b20f797092f40d84c48043ad7c1b67e02b3ca57b3e8782ca62",
+     "bytes": 2779
+    },
+    "data/images/icon_smb.png": {
+     "sha256": "8d24df942d4bcbf0b3db7950b907734a70fa49748cb78cdb43bae769b3083af5",
+     "bytes": 713
+    },
+    "data/images/icon_usb.png": {
+     "sha256": "0fd33cee5582dd01101391e5216be8bb0fcfb1b455a50a71314d1cd8c635c056",
+     "bytes": 2242
+    },
+    "data/images/logo.png": {
+     "sha256": "29345253a1c4e97dc0473cead9ada73d07695ed8c74612d3110a7351a681a1b1",
+     "bytes": 9958
+    },
+    "data/images/logo_over.png": {
+     "sha256": "40b5b68cd1e1a3d2bae54034ca84dfdaa0f5a9b3c7239d84ad43248eda4e2723",
+     "bytes": 11220
+    },
+    "data/images/player1_point.png": {
+     "sha256": "7f9b46080330ecb385cd48f21faeeceb325478340c9f67f348908526282cf1c3",
+     "bytes": 2101
+    },
+    "data/images/player2_point.png": {
+     "sha256": "5f5e2bed96c82988d897e57eace3ca8ae939b5dba417457d3343a53503523254",
+     "bytes": 2184
+    },
+    "data/images/player3_point.png": {
+     "sha256": "c320968d5286fc7f01ee690340b93ac5fed585ed20a680e636025c8931eb5801",
+     "bytes": 2206
+    },
+    "data/images/player4_point.png": {
+     "sha256": "1c828b31278197439e8fda840cafe4bb8eb78c466fa05dc66ce5a6389681880a",
+     "bytes": 2133
+    },
+    "data/images_hd/controller_charging.png": {
+     "sha256": "dc8d4b126bd8b0ef5cad2fc57b2c9c701922a0fda6aad7cbd5f8e27bf91a600d",
+     "bytes": 873
+    },
+    "data/images_hd/controller_classic.png": {
+     "sha256": "a7b89d579f03521de63f3b8e9955ea49a40edc3f18cdaa3ad89389e96afad346",
+     "bytes": 3873
+    },
+    "data/images_hd/controller_gamecube.png": {
+     "sha256": "af6859de2914e049ac8b1f67d18b635d5f154cfbe43ea7cea6fb473a206a7729",
+     "bytes": 4142
+    },
+    "data/images_hd/controller_gamepad.png": {
+     "sha256": "d7eddf001e575d675461a0b3be4e76becde8b4302143ca44895d0ba50b0f24dd",
+     "bytes": 1952
+    },
+    "data/images_hd/controller_nunchuk.png": {
+     "sha256": "9b9225805b78877baeb21087f10a204130bef8ebee5a4a124430144698622873",
+     "bytes": 2185
+    },
+    "data/images_hd/controller_wiimote.png": {
+     "sha256": "60b9362fd544210f04bfcf9bc16220fc7ef2cd3f0add81da7b857d9a50d889cc",
+     "bytes": 988
+    },
+    "data/images_hd/controller_wiiupro.png": {
+     "sha256": "eb4930a710e66f430b3fbc63e1e5b69983b8259331e3262b29d718d3497ecc9f",
+     "bytes": 3846
+    },
+    "data/images_hd/default_preview.png": {
+     "sha256": "bdea65dec0c8d93f90416f7825b5f4041ef297476bda80f9406f2480d587a419",
+     "bytes": 39466
+    },
+    "data/images_hd/icon_credits.png": {
+     "sha256": "9a5c3528920ff1a854616322cb6cd61c989988cc5e1c3dd10737b9015cb8c9f3",
+     "bytes": 29676
+    },
+    "data/images_hd/icon_dvd.png": {
+     "sha256": "cef52634dbcb8b03eaafc5fb8eec4d8239dc01f22247587da7bc89ddf4dad9d4",
+     "bytes": 3797
+    },
+    "data/images_hd/icon_folder.png": {
+     "sha256": "e9db02dfe1027889f22e1fe99bcafc6917b20a6d25c8563a69c0bc2fb38f26a6",
+     "bytes": 2072
+    },
+    "data/images_hd/icon_game_cheats.png": {
+     "sha256": "1291735d55e6fd603090ae54070d613b443e8103d2c8ba618f1cb58df41eab81",
+     "bytes": 18820
+    },
+    "data/images_hd/icon_game_reset.png": {
+     "sha256": "ea57cda1687e96688603181a279d09af4633f275156a8c7d364641665e362e28",
+     "bytes": 25554
+    },
+    "data/images_hd/icon_game_save.png": {
+     "sha256": "e0b539a3d946eae0ee4e5d008b7658d91a1bac8a0876f70e26ea006bb829b0c4",
+     "bytes": 28088
+    },
+    "data/images_hd/icon_home.png": {
+     "sha256": "3db4281c93509926ebf9a0498e103d85cac0cfaa145d727850e2f7d375d809fe",
+     "bytes": 693
+    },
+    "data/images_hd/icon_sd.png": {
+     "sha256": "45446c0a39baf3d80d2ef6ebbe09a3a85d49209af6b89cc82917c8264148f815",
+     "bytes": 1344
+    },
+    "data/images_hd/icon_settings.png": {
+     "sha256": "36ff34ad393a8d61d2b2edb2eb19b0b36eb764775034cc240d9ad45267154d18",
+     "bytes": 925
+    },
+    "data/images_hd/icon_settings_emulation.png": {
+     "sha256": "824c05c8377ce7c0b97280fcc69f04b90a390baac3107fdf0dbf1390bbe15382",
+     "bytes": 34374
+    },
+    "data/images_hd/icon_settings_file.png": {
+     "sha256": "2eeb2ee833046cb6affb60aa910c16c2f2abd4d19c629361e92b33ade0b8ad11",
+     "bytes": 46589
+    },
+    "data/images_hd/icon_settings_mappings.png": {
+     "sha256": "fcf7e46a3da39d3366ad8a896cff5bc597d48a76cdaeb602283838a68099ca1b",
+     "bytes": 82588
+    },
+    "data/images_hd/icon_settings_menu.png": {
+     "sha256": "98ac2000868d5ada71e48e22f3310a9018b42a43bda8b3539569e239d03c0c59",
+     "bytes": 5633
+    },
+    "data/images_hd/icon_settings_network.png": {
+     "sha256": "79bf8831f7b303da96de99834ed73134595e1df1769eb41d1f3d79ac66e85588",
+     "bytes": 36012
+    },
+    "data/images_hd/icon_settings_screenshot.png": {
+     "sha256": "c915efd7997555909ae50de0bf7344f98d2a8b9264a2db0ed4b5bc79c987871b",
+     "bytes": 49960
+    },
+    "data/images_hd/icon_settings_video.png": {
+     "sha256": "662007cbfd786393f22585840cd0d87ac8e8dacb46032a3bf4d0c2a2d4065d4d",
+     "bytes": 12141
+    },
+    "data/images_hd/icon_smb.png": {
+     "sha256": "506aa818b475790c19d080a8e9b80f4c9a5df58bde34c1a01abd8723913d3ef8",
+     "bytes": 1957
+    },
+    "data/images_hd/icon_usb.png": {
+     "sha256": "fc8e4bad06bd1c54f48667ce5cc6dfadadd503c73ee23047e18544e671d91da9",
+     "bytes": 3774
+    },
+    "data/images_hd/logo.png": {
+     "sha256": "7575f22632d27ebcee5c07469bcd0e73f2569bd8cf74bab64d8d9767f85efba9",
+     "bytes": 33728
+    },
+    "data/images_hd/logo_over.png": {
+     "sha256": "187ab705daa7b9baec26d88b3b921470aa2c064cb6a3504f361eea6276f59749",
+     "bytes": 37371
+    },
+    "data/images_hd/player1_point.png": {
+     "sha256": "f7fcb0eacd3da99b7f067604c5a83bb29534df6c96ece7b3fb30b4177e50e1a0",
+     "bytes": 8657
+    },
+    "data/images_hd/player2_point.png": {
+     "sha256": "801a3f3e00c6651cfa1c20889bbf2b14b12d85f613931a886bb9f32e4eeac1df",
+     "bytes": 9302
+    },
+    "data/images_hd/player3_point.png": {
+     "sha256": "d10618ab8c833fec184a2c45ddedc9b840e02c628a241a6f8ad5dbbf899b46fb",
+     "bytes": 9355
+    },
+    "data/images_hd/player4_point.png": {
+     "sha256": "edc97adc99d2a9af126756861b649ffca66bf05d2622712626b295d38fb95809",
+     "bytes": 8946
+    },
+    "data/sounds/bg_music.ogg": {
+     "sha256": "5734cf5320a0a3e8ea752322539f2790a0c903b9f41075fbafb710f276cc96e2",
+     "bytes": 663422
+    },
+    "data/sounds/button_click.pcm": {
+     "sha256": "2b974362e17fd803878d5dd68c39eca2a341ab86d03846670433528b85dae6b2",
+     "bytes": 7204
+    },
+    "data/sounds/button_over.pcm": {
+     "sha256": "6c74086875e6fde62220b1a4f0650c163e20dd4ad941ab9b06416f26cf0fe26c",
+     "bytes": 2876
+    },
+    "data/sounds/enter.ogg": {
+     "sha256": "4784e71dc7f4c1fc6e8cff765ed717c140d7083ce60f5bf8e4ebcb30e5912555",
+     "bytes": 59779
+    },
+    "data/sounds/exit.ogg": {
+     "sha256": "8b008061c8bb2f688913b5b76cc192cc29b1b5846b09cfd80c500193175084de",
+     "bytes": 51898
+    },
+    "hbc/icon.png": {
+     "sha256": "9f5256eb6860db7e9082f3f8483563b62100cdaa7631bf1be62da0ea43d5a852",
+     "bytes": 8367
+    },
+    "meta/drc_splash.png": {
+     "sha256": "044e97554bf7169f37564d251b6d3fd585c273e374d30813c82486c540835d9a",
+     "bytes": 227447
+    },
+    "meta/icon.png": {
+     "sha256": "f608cb3aecd9708fa85601447e3c92468071ffb3915a354ba06739c41c41f8e8",
+     "bytes": 8439
+    },
+    "meta/tv_splash.png": {
+     "sha256": "96b59b63104e0a87581af73e96e66769490eaf90165aa21f8ed28c40ce8b24d5",
+     "bytes": 361861
+    }
+   },
+   "shared_files": {
+    "fonts/jp.ttf": {
+     "shared_path": "shared/gx-fonts/jp.ttf.b64",
+     "sha256": "c0371024b0c8bcba9785b576b6b85b3a13ccecf352e3191a2cddf606092fc229",
+     "bytes": 2044784
+    },
+    "fonts/ko.ttf": {
+     "shared_path": "shared/gx-fonts/ko.ttf.b64",
+     "sha256": "93febf36328b52cadaae2f794b741222f2567f32b9979769c9eaafbe1344f2bf",
+     "bytes": 1603868
+    },
+    "fonts/zh.ttf": {
+     "shared_path": "shared/gx-fonts/zh.ttf.b64",
+     "sha256": "fb08dcd7a9383c8f8fe755b4ecc126c679983b77fe2ca4fab1fcc7db4c924cb4",
+     "bytes": 2385960
+    }
+   },
+   "pruned": [
+    ".gitattributes",
+    ".github/ISSUE_TEMPLATE/bug-report.yml",
+    ".github/ISSUE_TEMPLATE/config.yml",
+    ".github/workflows/build.yml",
+    ".gitignore"
+   ]
+  },
+  "vbagx": {
+   "path": "vbagx",
+   "upstream": "dborth/vbagx",
+   "ref": "d162dc62a53279776bda80c66bf18cb93f92b3b2",
+   "license": "GPL",
+   "files": 465,
+   "bytes": 13131870,
+   "binary_files": {
+    "data/fonts/font.ttf": {
+     "sha256": "37c31cb6ae359eb961a5364b0a8cf741e3c50b83778ce0376e3a66ee9e46e7a7",
+     "bytes": 55620
+    },
+    "data/images/controller_charging.png": {
+     "sha256": "9b29aeb7a662ef2dd3e4d817dde228815738b919fb30d57f830ada40d970d195",
+     "bytes": 315
+    },
+    "data/images/controller_classic.png": {
+     "sha256": "8f8024b4a15f7c6fff588a9e80acb6c356899268a50d130f613bae84f8a92206",
+     "bytes": 1056
+    },
+    "data/images/controller_gamecube.png": {
+     "sha256": "fb94ced484b0d057013186f5ff9c1516b45722e15ce3b9f4a88260d858f01693",
+     "bytes": 1023
+    },
+    "data/images/controller_gamepad.png": {
+     "sha256": "c89e47f1f6db99af915f926f179a25c172217f4963b94a39fb29b6041349f879",
+     "bytes": 663
+    },
+    "data/images/controller_nunchuk.png": {
+     "sha256": "8c26f366dc2e69bb2ffd82da7a3a8a11fd8213662d05239f8ef60326a5d33dba",
+     "bytes": 635
+    },
+    "data/images/controller_wiimote.png": {
+     "sha256": "56bd443615dcbf2192aca676a369a27161c1ee26f2075ea8121c53bfe0c70407",
+     "bytes": 254
+    },
+    "data/images/controller_wiiupro.png": {
+     "sha256": "0657748341c0cbb94c33fe814bf60a8698bc7d40ac8ee3ad8aa996f22f710176",
+     "bytes": 1068
+    },
+    "data/images/default_preview.png": {
+     "sha256": "1ac5eae11e96d5dfcea7c19b36542320614be440f1cb9c5496a57682ad63c75b",
+     "bytes": 26505
+    },
+    "data/images/fps_font.png": {
+     "sha256": "126fa7b41bf0b4bdb7a2668265089cc5ff0599f72754a7af088caaed5173580f",
+     "bytes": 624
+    },
+    "data/images/icon_credits.png": {
+     "sha256": "f6f6d04f2f68589b05f7a79f7b2e5a4fa27dec5ee44d8c7e57017e59dfc78d4d",
+     "bytes": 6971
+    },
+    "data/images/icon_dvd.png": {
+     "sha256": "051a841b6b0494cac952d6c9b8058e4b3e22fa1c3e6a88f56ef2e69969db4336",
+     "bytes": 990
+    },
+    "data/images/icon_folder.png": {
+     "sha256": "11a36cd950ad563107dcb43ad70b205be6d7ab99416b5d76cf36da0d8fb72f5e",
+     "bytes": 467
+    },
+    "data/images/icon_game_cheats.png": {
+     "sha256": "bb7c1612d41d44cfa9c6244eee8ee265020c8d1a7f4a0ba727c9cdbc77566443",
+     "bytes": 3049
+    },
+    "data/images/icon_game_reset.png": {
+     "sha256": "de43c4b80a55c1d6f3beee928ec10d65039f7bf9db70aed3fa987ab1d7555d23",
+     "bytes": 5059
+    },
+    "data/images/icon_game_save.png": {
+     "sha256": "ff832d18ba1f72cc3035a8028d6f20ab75e519567b450ef824bec758ccccf6ac",
+     "bytes": 5520
+    },
+    "data/images/icon_home.png": {
+     "sha256": "010374dffe767abe18c22e7b55df5d64261976f671b7dfa6b90231e0d0b10b28",
+     "bytes": 330
+    },
+    "data/images/icon_sd.png": {
+     "sha256": "de84a88e738470efddc4819da59455c9bd4f0fbbfc26656694286774cf8d56ad",
+     "bytes": 2058
+    },
+    "data/images/icon_settings.png": {
+     "sha256": "17a2187d16c55199af33adcd8f060dadb23e8297e0c3e2cd61e9e5084077ee42",
+     "bytes": 335
+    },
+    "data/images/icon_settings_emulation.png": {
+     "sha256": "7c9db0bc5198688b216a1ce0b5f1d630b29505ad9e8642baa101751ed1492d88",
+     "bytes": 9270
+    },
+    "data/images/icon_settings_file.png": {
+     "sha256": "a79ea6bbc1f88ce8fe61310601d2621861ce905d0fbbc9ce0d3fcaa9b9a15add",
+     "bytes": 5746
+    },
+    "data/images/icon_settings_gamecube.png": {
+     "sha256": "cebd60e265b84fc6b07b026404a542918c915d33bcd8756f8b9eabcbd5e19241",
+     "bytes": 15520
+    },
+    "data/images/icon_settings_mappings.png": {
+     "sha256": "dbacbf6af62d5437017bad6acf6b422436655e11f399842b495a6ac9c9c7b49b",
+     "bytes": 8360
+    },
+    "data/images/icon_settings_menu.png": {
+     "sha256": "7f6da425c6a4817aa8f49384bbac844260ee9f08e416b1be1afbcf04188cfbfa",
+     "bytes": 765
+    },
+    "data/images/icon_settings_network.png": {
+     "sha256": "705ab8c7ba901c95d3d83b9b6757c6a9ae27e522a59d84c0e32339e9cd79030c",
+     "bytes": 6180
+    },
+    "data/images/icon_settings_nunchuk.png": {
+     "sha256": "f840f6e705122f37d201be6aead8a61750ef245fec517c9f0f1d4a7ef94a76ed",
+     "bytes": 10057
+    },
+    "data/images/icon_settings_screenshot.png": {
+     "sha256": "c2de9edfe4f69d93db31428fc23f026abf3ae19d9c96c82dd74087f81aff34d3",
+     "bytes": 11649
+    },
+    "data/images/icon_settings_video.png": {
+     "sha256": "6b5f4213ff2644b20f797092f40d84c48043ad7c1b67e02b3ca57b3e8782ca62",
+     "bytes": 2779
+    },
+    "data/images/icon_smb.png": {
+     "sha256": "8d24df942d4bcbf0b3db7950b907734a70fa49748cb78cdb43bae769b3083af5",
+     "bytes": 713
+    },
+    "data/images/icon_usb.png": {
+     "sha256": "0fd33cee5582dd01101391e5216be8bb0fcfb1b455a50a71314d1cd8c635c056",
+     "bytes": 2242
+    },
+    "data/images/logo.png": {
+     "sha256": "b460af5c23b3513c069784920bf96cc7b5b6966f151c17ece9c83c4bf5fa90e9",
+     "bytes": 7202
+    },
+    "data/images/logo_over.png": {
+     "sha256": "01ceaf58f4cd6b33d061dfd80d3feb289acc0b6b3f10c742c0510762864ddd8f",
+     "bytes": 7442
+    },
+    "data/images/player1_point.png": {
+     "sha256": "7f9b46080330ecb385cd48f21faeeceb325478340c9f67f348908526282cf1c3",
+     "bytes": 2101
+    },
+    "data/images/player2_point.png": {
+     "sha256": "5f5e2bed96c82988d897e57eace3ca8ae939b5dba417457d3343a53503523254",
+     "bytes": 2184
+    },
+    "data/images/player3_point.png": {
+     "sha256": "c320968d5286fc7f01ee690340b93ac5fed585ed20a680e636025c8931eb5801",
+     "bytes": 2206
+    },
+    "data/images/player4_point.png": {
+     "sha256": "1c828b31278197439e8fda840cafe4bb8eb78c466fa05dc66ce5a6389681880a",
+     "bytes": 2133
+    },
+    "data/images_hd/controller_charging.png": {
+     "sha256": "dc8d4b126bd8b0ef5cad2fc57b2c9c701922a0fda6aad7cbd5f8e27bf91a600d",
+     "bytes": 873
+    },
+    "data/images_hd/controller_classic.png": {
+     "sha256": "a7b89d579f03521de63f3b8e9955ea49a40edc3f18cdaa3ad89389e96afad346",
+     "bytes": 3873
+    },
+    "data/images_hd/controller_gamecube.png": {
+     "sha256": "af6859de2914e049ac8b1f67d18b635d5f154cfbe43ea7cea6fb473a206a7729",
+     "bytes": 4142
+    },
+    "data/images_hd/controller_gamepad.png": {
+     "sha256": "d7eddf001e575d675461a0b3be4e76becde8b4302143ca44895d0ba50b0f24dd",
+     "bytes": 1952
+    },
+    "data/images_hd/controller_nunchuk.png": {
+     "sha256": "9b9225805b78877baeb21087f10a204130bef8ebee5a4a124430144698622873",
+     "bytes": 2185
+    },
+    "data/images_hd/controller_wiimote.png": {
+     "sha256": "60b9362fd544210f04bfcf9bc16220fc7ef2cd3f0add81da7b857d9a50d889cc",
+     "bytes": 988
+    },
+    "data/images_hd/controller_wiiupro.png": {
+     "sha256": "eb4930a710e66f430b3fbc63e1e5b69983b8259331e3262b29d718d3497ecc9f",
+     "bytes": 3846
+    },
+    "data/images_hd/default_preview.png": {
+     "sha256": "4227787ce1e18599dcb48df577edd439be733cdb92397c2811fd7e04624d57b0",
+     "bytes": 133009
+    },
+    "data/images_hd/fps_font.png": {
+     "sha256": "82dc9cba7a3fb1effe1cd42733163b018b3bd82f6aa7c73dd911221f42ec4db1",
+     "bytes": 14699
+    },
+    "data/images_hd/icon_credits.png": {
+     "sha256": "9a5c3528920ff1a854616322cb6cd61c989988cc5e1c3dd10737b9015cb8c9f3",
+     "bytes": 29676
+    },
+    "data/images_hd/icon_dvd.png": {
+     "sha256": "cef52634dbcb8b03eaafc5fb8eec4d8239dc01f22247587da7bc89ddf4dad9d4",
+     "bytes": 3797
+    },
+    "data/images_hd/icon_folder.png": {
+     "sha256": "e9db02dfe1027889f22e1fe99bcafc6917b20a6d25c8563a69c0bc2fb38f26a6",
+     "bytes": 2072
+    },
+    "data/images_hd/icon_game_cheats.png": {
+     "sha256": "1291735d55e6fd603090ae54070d613b443e8103d2c8ba618f1cb58df41eab81",
+     "bytes": 18820
+    },
+    "data/images_hd/icon_game_reset.png": {
+     "sha256": "ea57cda1687e96688603181a279d09af4633f275156a8c7d364641665e362e28",
+     "bytes": 25554
+    },
+    "data/images_hd/icon_game_save.png": {
+     "sha256": "e0b539a3d946eae0ee4e5d008b7658d91a1bac8a0876f70e26ea006bb829b0c4",
+     "bytes": 28088
+    },
+    "data/images_hd/icon_home.png": {
+     "sha256": "3db4281c93509926ebf9a0498e103d85cac0cfaa145d727850e2f7d375d809fe",
+     "bytes": 693
+    },
+    "data/images_hd/icon_sd.png": {
+     "sha256": "45446c0a39baf3d80d2ef6ebbe09a3a85d49209af6b89cc82917c8264148f815",
+     "bytes": 1344
+    },
+    "data/images_hd/icon_settings.png": {
+     "sha256": "36ff34ad393a8d61d2b2edb2eb19b0b36eb764775034cc240d9ad45267154d18",
+     "bytes": 925
+    },
+    "data/images_hd/icon_settings_emulation.png": {
+     "sha256": "824c05c8377ce7c0b97280fcc69f04b90a390baac3107fdf0dbf1390bbe15382",
+     "bytes": 34374
+    },
+    "data/images_hd/icon_settings_file.png": {
+     "sha256": "2eeb2ee833046cb6affb60aa910c16c2f2abd4d19c629361e92b33ade0b8ad11",
+     "bytes": 46589
+    },
+    "data/images_hd/icon_settings_gamecube.png": {
+     "sha256": "54778a8d7e5cb5f5407bc4a8334649fd604130104fa7090ec8e3a416dc2ec417",
+     "bytes": 63412
+    },
+    "data/images_hd/icon_settings_mappings.png": {
+     "sha256": "7d225d07bf375ddd4123491cfc6ea10f449430c7c35161dc99aba9ed819a1030",
+     "bytes": 37789
+    },
+    "data/images_hd/icon_settings_menu.png": {
+     "sha256": "98ac2000868d5ada71e48e22f3310a9018b42a43bda8b3539569e239d03c0c59",
+     "bytes": 5633
+    },
+    "data/images_hd/icon_settings_network.png": {
+     "sha256": "79bf8831f7b303da96de99834ed73134595e1df1769eb41d1f3d79ac66e85588",
+     "bytes": 36012
+    },
+    "data/images_hd/icon_settings_nunchuk.png": {
+     "sha256": "4c3501c881365a7bae4152adc3e07518f9bec36fa94d0304467ca985b3700149",
+     "bytes": 35678
+    },
+    "data/images_hd/icon_settings_screenshot.png": {
+     "sha256": "c915efd7997555909ae50de0bf7344f98d2a8b9264a2db0ed4b5bc79c987871b",
+     "bytes": 49960
+    },
+    "data/images_hd/icon_settings_video.png": {
+     "sha256": "662007cbfd786393f22585840cd0d87ac8e8dacb46032a3bf4d0c2a2d4065d4d",
+     "bytes": 12141
+    },
+    "data/images_hd/icon_smb.png": {
+     "sha256": "506aa818b475790c19d080a8e9b80f4c9a5df58bde34c1a01abd8723913d3ef8",
+     "bytes": 1957
+    },
+    "data/images_hd/icon_usb.png": {
+     "sha256": "fc8e4bad06bd1c54f48667ce5cc6dfadadd503c73ee23047e18544e671d91da9",
+     "bytes": 3774
+    },
+    "data/images_hd/logo.png": {
+     "sha256": "b78fc03c2f30c12000fbdfe37716a376a47b33fcda7ccfdf5a308584d6a1b4ed",
+     "bytes": 31340
+    },
+    "data/images_hd/logo_over.png": {
+     "sha256": "29d147b7fdfa19590f83e285af342c802cd775e56e64153734ff0d389b3e8c09",
+     "bytes": 35672
+    },
+    "data/images_hd/player1_point.png": {
+     "sha256": "f7fcb0eacd3da99b7f067604c5a83bb29534df6c96ece7b3fb30b4177e50e1a0",
+     "bytes": 8657
+    },
+    "data/images_hd/player2_point.png": {
+     "sha256": "801a3f3e00c6651cfa1c20889bbf2b14b12d85f613931a886bb9f32e4eeac1df",
+     "bytes": 9302
+    },
+    "data/images_hd/player3_point.png": {
+     "sha256": "d10618ab8c833fec184a2c45ddedc9b840e02c628a241a6f8ad5dbbf899b46fb",
+     "bytes": 9355
+    },
+    "data/images_hd/player4_point.png": {
+     "sha256": "edc97adc99d2a9af126756861b649ffca66bf05d2622712626b295d38fb95809",
+     "bytes": 8946
+    },
+    "data/sounds/bg_music.ogg": {
+     "sha256": "dc2a130126415d7237deef0be99fc156e4c8ac6999e8d7951465fc9ba94a8192",
+     "bytes": 1681021
+    },
+    "data/sounds/button_click.pcm": {
+     "sha256": "2b974362e17fd803878d5dd68c39eca2a341ab86d03846670433528b85dae6b2",
+     "bytes": 7204
+    },
+    "data/sounds/button_over.pcm": {
+     "sha256": "6c74086875e6fde62220b1a4f0650c163e20dd4ad941ab9b06416f26cf0fe26c",
+     "bytes": 2876
+    },
+    "data/sounds/enter.ogg": {
+     "sha256": "4784e71dc7f4c1fc6e8cff765ed717c140d7083ce60f5bf8e4ebcb30e5912555",
+     "bytes": 59779
+    },
+    "data/sounds/exit.ogg": {
+     "sha256": "8b008061c8bb2f688913b5b76cc192cc29b1b5846b09cfd80c500193175084de",
+     "bytes": 51898
+    },
+    "hbc/icon.png": {
+     "sha256": "315ffe3de1023d7a99adca7f66c6c761ca4c2928789a4dd3770931e0887d927c",
+     "bytes": 7621
+    },
+    "meta/drc_splash.png": {
+     "sha256": "fd0de165c6f24ac9f112f8b4a351744b0276dd7005e06c2ea286e9eef9ef29d2",
+     "bytes": 107449
+    },
+    "meta/icon.png": {
+     "sha256": "2abf863482938bef417d5aadfd287d373ab35e0d44e5da034c140c18ec4e1dbd",
+     "bytes": 9338
+    },
+    "meta/tv_splash.png": {
+     "sha256": "7c34743bf072970194d334249549034f5f47a2e0b1ddd97b8d81cb08b4ad63f1",
+     "bytes": 173381
+    }
+   },
+   "shared_files": {
+    "fonts/jp.ttf": {
+     "shared_path": "shared/gx-fonts/jp.ttf.b64",
+     "sha256": "c0371024b0c8bcba9785b576b6b85b3a13ccecf352e3191a2cddf606092fc229",
+     "bytes": 2044784
+    },
+    "fonts/ko.ttf": {
+     "shared_path": "shared/gx-fonts/ko.ttf.b64",
+     "sha256": "93febf36328b52cadaae2f794b741222f2567f32b9979769c9eaafbe1344f2bf",
+     "bytes": 1603868
+    },
+    "fonts/zh.ttf": {
+     "shared_path": "shared/gx-fonts/zh.ttf.b64",
+     "sha256": "fb08dcd7a9383c8f8fe755b4ecc126c679983b77fe2ca4fab1fcc7db4c924cb4",
+     "bytes": 2385960
+    }
+   },
+   "pruned": [
+    ".gitattributes",
+    ".github/ISSUE_TEMPLATE/bug-report.yml",
+    ".github/ISSUE_TEMPLATE/config.yml",
+    ".github/workflows/build.yml",
+    ".gitignore"
+   ]
+  },
+  "usbloader_gx": {
+   "path": "usbloader_gx",
+   "upstream": "wiidev/usbloadergx",
+   "ref": "e25c4f3501ed957b7db73f79c51fdf00715ab2e2",
+   "license": "GPL-3.0",
+   "files": 957,
+   "bytes": 16687873,
+   "binary_files": {
+    "HBC/icon.png": {
+     "sha256": "bff3eba7e8774fdacbe12a76870d63c8bc50adcdde0ede1eeb54af1e2c11c9a2",
+     "bytes": 7944
+    },
+    "HBC/icon2.png": {
+     "sha256": "b55e6f2cb849650c2b2ff9bbd04e497a691bfa516e1f4ec98a753648811a3108",
+     "bytes": 7899
+    },
+    "data/binary/app_booter.bin": {
+     "sha256": "19adbfaa0086034f71848110ed2ee7b5d45b3b07217cbab3161eb48bbb4b7254",
+     "bytes": 872
+    },
+    "data/binary/custom_banner.bnr": {
+     "sha256": "40ff3bb76cca1d7c0e9c9c9cc13250f9dca1c62263b18be57bbd800a71b8b31c",
+     "bytes": 42064
+    },
+    "data/binary/stub.bin": {
+     "sha256": "2d8da38a3d0180f67bdbe85c576303f8fc1b5ec5acc6b30a0819c19f268934fa",
+     "bytes": 4704
+    },
+    "data/fonts/clock.ttf": {
+     "sha256": "37c94457d1289b435a1d63f8a5035e656167357de77ef47a9d93152c127f86dc",
+     "bytes": 4228
+    },
+    "data/fonts/font.ttf": {
+     "sha256": "37c31cb6ae359eb961a5364b0a8cf741e3c50b83778ce0376e3a66ee9e46e7a7",
+     "bytes": 55620
+    },
+    "data/images/abcIcon.png": {
+     "sha256": "9681562ea741e37e5f99ed96d7b2d661ae196c14d80190f20f7614b28816994e",
+     "bytes": 370
+    },
+    "data/images/add.png": {
+     "sha256": "1686e97f830dc3eb03d8a978a583805c551cf6fde520e5c39455b4c55f96ae3c",
+     "bytes": 1387
+    },
+    "data/images/addressbar_textbox.png": {
+     "sha256": "e7b43c90da53a9b3988a3709af6518ac164243ae07fd5ac6d39662083ad29ab4",
+     "bytes": 673
+    },
+    "data/images/arrangeBannerGrid.png": {
+     "sha256": "eab17134bdb1c7c9c5382b8e1dcd2c85d0eb49a1ab5b71833cb5a045fd038e9a",
+     "bytes": 4130
+    },
+    "data/images/arrangeBannerGrid_gray.png": {
+     "sha256": "81a6d4fd6f2e0068bf0f9c37979d1a7e6b2bc476d95b0659a51e46af11175033",
+     "bytes": 4041
+    },
+    "data/images/arrangeCarousel.png": {
+     "sha256": "827988b4118c6670a2f4c1460cd3a3270eacb7265bcbf3ab63667850d8bb920a",
+     "bytes": 4112
+    },
+    "data/images/arrangeCarousel_gray.png": {
+     "sha256": "054fa4a3825084cfdb6e4e39aa1df96f8c44cd6bc0a641210fab876558e00511",
+     "bytes": 4039
+    },
+    "data/images/arrangeGrid.png": {
+     "sha256": "bf2cc12a6d417c951a82d986dd9324e08cb4e8ae506af22f56a485db3ccb8cfe",
+     "bytes": 3910
+    },
+    "data/images/arrangeGrid_gray.png": {
+     "sha256": "472f026bd37e100fc384f528c3ac3e8c633fd122aa23dcdaae374a03ae78dd88",
+     "bytes": 3827
+    },
+    "data/images/arrangeList.png": {
+     "sha256": "4b520751becca6afc7452b78c49f853675e9846bc30ef4f40b64f0b385bbf14d",
+     "bytes": 3808
+    },
+    "data/images/arrangeList_gray.png": {
+     "sha256": "a1ec1ca33d1927bee438bc29c79d93b072526e89f83d25814ddc3da6f28238db",
+     "bytes": 3736
+    },
+    "data/images/background.png": {
+     "sha256": "7d8fc0cbff0474bc1f42ec7afe75754fa0a145ee94a4341cdd8662302d388e14",
+     "bytes": 12121
+    },
+    "data/images/balanceboard.png": {
+     "sha256": "1087d77ee64c1786690b34514eb7e3ce0ba8b23329d75420e83ad0cb28560c00",
+     "bytes": 1742
+    },
+    "data/images/balanceboardR.png": {
+     "sha256": "224f92b9bab277ae7036e5c455a649f947d608e6bad6e5126c5f4a0b3918ed81",
+     "bytes": 3000
+    },
+    "data/images/battery.png": {
+     "sha256": "e8a950aa3745eaa3046da11bdcb5fa125983ca7f745f6b185b9597d9da954932",
+     "bytes": 118
+    },
+    "data/images/battery_bar.png": {
+     "sha256": "c99c0649b09041f2898563dee087508e18cdd878099acbf7192629677d6b0ab1",
+     "bytes": 225
+    },
+    "data/images/battery_bar_red.png": {
+     "sha256": "dce4d0b0e53f23c302956649eb0c58cc188f18d56fd63dab39192281bfd56318",
+     "bytes": 138
+    },
+    "data/images/battery_bar_white.png": {
+     "sha256": "5ae5d6d36be43c1636bcc61865bf5112bf69a04fa2859dcbd7e58b7947defb86",
+     "bytes": 142
+    },
+    "data/images/battery_red.png": {
+     "sha256": "ba485783a75049e363a87b3316a7f4bb8d28d8775ba7e842763856803c02adb4",
+     "bytes": 89
+    },
+    "data/images/battery_white.png": {
+     "sha256": "2d99704f885ddeb8978dffe4e0a15380e9fdad0e4414b0f0d43956722d1c70a6",
+     "bytes": 86
+    },
+    "data/images/bg_browser.png": {
+     "sha256": "1142fe388f1e230599220c2005b0cdd71a4238aad0a8cc9768702ed15a2894e2",
+     "bytes": 1559
+    },
+    "data/images/bg_browser_selection.png": {
+     "sha256": "f16ea8221da5451329e3b9f11432637f55da3b1943b441dc6c71a0573ec18130",
+     "bytes": 1256
+    },
+    "data/images/bg_options.png": {
+     "sha256": "7460eac9938d2e8fcb4a5f2c79b02c23171b2f02ae6cf68942a816106774219b",
+     "bytes": 1801
+    },
+    "data/images/bg_options_entry.png": {
+     "sha256": "6a571cc40a3beae279dddd358ef7c7a7ec40f8672630d5077de64ff1bd9e845d",
+     "bytes": 1107
+    },
+    "data/images/bg_options_settings.png": {
+     "sha256": "4776fe8eda906b1e06eba351815c72b97f6db06f59b9c62a6fd5b5408b41d8ed",
+     "bytes": 3845
+    },
+    "data/images/boxBorder.png": {
+     "sha256": "6a98a1a864f236912367f7f1d3a0fb46a9e6ea3f4b3b84aa2c2066bacb0dd033",
+     "bytes": 3054
+    },
+    "data/images/browser.png": {
+     "sha256": "a721b3d5bb8bf309e66a0f6a4829e539e2c4a885dbe0f2e7679742217b5cefbb",
+     "bytes": 571
+    },
+    "data/images/browser_over.png": {
+     "sha256": "a721b3d5bb8bf309e66a0f6a4829e539e2c4a885dbe0f2e7679742217b5cefbb",
+     "bytes": 571
+    },
+    "data/images/button_dialogue_box.png": {
+     "sha256": "442cfdb6dc2e0f93714f0b3ce21e0a21c18daab1868f41a182aefdc50a01cec1",
+     "bytes": 1989
+    },
+    "data/images/button_install.png": {
+     "sha256": "08b9380382451b45be66ecf82e8fb7886a766f481c62a6405442c4b8c4dab1cf",
+     "bytes": 310
+    },
+    "data/images/button_install_over.png": {
+     "sha256": "08b9380382451b45be66ecf82e8fb7886a766f481c62a6405442c4b8c4dab1cf",
+     "bytes": 310
+    },
+    "data/images/category.png": {
+     "sha256": "34bddff5f480a5ecadda5b6e89d52225c5b83b94bda9d31e6c5efb1cbb5eb843",
+     "bytes": 364
+    },
+    "data/images/categoryPrompt.png": {
+     "sha256": "75c7097bde157ca7e9052a1d93864bd346f4b5dee50e04e359629a42807958b4",
+     "bytes": 1766
+    },
+    "data/images/category_gray.png": {
+     "sha256": "34bddff5f480a5ecadda5b6e89d52225c5b83b94bda9d31e6c5efb1cbb5eb843",
+     "bytes": 364
+    },
+    "data/images/cero_a.png": {
+     "sha256": "1a4ae67c2db9c5981a646cd9fec08a94dda57cb07de8fb7bd0f41315741e7640",
+     "bytes": 2079
+    },
+    "data/images/cero_b.png": {
+     "sha256": "0f460a671badc81a1df925e343b4f437151c6509041766859f344e3d12eae7d2",
+     "bytes": 1921
+    },
+    "data/images/cero_c.png": {
+     "sha256": "cda07b7a6c2745588577f296174ea346c08d72c85607319b0ba3526a90636367",
+     "bytes": 2210
+    },
+    "data/images/cero_d.png": {
+     "sha256": "822db34553e3fa120002aefc5318e80d17be7aeec198b05757ebcf1cbeb4fd92",
+     "bytes": 2035
+    },
+    "data/images/cero_z.png": {
+     "sha256": "22032204a4ea30e5696e06cc4886e16e3b017ac26907a6dd1cce65b35b9900ed",
+     "bytes": 1943
+    },
+    "data/images/channel_btn.png": {
+     "sha256": "eb9b5a73bc7d3e450eed93a2e83c5d6898c697bddc2c3ac7feca066ee084aaed",
+     "bytes": 1157
+    },
+    "data/images/checkBoxSelection.png": {
+     "sha256": "a3a1b71a3fdcec958217dc47a334978af2b50984900eb79e2b2eff63d0a43fe2",
+     "bytes": 1059
+    },
+    "data/images/classiccontroller.png": {
+     "sha256": "2bd4f772683d468c0567694e9d6b6e578a17927bcdb998d5316ecd7589c1706a",
+     "bytes": 1234
+    },
+    "data/images/classiccontrollerR.png": {
+     "sha256": "9247cb9fb7a40659ed66fcd76977641554aea7a5a8cd2effa472542278a9ded8",
+     "bytes": 2917
+    },
+    "data/images/closebutton.png": {
+     "sha256": "5a27ed5961fa34474fae6403ce6f09e6efefec6b739641506fe5eec253e79eef",
+     "bytes": 4700
+    },
+    "data/images/credits_bg.png": {
+     "sha256": "2e1a893b18569051d9d4e60db58ba86b9308e7b252e5b9fb81d7919eec2e0fe2",
+     "bytes": 28769
+    },
+    "data/images/credits_button.png": {
+     "sha256": "4b22ac1ce66a7dac0320db9e33c4b0e80d17485563ca0dfb3a70588c382291ef",
+     "bytes": 5979
+    },
+    "data/images/credits_button_over.png": {
+     "sha256": "07cbe5ee29f082d0d3b43b1367333b8a3eff76262b41eadf3a5495315c18c54e",
+     "bytes": 6223
+    },
+    "data/images/dancepad.png": {
+     "sha256": "faab2a6dd1c22e395a36260d6de8657693b5ed671f853bc4167710a6e7b85754",
+     "bytes": 2293
+    },
+    "data/images/dancepadR.png": {
+     "sha256": "2475df400f9ab08ea896a5cacef245071b0fe27eb68a19d4f00351854e2991b6",
+     "bytes": 2593
+    },
+    "data/images/dialogue_box.png": {
+     "sha256": "a22cc34b11275923ce9abe758b94a8d36a2d34770518878d3effdc45c507f661",
+     "bytes": 3170
+    },
+    "data/images/dialogue_box_startgame.png": {
+     "sha256": "5e84bf7bc6ec9e7f77047cb43660e6efde8a26f6f9907f3ef8f285a670aa432b",
+     "bytes": 14203
+    },
+    "data/images/drums.png": {
+     "sha256": "0e3302e216ee10aa6ec369efdb7052618e63650b27e0392af83a7297f7d12866",
+     "bytes": 2266
+    },
+    "data/images/drumsR.png": {
+     "sha256": "1307d54afff0cb1c270eb4dee42c9658bd4fd9d8f4ffe9f2008c11cc406c5c83",
+     "bytes": 4351
+    },
+    "data/images/dvd.png": {
+     "sha256": "fe861ac4a5b4a25eb829833b66846e70f967190887700d4e10a9d77202411fe4",
+     "bytes": 523
+    },
+    "data/images/dvd_gray.png": {
+     "sha256": "5ac0fdbfa8edfaa2c24b5f77be31b600ae74401e137cec4f4bea0974cef82e60",
+     "bytes": 526
+    },
+    "data/images/esrb_ao.png": {
+     "sha256": "5249e45871012f2fc942a7d8ebad8f34284043ebf35137a4fa50bedfa70163c2",
+     "bytes": 1464
+    },
+    "data/images/esrb_e.png": {
+     "sha256": "992516e09d6b10bb65d993241af4711f5759bf1a974351af4df04ace6e6432b0",
+     "bytes": 1336
+    },
+    "data/images/esrb_ec.png": {
+     "sha256": "108e856a2c891865e31fa439d65f08099f7380f2c606896d8864492b6b8278e8",
+     "bytes": 1486
+    },
+    "data/images/esrb_eten.png": {
+     "sha256": "ba74cccdfbb3ee219447f95ca4dce0d7dbabb16c605fef457726a05977c419cd",
+     "bytes": 1454
+    },
+    "data/images/esrb_m.png": {
+     "sha256": "d1e733d8c8eedf08a37f12eec018f3775db1cec80d5bbd05d22ff2137244dfd6",
+     "bytes": 1510
+    },
+    "data/images/esrb_t.png": {
+     "sha256": "19396c274aa08728af1bc1611ee9c34e5ad10de87ae2d3aa6a85085d3ef55fbc",
+     "bytes": 1221
+    },
+    "data/images/exit_bottom.png": {
+     "sha256": "d755e798a41fb8508085f34bf8bafb26ec4b4983dfe5766660740d60903caf09",
+     "bytes": 1822
+    },
+    "data/images/exit_bottom_over.png": {
+     "sha256": "bc3031300736df58ae94d1630676a64f30d5e66d798b2705422bec3027c9eca6",
+     "bytes": 2430
+    },
+    "data/images/exit_button.png": {
+     "sha256": "a10b8c04e316c3f90004adc008760b484ee80957393a4666cbbc39775ba46cf9",
+     "bytes": 5758
+    },
+    "data/images/exit_top.png": {
+     "sha256": "b96e8c9dae86ce0ef3552a3c5f95a26eb201eb9ae42037107c868a4631adb200",
+     "bytes": 520
+    },
+    "data/images/exit_top_over.png": {
+     "sha256": "4e7fc895e11a76b062866b2cc7ea893df8a5dcbe678e8baaab9dccb0a5a3aa57",
+     "bytes": 610
+    },
+    "data/images/favIcon.png": {
+     "sha256": "21217554a626fd677ea4bc7b5056cfdc83b4c772b4b054430172c4d09acb00e2",
+     "bytes": 431
+    },
+    "data/images/favIcon_gray.png": {
+     "sha256": "1e7ffbdd209c4a631d43d5670fa461b05158db84a175946a38d94a7f6732b992",
+     "bytes": 462
+    },
+    "data/images/favorite.png": {
+     "sha256": "065af30c765bd9bc3e420aeca3be66996fecba9984b415c4fd14af8c87bbb617",
+     "bytes": 1799
+    },
+    "data/images/gameinfo1.png": {
+     "sha256": "64edbac18559e86c819564ae1b2edf833bf1bd9b0e922c1b11810f742a7a9f62",
+     "bytes": 5027
+    },
+    "data/images/gameinfo1a.png": {
+     "sha256": "9fdba9afc072c48a36bde249658b6224c8011dc2e5e830e070db6feff12438b7",
+     "bytes": 8092
+    },
+    "data/images/gameinfo2.png": {
+     "sha256": "f2d93a67537f611e674d2c8372ed1b2fb45cf24fd2e0fa4122e7f9e3b14c2c0b",
+     "bytes": 4512
+    },
+    "data/images/gameinfo2a.png": {
+     "sha256": "b45c97ca2b57777e9faa70a141851fe5056e29d3fa6f0bc8fc87e6ceeb984cbc",
+     "bytes": 11638
+    },
+    "data/images/gc_banner_bg.png": {
+     "sha256": "c09935e40f0ea5af503b8b08cc341d9ae49043d159bc9349cba7ad60b0092f36",
+     "bytes": 7853
+    },
+    "data/images/gc_icon_bg.png": {
+     "sha256": "00896a6b31028394e16e10caf52f0882d7e1efa366ea0b97f6b4e0fbfee2fbc5",
+     "bytes": 6018
+    },
+    "data/images/gcncontroller.png": {
+     "sha256": "5d987c3863bcc38ba5dd68c5dbf5aad1344224468e1634c38e854f58ef3c2fa8",
+     "bytes": 1891
+    },
+    "data/images/gcncontrollerR.png": {
+     "sha256": "da8c72b63de7c0d38ef708567085b528517070ceab0098cc08baf88812d139c2",
+     "bytes": 3928
+    },
+    "data/images/guitar.png": {
+     "sha256": "218e28c26b5816efe889644dc820408c57958507e9253a5a8419860a98351994",
+     "bytes": 1608
+    },
+    "data/images/guitarR.png": {
+     "sha256": "07f9e578b7dbb8e883c39d6ebe952817c15a124defb50cb5935032b4a3ce4977",
+     "bytes": 2823
+    },
+    "data/images/gxlogo.png": {
+     "sha256": "e08ca6b7609db2150b8d5056958e34b7f7dca38ede01faaaec3f0d5dba65fe00",
+     "bytes": 14674
+    },
+    "data/images/icon_folder.png": {
+     "sha256": "6199c4513e48b1eda4318d91ad373101fdd04d100c6ee7cb9b8789af9614f1ec",
+     "bytes": 1476
+    },
+    "data/images/keyboard_backspace_over.png": {
+     "sha256": "29f9a1996ddec7a0d24a28ef166210e3443ce9084c91d767082786768f6b5906",
+     "bytes": 1285
+    },
+    "data/images/keyboard_clear_over.png": {
+     "sha256": "1232ee1eb67790f670ff3a85854a9c25ce7c1fd0a75b408cb70f0d47d5a993d9",
+     "bytes": 2238
+    },
+    "data/images/keyboard_key.png": {
+     "sha256": "99ed13a59680d3208a718e7c13e8f948881894a6c13ac7067ca1568c1bfdbfe3",
+     "bytes": 578
+    },
+    "data/images/keyboard_key_over.png": {
+     "sha256": "e966e157b96db944b6639743f9627d1cb61d7008832a93e4a483a63bea05024f",
+     "bytes": 866
+    },
+    "data/images/keyboard_largekey_over.png": {
+     "sha256": "df236079a2400e6b517c1935c99e5c95f7993bf2dc86a473808dc160b1ec243c",
+     "bytes": 974
+    },
+    "data/images/keyboard_mediumkey_over.png": {
+     "sha256": "1d15a357887569cb18407990c348d861a7377521157093932c4f940b34ef0a69",
+     "bytes": 933
+    },
+    "data/images/keyboard_textbox.png": {
+     "sha256": "6d90c31ff760e5653590587a51a86b782d7260ef5d8876351e06d9b501f22271",
+     "bytes": 820
+    },
+    "data/images/little_star.png": {
+     "sha256": "08e23b2db57c9a39618fae6125530d0dc856eb5d5610034ab93fe547e2baff41",
+     "bytes": 10829
+    },
+    "data/images/loader_mode.png": {
+     "sha256": "a419d2605a9b95e3ccda6562e079664a14fc12ec79df0d3364bef3b9d551800c",
+     "bytes": 2268
+    },
+    "data/images/loader_mode_over.png": {
+     "sha256": "de13b1b391b634294d41effde9cf0579c5c18194f5c890dcaeada739912390da",
+     "bytes": 2262
+    },
+    "data/images/lock.png": {
+     "sha256": "92a956d1bf0c01f82290323bcba59f2f995599d1d8120500229a7937394a8f9e",
+     "bytes": 351
+    },
+    "data/images/lock_gray.png": {
+     "sha256": "92a956d1bf0c01f82290323bcba59f2f995599d1d8120500229a7937394a8f9e",
+     "bytes": 351
+    },
+    "data/images/menu_button.png": {
+     "sha256": "235a70ba6be1660a73007e62f77755dfaed552b22f99675789cbad551916da38",
+     "bytes": 6213
+    },
+    "data/images/menu_button_custom.png": {
+     "sha256": "56f353ab79eee483c4632bfe9606361e6c127fff97f6c8629034ffa1742a305d",
+     "bytes": 6094
+    },
+    "data/images/menu_button_custom_over.png": {
+     "sha256": "4cab740d4dd2a5c35c4512b9d85d16a507b09c54c86b32f9216fcbcd089f3ea6",
+     "bytes": 7600
+    },
+    "data/images/menu_button_emunand.png": {
+     "sha256": "4431f33e0af3f4d2796845b00a7542bc50c8eae5123b8027311c5541b02749aa",
+     "bytes": 6135
+    },
+    "data/images/menu_button_emunand_over.png": {
+     "sha256": "5893649a2de3ecc04e7d37f5e6fbec3abb0dc1fdb4f0b22416df46c9c9080d8a",
+     "bytes": 7544
+    },
+    "data/images/menu_button_gc.png": {
+     "sha256": "f780138948deeec99b140f8fcd147f8307e696bf95fbf424cb3986d2819d511f",
+     "bytes": 6330
+    },
+    "data/images/menu_button_gc_over.png": {
+     "sha256": "dbbd8f56d12a8322c58c83b8dd26e47f210daee80a258c180558583328c8cf88",
+     "bytes": 7844
+    },
+    "data/images/menu_button_nand.png": {
+     "sha256": "e5d814de28405ce652fade6d69faa922bf8d3929707001eb36e7f17aa78706b7",
+     "bytes": 5845
+    },
+    "data/images/menu_button_nand_over.png": {
+     "sha256": "1b05f1e63e4792fdb4b12774146f99ef38e51d104d44bd0ea2dfe59f730ea673",
+     "bytes": 7202
+    },
+    "data/images/menu_button_over.png": {
+     "sha256": "f5eb275892c4a22364cf8b9fcffb1bf1ffb8cfa7cabc2f7486f11810c6f1af7a",
+     "bytes": 7509
+    },
+    "data/images/microphone.png": {
+     "sha256": "b82de20175038d561a16bd55458e2a01fe911d2396e11e392fe4921d6d7821a1",
+     "bytes": 1321
+    },
+    "data/images/microphoneR.png": {
+     "sha256": "f1318b9d155c630e071cd06d808fc9df91f05552e456dc0cf5b3ef7cfc5039f8",
+     "bytes": 2010
+    },
+    "data/images/motionplus.png": {
+     "sha256": "5a75fc505a7a1b0a0195a63228a4ad2f38f26dda3cc99b4f41c9a4b85e932675",
+     "bytes": 1434
+    },
+    "data/images/motionplusR.png": {
+     "sha256": "ddb4e9e453fbebd0632611dea42968a90d0f9bfab179902d2498af87098b1389",
+     "bytes": 1648
+    },
+    "data/images/new.png": {
+     "sha256": "74aee4ffb38593e4c92a51cba4c0eb42ea54b773d8bcc8073d4f07162769d25e",
+     "bytes": 549
+    },
+    "data/images/nintendods.png": {
+     "sha256": "3c27705a0a295ace128be32a8051e1abf36e10d0f10186880c84b21d30ee28a2",
+     "bytes": 1052
+    },
+    "data/images/nintendodsR.png": {
+     "sha256": "74921ea14d6c5aeb447cccdefa4a94873e12f6e1c89dbebd1bc27c0adc3e2ff1",
+     "bytes": 1056
+    },
+    "data/images/nocover.png": {
+     "sha256": "90f54d27467988017fdb8251686e127b20bd2f6b9bd61c5be41ddb29dd78feb3",
+     "bytes": 31999
+    },
+    "data/images/nocoverFlat.png": {
+     "sha256": "db4030999036d92b630a71abbd7d66547c2507cc3cc796d68b35f233e6dce4db",
+     "bytes": 33733
+    },
+    "data/images/nocoverFull.png": {
+     "sha256": "c396e3d975ec3f3266838d82b3bc3f8c6b4e4a61688190ddec5918dd0c30956f",
+     "bytes": 2635
+    },
+    "data/images/nodisc.png": {
+     "sha256": "1fb9a1d17cb81273a87c12d8a3b865fca876e624183fa55f943c2c49eeaebcac",
+     "bytes": 14997
+    },
+    "data/images/norating.png": {
+     "sha256": "cbfdb381ab42c38509ac9c78737ec71152659acae4ff314e37c6eba5a3a9fb01",
+     "bytes": 1210
+    },
+    "data/images/not_favorite.png": {
+     "sha256": "46b949bd6be6a2bfed90681474c0b41740bf9f90d9ea55518e621f276cf717ad",
+     "bytes": 1011
+    },
+    "data/images/nunchuk.png": {
+     "sha256": "37490e4f52f362aa1a59f37fc5d276c88176c94042b2d15eb0dc0d630fb2fc8a",
+     "bytes": 1596
+    },
+    "data/images/nunchukR.png": {
+     "sha256": "53c6a8e2a4b10958af7fe8d88c3eac68597b3d45e56d391cbdfa5ec4285d3980",
+     "bytes": 2671
+    },
+    "data/images/one.png": {
+     "sha256": "fb2d31161f08c4321f9a451307d63d0cae427ba921f851334ee1b5a962761144",
+     "bytes": 1334
+    },
+    "data/images/oneButtonScroll.png": {
+     "sha256": "9ff9944d6a44501e1053d5afa4d6d6b2d5eddc9b76126c986b98fb5b47de80dc",
+     "bytes": 2037
+    },
+    "data/images/pageindicator.png": {
+     "sha256": "529ce91877f69d39ea4e8b9d94c638f4730f4bfe002f2206ea7dc3f58507e194",
+     "bytes": 256
+    },
+    "data/images/pegi_12.png": {
+     "sha256": "2ddb8cac86dba0827a16e617f723708c47ca398c33d8381a79f0975f4bc3ee68",
+     "bytes": 5924
+    },
+    "data/images/pegi_16.png": {
+     "sha256": "399b283cbe4bf8a2d48aa92913eef09a4472d9d38243a110e815be6bcf0ef9fc",
+     "bytes": 5692
+    },
+    "data/images/pegi_18.png": {
+     "sha256": "bf06842daf063f4d1c50224bb9d3daeb97499f2d1b09dcbfbcad3197e383f25b",
+     "bytes": 6347
+    },
+    "data/images/pegi_3.png": {
+     "sha256": "b848ca43b159d0d23c444941529edec8904cd5f2edbc6cd3c5e72ecde59672e7",
+     "bytes": 6005
+    },
+    "data/images/pegi_7.png": {
+     "sha256": "b8dbb562e7e175ab00761d442dd4fbc7aa238e6e1a01671db0c04c02200d13c9",
+     "bytes": 5817
+    },
+    "data/images/playCountIcon.png": {
+     "sha256": "1ab96ffca24d29a665ecb279fa467ae7e4ff625e4e6b31bee4374bfd08a4e1fc",
+     "bytes": 246
+    },
+    "data/images/player1_grab.png": {
+     "sha256": "aeb378cb44edf97ed0712ea679e28eb5eb2559b653daf1fed3326f769f63e148",
+     "bytes": 2056
+    },
+    "data/images/player1_point.png": {
+     "sha256": "ee29e79a8a19a6a2fd3c002b357c374fa89d3600e63f24a8abcbc061cc2f8672",
+     "bytes": 2041
+    },
+    "data/images/player2_grab.png": {
+     "sha256": "f97df0ea3bb07bbe064df781a15364ffbbe240f77ba892023efb01d8633ddfc2",
+     "bytes": 2136
+    },
+    "data/images/player2_point.png": {
+     "sha256": "e243bbf319cc5382196e09e6fbce16e3a1cadde7a5ac1d7979f270f55b9430e4",
+     "bytes": 2122
+    },
+    "data/images/player3_grab.png": {
+     "sha256": "da0cb0e45129fb7cca97be0bdf0c27698534511d2f6f85e6195fe2b7cbdc4790",
+     "bytes": 2158
+    },
+    "data/images/player3_point.png": {
+     "sha256": "d02b338e7a2cbace850dfd8ba730ffc527818c8388875e5588590402af70b984",
+     "bytes": 2147
+    },
+    "data/images/player4_grab.png": {
+     "sha256": "edc354e4f837831430a30b76bf56b51041d4fa61af2e240f366df26c0a071f0c",
+     "bytes": 2102
+    },
+    "data/images/player4_point.png": {
+     "sha256": "654cfe2a76015ac36ff36857ad076ddc4fbdb19c9fd29c0070ab8e281c09413e",
+     "bytes": 2073
+    },
+    "data/images/playersSort.png": {
+     "sha256": "fa25f3a58741137dae868bceca57de39964435db218082f5517622d31c7f3ae6",
+     "bytes": 405
+    },
+    "data/images/progressbar.png": {
+     "sha256": "767bf0ebc2a3e000d288be889967feca3c8d4a1598691052719d26aa7e621893",
+     "bytes": 241
+    },
+    "data/images/progressbar_empty.png": {
+     "sha256": "8622c6d87e0c65a7ff296b37b36be6ca9f730016cef26d35de6965b0837556af",
+     "bytes": 223
+    },
+    "data/images/progressbar_outline.png": {
+     "sha256": "3e3b3c80244a4601b00243467891c1d044adc23bd7bafb9d6387a6b77bed8ada",
+     "bytes": 1283
+    },
+    "data/images/rankIcon.png": {
+     "sha256": "663f288356d35a557e1cc817098ee1c515411cea7327291abb1e599cb3ee621c",
+     "bytes": 476
+    },
+    "data/images/remove.png": {
+     "sha256": "bc8505d328b3573969dfe7c004bfc3a68c3388652a0e9ed85b88f88e2e5ab652",
+     "bytes": 1354
+    },
+    "data/images/rplayer1_point.png": {
+     "sha256": "dba71762bdf439b31dd1d5e3187c6ac3904ab86661e581407294f0dbb773d383",
+     "bytes": 2441
+    },
+    "data/images/rplayer2_point.png": {
+     "sha256": "8225f9b51fac5986d8d154ab1ce37f72dd6a990c39f3634f70bcc04e435f76ff",
+     "bytes": 2506
+    },
+    "data/images/rplayer3_point.png": {
+     "sha256": "65f189c3c81cb430632098e19d276c83fc69f179c2cc166d07888833cb2dc389",
+     "bytes": 2524
+    },
+    "data/images/rplayer4_point.png": {
+     "sha256": "354f6af7a1fc87e6afeb84a7929ecd44edc6910502fbebc237bbcef9daaa4c78",
+     "bytes": 2466
+    },
+    "data/images/scrollBarBottom.png": {
+     "sha256": "1442ca230222c7e0dc35cc53dd72a78ee0c1278bcc9a8716ddd5101be98a056a",
+     "bytes": 634
+    },
+    "data/images/scrollBarTile.png": {
+     "sha256": "598dffe457fbe2876fbca5d8d8b30da6e58c627c73d45fbbff16a80091e94e37",
+     "bytes": 150
+    },
+    "data/images/scrollBarTop.png": {
+     "sha256": "64dcb725eb972d0999b692033bf9be656201c11e842dea5f1867639ac3a865bb",
+     "bytes": 594
+    },
+    "data/images/scrollbar_arrowdown.png": {
+     "sha256": "31e58339726be675d65f2c75cb2677cacd44c5f7d6a1a1fe19d57f1a50ada9db",
+     "bytes": 901
+    },
+    "data/images/scrollbar_arrowup.png": {
+     "sha256": "b5800596799a37ab6c309375fd2d6f99b721ad82bf470e21e903f329d0da1f48",
+     "bytes": 837
+    },
+    "data/images/scrollbar_box.png": {
+     "sha256": "c52c7670fbb82c09666fe20f563ec0e3c3efd626e5ea1245fdbfd0c93b6952ce",
+     "bytes": 949
+    },
+    "data/images/sdcard.png": {
+     "sha256": "ee557eb3decbbb20fba652f0aa55152a34286baa4fc1f97ec248d86c6eeabaaa",
+     "bytes": 2122
+    },
+    "data/images/sdcard_over.png": {
+     "sha256": "4a6f94b74670505f82147674686536c9ef4bbcf9d2349bb166b95dfa3ac7016b",
+     "bytes": 2101
+    },
+    "data/images/searchIcon.png": {
+     "sha256": "908e65cbd0db564b283f9fe6c6f366d4e35afdd660bbe717b40eab4badb2971d",
+     "bytes": 495
+    },
+    "data/images/searchIcon_gray.png": {
+     "sha256": "908e65cbd0db564b283f9fe6c6f366d4e35afdd660bbe717b40eab4badb2971d",
+     "bytes": 495
+    },
+    "data/images/settings_background.png": {
+     "sha256": "02c9ce51db50d08e604a44895f6a0846249cbb8f1dfb0d3f3f22087075a6735b",
+     "bytes": 4306
+    },
+    "data/images/settings_button.png": {
+     "sha256": "72586e98e2e5c8b0a62a3f17255ef958304ea438aef4f9ab28bcd4a98418a01b",
+     "bytes": 6117
+    },
+    "data/images/settings_button_over.png": {
+     "sha256": "acd6d602dccb7d4be93aade3ba5c5fb26c252112ec1f812d7a0200be1932fa40",
+     "bytes": 7607
+    },
+    "data/images/settings_title.png": {
+     "sha256": "245ce149a87f7eac3ff7bf1fa553441fbddbf0199015e28b2f9de4552be3c375",
+     "bytes": 1993
+    },
+    "data/images/settings_title_over.png": {
+     "sha256": "ee5e6b2ae9ba787bd6b5cd9e7de2129b504e5ab2907ca4bac02a4b980f2e7a8e",
+     "bytes": 2079
+    },
+    "data/images/startgame_arrow_left.png": {
+     "sha256": "ef8bba8918b9e94aaf31c23f7dc0cb17e91994b7038256200835a21800bb46b8",
+     "bytes": 1473
+    },
+    "data/images/startgame_arrow_right.png": {
+     "sha256": "3ee0581c08af7bcc7e23d55302f7eecbb75419faf47ddaf90cff0551891df830",
+     "bytes": 1474
+    },
+    "data/images/theme_box.png": {
+     "sha256": "3415dc418fda31aad629fe7707efe02cb0eb34d77884bae617e36bdd878264a9",
+     "bytes": 3850
+    },
+    "data/images/theme_dialogue_box.png": {
+     "sha256": "d059e044008ed3a51a9d30d0dad20d2e1cabd0995ca3b7e9a0f0a4bfe2049181",
+     "bytes": 6658
+    },
+    "data/images/tooltip_left.png": {
+     "sha256": "a293ba30bc9ce4e2708af723966bbdc83bd357519f6be7c8e98b9a6d1c65b084",
+     "bytes": 606
+    },
+    "data/images/tooltip_right.png": {
+     "sha256": "02bf8060549949ec2f3e98b40b8d093784289fafdb6ede814a3ec0d54d38c2aa",
+     "bytes": 819
+    },
+    "data/images/tooltip_tile.png": {
+     "sha256": "375e4ef1be16e8ada1a4e455f1cf2a71c44320abf89327f920e5a11cf1722572",
+     "bytes": 122
+    },
+    "data/images/unlock.png": {
+     "sha256": "78e18a36743c931310d2c043a53811bc6d2a03ba286308e5a180092d90accc07",
+     "bytes": 350
+    },
+    "data/images/unlock_gray.png": {
+     "sha256": "78e18a36743c931310d2c043a53811bc6d2a03ba286308e5a180092d90accc07",
+     "bytes": 350
+    },
+    "data/images/wbackground.png": {
+     "sha256": "49d47ad77078743b9e524aa199de08c40984ce918be6347e57ee3333aa8a270e",
+     "bytes": 14507
+    },
+    "data/images/wdialogue_box_startgame.png": {
+     "sha256": "3afb3c5f50fd43af0a3c4b4c7e9389a3ed2ad95bdad3dcd3c645fbc939922fcd",
+     "bytes": 14734
+    },
+    "data/images/wheel.png": {
+     "sha256": "fdef53ae0288c0594693d3009c7eb18ee78276ffb7955ce31a7283765e5e4f69",
+     "bytes": 1642
+    },
+    "data/images/wheelR.png": {
+     "sha256": "d6a32fa20e326d72faf35bea318e9cfa7460a461f46dc4b9f28cbfb3ab1c0654",
+     "bytes": 2329
+    },
+    "data/images/wifi1.png": {
+     "sha256": "32bf6a029c4e0b3b25d7997b07742bea03218f8ebbfa507dca2bd96975789a1a",
+     "bytes": 4060
+    },
+    "data/images/wifi10.png": {
+     "sha256": "6fdcb770a3a39a8d38fe452e661ee6d96d14b021eb7c9c0fe138f59a56520c38",
+     "bytes": 4164
+    },
+    "data/images/wifi12.png": {
+     "sha256": "52d23ec25b5b3847f38ee34b85719e118fd74c23d9f68e64a6c53f1e51195e17",
+     "bytes": 4398
+    },
+    "data/images/wifi16.png": {
+     "sha256": "4af156bab1034f6c68c137ab272acc22c7f94ae8710bc1aa454f8fe0846e902c",
+     "bytes": 4174
+    },
+    "data/images/wifi2.png": {
+     "sha256": "7be143637f9d808042fd822500ca7fa7252949828b128b4eba9694bd853e137a",
+     "bytes": 4267
+    },
+    "data/images/wifi3.png": {
+     "sha256": "dc30cbcfb84593e2df72f45da9a18a800817df8a0cc083aac3f28e5f54301bcd",
+     "bytes": 4300
+    },
+    "data/images/wifi32.png": {
+     "sha256": "277f145e89573356700c9aabae8aa71058935fb6a18fc3130df714a57e8ca8d8",
+     "bytes": 4585
+    },
+    "data/images/wifi4.png": {
+     "sha256": "47e4765b7b36bb017f7e2a16534388d577c77aa11b7317ab81a8199d19ed5fb7",
+     "bytes": 4192
+    },
+    "data/images/wifi6.png": {
+     "sha256": "e961ab3cb8005c73186f17239c3d3343742c3d1e8d82b1acb7ccd809033497bf",
+     "bytes": 4110
+    },
+    "data/images/wifi8.png": {
+     "sha256": "a89d37a0fd376fb83a30f88b07f8b3839b4f1bcce24809a5e48548a877822a15",
+     "bytes": 4143
+    },
+    "data/images/wifi_btn.png": {
+     "sha256": "34179b820ec82e0999f3a59bad4f3f4299f0f014c939412e20feed62af77ed1d",
+     "bytes": 1749
+    },
+    "data/images/wiimote.png": {
+     "sha256": "f5e7c123e70b185ea58b18dd50364df81082dd5ce250f299a0b8b5b5fa4ad4cf",
+     "bytes": 20298
+    },
+    "data/images/wiimote1.png": {
+     "sha256": "685686b60cf19448c9a3350ef0f28e4cf474946aa1b3319321ca9bc6f5d67d1a",
+     "bytes": 790
+    },
+    "data/images/wiimote2.png": {
+     "sha256": "7049b2f74e8b67026a61b51f6c7117359aa07766f37ef7867bfc228b11331b82",
+     "bytes": 864
+    },
+    "data/images/wiimote3.png": {
+     "sha256": "9a7e14055626961576775e5be8d20fd12f9be4bacc5bf10773fee068be2f0957",
+     "bytes": 891
+    },
+    "data/images/wiimote4.png": {
+     "sha256": "5dce0b8da51c39941bf93a0fbfd19b44d73933933a5ee6a45f54456b1a58bfb3",
+     "bytes": 871
+    },
+    "data/images/wiimote_poweroff.png": {
+     "sha256": "0fb08ffb1daf4cae952fc747f59c7f1ef5e39523ac0c434bf3820fec22c4c276",
+     "bytes": 4287
+    },
+    "data/images/wiimote_poweroff_over.png": {
+     "sha256": "22c148d288237f7474efae011b9fd25d8c33b98fdf244eaae700b4e74034ea11",
+     "bytes": 4387
+    },
+    "data/images/wiispeak.png": {
+     "sha256": "3341d093ca1efc673319f7442af9958c4bf4f6f868b26b60d6e5e2ba95c9b88e",
+     "bytes": 1293
+    },
+    "data/images/wiispeakR.png": {
+     "sha256": "32c492444903e548ce3c05245d70364f794e226b9c8222e4638c0278e006a625",
+     "bytes": 2121
+    },
+    "data/images/zapper.png": {
+     "sha256": "2d1f839a4d74c7a6a93329a6b743e0ea0f2966a293041590630a356b388e55e5",
+     "bytes": 1198
+    },
+    "data/images/zapperR.png": {
+     "sha256": "eeb85136c043252ce4140820e8c76b78cc282e5a971b9c9fad88723ee14c4072",
+     "bytes": 1921
+    },
+    "data/sounds/bg_music.ogg": {
+     "sha256": "0e5d46794a2b54247f82c8d3e3e09a6792914a2cd11fb9e506acd60e7472b966",
+     "bytes": 279734
+    },
+    "data/sounds/button_click.ogg": {
+     "sha256": "d5c0fede3104837179e9d5a0255f404568f8e5751f7e4597fd9aa2838309900c",
+     "bytes": 1563
+    },
+    "data/sounds/button_click2.ogg": {
+     "sha256": "160aa649d921af828b4b561686066d79f33028332871f8b49bea92018665e14a",
+     "bytes": 2815
+    },
+    "data/sounds/button_over.ogg": {
+     "sha256": "5e480f7623ee7d67804cf72df3f9b23ed5cce8e93ee0bce48010b7ef23b25037",
+     "bytes": 1494
+    },
+    "data/sounds/gc_banner.ogg": {
+     "sha256": "e2f903a33208ebbb6d43d38a962188c6730159faf944ac9b262cf623264f2525",
+     "bytes": 42133
+    },
+    "data/sounds/menuin.ogg": {
+     "sha256": "6237c99038a838a790f87f1d5f15699cc1072bb7e98f0caba3b9220f371e5708",
+     "bytes": 8848
+    },
+    "data/sounds/menuout.ogg": {
+     "sha256": "c1dff8741b27508d62d76d41f524e3eb2fbc45d4aef45934ef38da375f96b6d3",
+     "bytes": 6793
+    },
+    "data/sounds/success.ogg": {
+     "sha256": "c0938eb5b810ada71d732d0d74783b86e04aaaff5a8c83aaf6e82f84a6a80032",
+     "bytes": 7136
+    },
+    "data/web/logo.png": {
+     "sha256": "7b23e7af66a664b4eaeb4c644134006b1d8ed663064da1375d3842278214a8d9",
+     "bytes": 26196
+    },
+    "portlibs/lib/libfreetype.a": {
+     "sha256": "243acf496654f4c2b8469d2bf06c0e28f73dcb6ba7dac0156841b1152b39fcf4",
+     "bytes": 3346808
+    },
+    "portlibs/lib/libgd.a": {
+     "sha256": "49c2a0f5d5a6c89957b51734cbf0d38a909fcc3f916be5ee1106f29a1154c688",
+     "bytes": 383730
+    },
+    "portlibs/lib/libjpeg.a": {
+     "sha256": "be5c14d9d58d0d656c381c344d363f9e8d586b1d692b42a682a2493c411aa96e",
+     "bytes": 416810
+    },
+    "portlibs/lib/libogg.a": {
+     "sha256": "829bd770c8bb43e8fb8fb0251b5877549b94682336a3b06a9b596bb08b42cdd4",
+     "bytes": 30942
+    },
+    "portlibs/lib/libpng.a": {
+     "sha256": "ce1963a2defabbdfc23647d7c2bccac8b674d53b134babb89f35749561e08420",
+     "bytes": 265032
+    },
+    "portlibs/lib/libvorbisidec.a": {
+     "sha256": "2d739a63fcd23ffd9f7e5660cf532d983bcc9e40059848275ecbcc2c44dee7f5",
+     "bytes": 155448
+    },
+    "portlibs/lib/libwolfssl.a": {
+     "sha256": "7b80ffc4aecbdef7e69d627168a3ef94929abf258da4665b724fdca2bd1e12df",
+     "bytes": 443326
+    },
+    "portlibs/lib/libz.a": {
+     "sha256": "faca35dc2a07a7604a739e41169c5f829d9ebe734b1bc2a026aeb17bd8f1324c",
+     "bytes": 106226
+    },
+    "source/GUI/gui_keyboard.cpp": {
+     "sha256": "8c7ec421be604a5216c53ffd4313752db5d65933da1396a98ac77bd581d07117",
+     "bytes": 19117
+    },
+    "source/libs/libdrc/libwiidrc.a": {
+     "sha256": "5d7e02cfbc3ccab2f4710e2b37896461c1a66a96c0e18e6676dc5622178abc7a",
+     "bytes": 14288
+    },
+    "source/libs/libext2fs/libcustomext2fs.a": {
+     "sha256": "2cdd1dc7b2fe69ada775697acc342f2d20910d71de778be19622832c65c2483e",
+     "bytes": 462286
+    },
+    "source/libs/libfat/libcustomfat.a": {
+     "sha256": "09d2766b567fd0c77e5a84665169954fdf38c012820294d57aa27c00de7cb6a1",
+     "bytes": 74120
+    },
+    "source/libs/libntfs/libcustomntfs.a": {
+     "sha256": "dce832b38125305f83e3aabf866c1d67784f4b0a47324e23d715376804cf1299",
+     "bytes": 588548
+    }
+   },
+   "shared_files": {},
+   "pruned": [
+    ".gitattributes",
+    ".github/FUNDING.yml",
+    ".github/workflows/main.yml",
+    ".gitignore",
+    "data/magic_patcher.o",
+    "gettext-bin/libexpat.dll",
+    "gettext-bin/libgettextlib.dll",
+    "gettext-bin/libgettextpo.dll",
+    "gettext-bin/libgettextsrc.dll",
+    "gettext-bin/libiconv2.dll",
+    "gettext-bin/libintl3.dll",
+    "gettext-bin/msgmerge.exe",
+    "gettext-bin/xgettext.exe"
+   ]
+  },
+  "WiiSXRX": {
+   "path": "WiiSXRX",
+   "upstream": "niuus/WiiSXRX",
+   "ref": "2244789a65fec2d2bf3e75bd2526e50dc6ee9845",
+   "license": "GPL",
+   "files": 266,
+   "bytes": 2640034,
+   "binary_files": {
+    "Gamecube/fileBrowser/imagedata/icon.png": {
+     "sha256": "e959b162ab44ce2ed62610aa56210d9aafcaf8c4e15be30248a15d0803290ffa",
+     "bytes": 1746
+    },
+    "Gamecube/libgui/resources/Button.tx": {
+     "sha256": "5b1326f702ed28bcc68e9045f72dd6ee755450c80a76bffe24c2686964221c92",
+     "bytes": 256
+    },
+    "Gamecube/libgui/resources/ButtonA.tlt": {
+     "sha256": "e385edee92fa7a0d1225b13d8c20fa4943c440e23046aa13544e22df208292d5",
+     "bytes": 512
+    },
+    "Gamecube/libgui/resources/ButtonA.tx": {
+     "sha256": "8a79777a2edcf323e9ffca2b059d56be873c1690cf19bdddbe7ddf39c04ab71b",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonAFoc.tx": {
+     "sha256": "fa88ea1678426efc6b3dd85d1d51102a74b0646a1f2fdc8ee4e915845fa7e4ac",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonASelOff.tx": {
+     "sha256": "ef685a3ec0a5f620acbbd1bf54f6a6450ea8a64d5f4aa422f7e8dbb7da39ef86",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonASelOffFoc.tx": {
+     "sha256": "9e7ce88ac7b9bff999590fea2f017cf1f513b816518dee7262a4d34972e6db4b",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonASelOn.tx": {
+     "sha256": "4cedbcf0f96e76ee14cdcb949a88b3caa5744dc6660ed9f347fb8c27875682bd",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonASelOnFoc.tx": {
+     "sha256": "4869ddb6bd7f72b57851e8038990e4d2b409455a3526afcb97301d3310d83b43",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonFocus.tx": {
+     "sha256": "5de84716f2f0d9c16d46b7aa43fcf0240fac0c7c550f9af8ac1a1364ae67a5c9",
+     "bytes": 256
+    },
+    "Gamecube/libgui/resources/CursorGrab.tx": {
+     "sha256": "1b951ffd3ab307bb8cabc700de7e384c3835241194e61a70df67f17221e1ea61",
+     "bytes": 7040
+    },
+    "Gamecube/libgui/resources/CursorPoint.tx": {
+     "sha256": "fd6c40cb1e7793bf576c4a3919fc62e66478c4126866dd01601d547d68aaff9b",
+     "bytes": 8960
+    },
+    "Gamecube/menu/resources/Loading.tx": {
+     "sha256": "9cd05e6715661784d61d3b79e3c1994c39de3e6ea620c59fa71997ad594aa69a",
+     "bytes": 8960
+    },
+    "Gamecube/menu/resources/bg.tx": {
+     "sha256": "3c5714deae18fbee9026775c8d7b5b80b179350726517c42c1851f7cb771f333",
+     "bytes": 101760
+    },
+    "Gamecube/menu/resources/cntrlClassic.tx": {
+     "sha256": "cc1c1a45596e9648dfeb49fb9791932d0d9b3b001a72c76635bf906fd4ecc3f7",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cntrlEmpty.tx": {
+     "sha256": "10a28fbaa69a36318c6fa063fd8ba857273b9da1e1d058ae07fb5e75efb4952d",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cntrlGC.tx": {
+     "sha256": "ae099cdd1090fd337465cec8a11b8099c6d9c44d88bd69155a1852dce9ba9569",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cntrlWM.tx": {
+     "sha256": "4417deef1bb58acfb4106bd4bf03e41644323d24a8ae30f359f439ca6dd1f071",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cntrlWNC.tx": {
+     "sha256": "ece694dc4e89ec7f78791672ded46f0a6d8b8f1691a93ed70222f22cb2756dff",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/psxCntrl.tx": {
+     "sha256": "1b3ec4305968c49e75725f5268316e2bd1342ec2b3ee3dc4babe97d9d8f3a633",
+     "bytes": 35264
+    },
+    "Gamecube/release/apps/WiiSXRX/icon.png": {
+     "sha256": "b2423ddd470c8b1d2b0572d0e570bb05e17434b49dea81b5ebaa555b6d584fa7",
+     "bytes": 25569
+    },
+    "logo.jpg": {
+     "sha256": "9da1c787caa80affc24127dafc0deb057873c706e4299ba69162fc613230da08",
+     "bytes": 25363
+    }
+   },
+   "shared_files": {},
+   "pruned": [
+    "PeopsSoftGPU/gpuPeopsSoft.aps",
+    "PeopsSoftGPU/gpupeopssoft.ncb",
+    "PeopsSoftGPU/gpupeopssoft.opt"
+   ]
+  },
+  "WiiSX": {
+   "path": "WiiSX",
+   "upstream": "emukidid/pcsxgc",
+   "ref": "322d8db0bcc9ae09f6b776b5930452360ea02863",
+   "license": "GPL-2.0",
+   "files": 1519,
+   "bytes": 22296380,
+   "binary_files": {
+    "Gamecube/fileBrowser/imagedata/icon.png": {
+     "sha256": "e959b162ab44ce2ed62610aa56210d9aafcaf8c4e15be30248a15d0803290ffa",
+     "bytes": 1746
+    },
+    "Gamecube/libgui/resources/Button.tx": {
+     "sha256": "5b1326f702ed28bcc68e9045f72dd6ee755450c80a76bffe24c2686964221c92",
+     "bytes": 256
+    },
+    "Gamecube/libgui/resources/ButtonA.tlt": {
+     "sha256": "e385edee92fa7a0d1225b13d8c20fa4943c440e23046aa13544e22df208292d5",
+     "bytes": 512
+    },
+    "Gamecube/libgui/resources/ButtonA.tx": {
+     "sha256": "8a79777a2edcf323e9ffca2b059d56be873c1690cf19bdddbe7ddf39c04ab71b",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonAFoc.tx": {
+     "sha256": "fa88ea1678426efc6b3dd85d1d51102a74b0646a1f2fdc8ee4e915845fa7e4ac",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonASelOff.tx": {
+     "sha256": "ef685a3ec0a5f620acbbd1bf54f6a6450ea8a64d5f4aa422f7e8dbb7da39ef86",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonASelOffFoc.tx": {
+     "sha256": "9e7ce88ac7b9bff999590fea2f017cf1f513b816518dee7262a4d34972e6db4b",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonASelOn.tx": {
+     "sha256": "4cedbcf0f96e76ee14cdcb949a88b3caa5744dc6660ed9f347fb8c27875682bd",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonASelOnFoc.tx": {
+     "sha256": "4869ddb6bd7f72b57851e8038990e4d2b409455a3526afcb97301d3310d83b43",
+     "bytes": 1792
+    },
+    "Gamecube/libgui/resources/ButtonFocus.tx": {
+     "sha256": "5de84716f2f0d9c16d46b7aa43fcf0240fac0c7c550f9af8ac1a1364ae67a5c9",
+     "bytes": 256
+    },
+    "Gamecube/libgui/resources/CursorGrab.tx": {
+     "sha256": "1b951ffd3ab307bb8cabc700de7e384c3835241194e61a70df67f17221e1ea61",
+     "bytes": 7040
+    },
+    "Gamecube/libgui/resources/CursorPoint.tx": {
+     "sha256": "fd6c40cb1e7793bf576c4a3919fc62e66478c4126866dd01601d547d68aaff9b",
+     "bytes": 8960
+    },
+    "Gamecube/menu/resources/Loading.tx": {
+     "sha256": "9cd05e6715661784d61d3b79e3c1994c39de3e6ea620c59fa71997ad594aa69a",
+     "bytes": 8960
+    },
+    "Gamecube/menu/resources/bg.tx": {
+     "sha256": "3c5714deae18fbee9026775c8d7b5b80b179350726517c42c1851f7cb771f333",
+     "bytes": 101760
+    },
+    "Gamecube/menu/resources/cntrlClassic.tx": {
+     "sha256": "cc1c1a45596e9648dfeb49fb9791932d0d9b3b001a72c76635bf906fd4ecc3f7",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cntrlEmpty.tx": {
+     "sha256": "10a28fbaa69a36318c6fa063fd8ba857273b9da1e1d058ae07fb5e75efb4952d",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cntrlGC.tx": {
+     "sha256": "ae099cdd1090fd337465cec8a11b8099c6d9c44d88bd69155a1852dce9ba9569",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cntrlWM.tx": {
+     "sha256": "4417deef1bb58acfb4106bd4bf03e41644323d24a8ae30f359f439ca6dd1f071",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cntrlWNC.tx": {
+     "sha256": "ece694dc4e89ec7f78791672ded46f0a6d8b8f1691a93ed70222f22cb2756dff",
+     "bytes": 1536
+    },
+    "Gamecube/menu/resources/cubeSX.tx": {
+     "sha256": "9932ee0553d3b63ad0b064c1433f0bdcca0cc5dda23a3951301371b33c9eb5c8",
+     "bytes": 18304
+    },
+    "Gamecube/menu/resources/psxCntrl.tx": {
+     "sha256": "1b3ec4305968c49e75725f5268316e2bd1342ec2b3ee3dc4babe97d9d8f3a633",
+     "bytes": 35264
+    },
+    "Gamecube/menu/resources/wiiSX.tx": {
+     "sha256": "89d4073237cb7bb8c369d1102f48a4282fde9ef4814432016fff3f64cbf11fa0",
+     "bytes": 14144
+    },
+    "Gamecube/release/apps/wiiSX/icon.png": {
+     "sha256": "7e6a6e0b693eca71538c08285958afca39b9050ed397926f8750031d5600b1a9",
+     "bytes": 10164
+    },
+    "PeopsGXGPU/res/gpu.bmp": {
+     "sha256": "54912bee0b8bbf99ec97009dfbfeb25646881722457a512b176b669ba4b0550f",
+     "bytes": 36918
+    },
+    "README": {
+     "sha256": "cdaeae7416eb34da435b1bd32aa72343340718f846146311fea3d410a19c4cba",
+     "bytes": 7182
+    },
+    "pcsxAbout.bmp": {
+     "sha256": "d58e9561cd27069a6ffe9559a7eaf780f549ae5391be857d3bf6bf081a832330",
+     "bytes": 105270
+    },
+    "pcsx_rearmed/deps/libchdr/deps/lzma-19.00/lzma-history.txt": {
+     "sha256": "49e035cc800d20c45186b1743daf41dc15be02b9fa38ce770822e406c701ffda",
+     "bytes": 13750
+    },
+    "pcsx_rearmed/deps/libchdr/deps/lzma-22.01/installer.txt": {
+     "sha256": "db28a01292806cfa2e2522801f4f5b662209b6a0d0b1af8ac8007d08012acf95",
+     "bytes": 5380
+    },
+    "pcsx_rearmed/deps/libchdr/deps/lzma-22.01/lzma-history.txt": {
+     "sha256": "768a5d5fad6e454bdd4348553f40fa5ea0f0971bfd91b9f9bd52f29b74aef83a",
+     "bytes": 17519
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/blast/test.pk": {
+     "sha256": "5f5c262c545574a5c221132d5ef832478d222d70b015341795b3860204140d7c",
+     "bytes": 8
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/dotzlib/DotZLib.chm": {
+     "sha256": "20d0e3edd57f849143255a7f0df1cd59d41db464a72c0d5ab42846438a729579",
+     "bytes": 72726
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/dotzlib/DotZLib/ChecksumImpl.cs": {
+     "sha256": "e7c047a2c3bcf88d3d002ee3d2d05af414acf53cb4451efacc0f2e95a474ea0f",
+     "bytes": 8040
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/dotzlib/DotZLib/CircularBuffer.cs": {
+     "sha256": "be84c9736fe7bdc2bfae70466d8fff582504e928d5b5e110fd758090090c8cb7",
+     "bytes": 2246
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/dotzlib/DotZLib/CodecBase.cs": {
+     "sha256": "259bdda1b7d6052134e631fa24bfd9dca6e2362563496c8b85257b56c848908c",
+     "bytes": 6335
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/dotzlib/DotZLib/Deflater.cs": {
+     "sha256": "06ba6696a3c15c53ba5fd5a1c2bf50b51f217010228fc1e4c8495ee578f480de",
+     "bytes": 3992
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/dotzlib/DotZLib/DotZLib.cs": {
+     "sha256": "9837fe993fd631233cc5e53ff084d86754b97f05ec77c54b0764c2706f186134",
+     "bytes": 9927
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/dotzlib/DotZLib/GZipStream.cs": {
+     "sha256": "8d1de9755c77046b4ac71340a0a54434ebf4fd11b085c44454d7663a9b4df1c5",
+     "bytes": 11162
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/dotzlib/DotZLib/Inflater.cs": {
+     "sha256": "9016ca73818f5b6a28791abc3af6da7c4d2773b6a3804f593f6d5737a62b99ad",
+     "bytes": 3740
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/contrib/puff/zeros.raw": {
+     "sha256": "b7b0887089f7af1f6d1e0b4c0a1e8eddd10223b23554299455c6c9be71b653a3",
+     "bytes": 2517
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/doc/crc-doc.1.0.pdf": {
+     "sha256": "064f9252d6e2e15ea56c2bd18e160e5c9c84bcd137c11a7af497aaa511ace998",
+     "bytes": 776142
+    },
+    "pcsx_rearmed/deps/libchdr/deps/zlib-1.2.13/zlib.3.pdf": {
+     "sha256": "91343dffd2876dcf4af567f299ce99872b066232451093d6d12e02e4654873d8",
+     "bytes": 19366
+    },
+    "pcsx_rearmed/deps/libretro-common/samples/net/http_test": {
+     "sha256": "122acd2545e41bfad8914ac0af85f77516e97cf626b7f5c4bf82f235032dfb95",
+     "bytes": 20464
+    },
+    "pcsx_rearmed/deps/libretro-common/samples/net/net_ifinfo": {
+     "sha256": "98f484e7f97c8cd9aa3691c06d5de19d51d42e6ae24fb1af6b421f06b66729d5",
+     "bytes": 8888
+    },
+    "pcsx_rearmed/deps/mman/UpgradeLog.htm": {
+     "sha256": "a1f62004c7151bda97a6df900fffc2cc8e668ac7084c1afd833fc0ac28323ae6",
+     "bytes": 37768
+    }
+   },
+   "shared_files": {},
+   "pruned": [
+    ".github/workflows/main.yml",
+    ".gitignore",
+    "Gamecube/.gitattributes",
+    "Gamecube/fileBrowser/imagedata/Thumbs.db",
+    "PeopsGXGPU/.gitattributes",
+    "pcsx_rearmed/.github/ISSUE_TEMPLATE/report.yml",
+    "pcsx_rearmed/.github/build-libretro-zip.sh",
+    "pcsx_rearmed/.github/workflows/dev-release.yml",
+    "pcsx_rearmed/.gitignore",
+    "pcsx_rearmed/.gitmodules",
+    "pcsx_rearmed/deps/libchdr/.github/workflows/cmake.yml",
+    "pcsx_rearmed/deps/libretro-common/.gitignore",
+    "pcsx_rearmed/deps/libretro-common/samples/core_options/example_translation/translation scripts/.github/workflows/crowdin_intl.yml",
+    "pcsx_rearmed/deps/libretro-common/samples/core_options/example_translation/translation scripts/.github/workflows/crowdin_prep.yml",
+    "pcsx_rearmed/deps/libretro-common/samples/core_options/example_translation/translation scripts/intl/.gitignore",
+    "pcsx_rearmed/deps/lightning/.gitattributes",
+    "pcsx_rearmed/deps/lightning/.gitignore",
+    "pcsx_rearmed/deps/lightning/.gitmodules",
+    "pcsx_rearmed/deps/lightning/check/.gitignore",
+    "pcsx_rearmed/deps/lightning/doc/.gitignore",
+    "pcsx_rearmed/deps/lightning/gnulib-lib/.gitignore",
+    "pcsx_rearmed/deps/lightning/m4/.gitignore",
+    "pcsx_rearmed/deps/lightrec/.gitignore",
+    "pcsx_rearmed/deps/mman/.gitignore",
+    "pcsx_rearmed/deps/mman/.vs/mman/v14/.suo",
+    "pcsx_rearmed/deps/mman/mman.vcxproj.user",
+    "pcsx_rearmed/frontend/libpicofe (symlink/ausente)"
+   ]
+  },
+  "yawm": {
+   "path": "yawm",
+   "upstream": "modmii/YAWM-ModMii-Edition",
+   "ref": "62205f9ab507cdceae94c77197b1b459f0276d39",
+   "license": "GPL-2.0",
+   "files": 68,
+   "bytes": 608794,
+   "binary_files": {
+    "data/appboot.bin": {
+     "sha256": "1484b01083d2b34123539215d016413f421bec9f6d171055ae7da8028009cf70",
+     "bytes": 182432
+    },
+    "data/background": {
+     "sha256": "27b07fe76247da99b120db27059bed425a61f08b77d7625b1b1aa29b2078f71d",
+     "bytes": 72067
+    },
+    "data/ehcmodule.elf": {
+     "sha256": "fba73ad5e88c1a8309de40eb42573f9447ea30dab78dbd84d33c44b734651c4c",
+     "bytes": 25614
+    },
+    "lib/libwiidrc.a": {
+     "sha256": "dba70c2c06aeec77c72c4f98d5fee67a58356e00c58bd362f2125c3003d0f87f",
+     "bytes": 14232
+    },
+    "lib/libwiilight.a": {
+     "sha256": "91df39fdf7ba1c98dd0f6f50fe3d1d73e7373ff2ce8a72464114275cae87d94b",
+     "bytes": 8420
+    },
+    "yawmME/icon.png": {
+     "sha256": "4c067db0d72568f0e7b9572971ac0fceba1a5676a0ceb8cd61dc14e3518f8349",
+     "bytes": 10104
+    }
+   },
+   "shared_files": {},
+   "pruned": [
+    ".github/workflows/main.yml",
+    ".gitignore"
+   ]
+  },
+  "libsmb2": {
+   "path": "libsmb2",
+   "upstream": "dborth/libsmb2",
+   "ref": "30b3f7b852f530082ad5675c65e7e0401d6db2d9",
+   "license": "LGPL-2.1/BSD-2-Clause",
+   "files": 369,
+   "bytes": 4287357,
+   "binary_files": {},
+   "shared_files": {},
+   "pruned": [
+    ".github/workflows/ccpp.yml",
+    ".github/workflows/codeql.yml",
+    ".github/workflows/esp_upload_component.yml",
+    ".gitignore"
+   ]
+  },
+  "libwupc": {
+   "path": "libwupc",
+   "upstream": "FIX94/libwupc",
+   "ref": "24145b35dbc2c1950f6f48079d577acc7efb0c4d",
+   "license": "sem licenca declarada no upstream",
+   "files": 6,
+   "bytes": 52974,
+   "binary_files": {
+    "lib/libwupc.a": {
+     "sha256": "e00957bb76558adaba4ef40cb13c2084c6a974ec05e6b1a5376f25225d6bedff",
+     "bytes": 38688
+    }
+   },
+   "shared_files": {},
+   "pruned": []
+  },
+  "libwiidrc": {
+   "path": "libwiidrc",
+   "upstream": "FIX94/libwiidrc",
+   "ref": "4e156201db17231ec6664d66e478151a859f8c5b",
+   "license": "MIT",
+   "files": 8,
+   "bytes": 20469,
+   "binary_files": {},
+   "shared_files": {},
+   "pruned": []
+  }
+ }
+}

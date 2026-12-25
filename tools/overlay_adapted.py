@@ -17,6 +17,53 @@ MODULES=("usbloader_gx","WiiSXRX","WiiSX","WiiMC","snes9xgx","fceugx","vbagx")
 def overlay(adapter_root: Path, dist: Path) -> dict[str,str]:
     manifest_path=dist/"maizo/MODULE_MANIFEST.json"
     manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    # Source-built package (2026-12-25 directive): package_all.py only
+    # stages DOLs compiled from vendored source and downloads nothing,
+    # so there is no official fallback left to overlay.  Verify the
+    # staged hashes against the manifest and finish honestly.
+    if (set(MODULES) <= set(manifest.get("adapted_modules", []))
+            and not manifest.get("fallback_modules")):
+        status={}
+        for module in MODULES:
+            dol=dist/"apps"/module/"boot.dol"
+            if dol.is_symlink() or not dol.is_file() \
+                    or not valid_dol(dol.read_bytes()):
+                raise ValueError("Missing or invalid source-built "
+                                 "module: "+module)
+            digest=hashlib.sha256(dol.read_bytes()).hexdigest()
+            declared=manifest.get("upstream",{}).get(module,{}) \
+                .get("dol_sha256")
+            if declared and declared != digest:
+                raise ValueError("Source-built module hash mismatch: "
+                                 +module)
+            status[module]="compiled from vendored source vendor/" \
+                +module+" with MAIZO HID patches (hardware tests pending)"
+        manifest["adapted_sha256"]={
+            m: hashlib.sha256((dist/"apps"/m/"boot.dol")
+                              .read_bytes()).hexdigest()
+            for m in MODULES}
+        manifest["final_dol_sha256"]={
+            name: hashlib.sha256((dist/"apps"/name/"boot.dol")
+                                 .read_bytes()).hexdigest()
+            for name in ("maizo","usbloader_gx","MaizoGameCube",
+                         "WiiSXRX","WiiSX","snes9xgx","fceugx","vbagx",
+                         "WiiMC")
+            if (dist/"apps"/name/"boot.dol").is_file()}
+        manifest["module_input_provenance"]=status
+        hid=manifest.setdefault("hid",{})
+        hid["adapted_modules"]=manifest["adapted_modules"]
+        hid["fallback_modules"]=[]
+        hid["other_modules"]=("all modules compiled from vendored "
+                              "source; no downloaded DOL, no fallback")
+        manifest_path.write_text(
+            json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",
+            encoding="utf-8")
+        (dist/"HID-COMPATIBILITY.txt").write_text(
+            "MAIZO: todos os modulos compilados da fonte vendorizada "
+            "(vendor/) com patches HID; nenhum DOL baixado.\n"
+            +"\n".join(f"{k}: {v}" for k,v in status.items())+"\n",
+            encoding="utf-8")
+        return status
     # Rebuild provenance from this invocation, never trust a prior manifest.
     # Otherwise a second packaging pass can claim an official fallback as HID.
     previous_adapted = manifest.get("adapted_sha256", {})

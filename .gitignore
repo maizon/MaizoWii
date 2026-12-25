@@ -1,6 +1,6 @@
-build/
+__pycache__/
 boot.dol
 boot.elf
 boot.map
+build/
 dist/
-__pycache__/

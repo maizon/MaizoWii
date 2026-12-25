@@ -38,3 +38,21 @@ No external emulator binaries or game content are bundled in this repository.
   mapeamento (troca de extensao em runtime, IR absoluto no stick
   direito, shake sintetico); nenhum codigo copiado — a emulacao WPAD
   do MaizoWii e codigo novo GPL-2.0-or-later.
+
+## Fonte vendorizada em vendor/ (2026-12-25)
+
+Todos os modulos do pacote moram como CODIGO-FONTE neste repositorio
+(diretiva do Maicon: nenhum DOL baixado). Arvores upstream pinadas,
+com ref/licenca/SHA-256 em vendor/MANIFEST.json e proveniencia em
+vendor/<modulo>/VENDOR_PROVENANCE.md: usbloader_gx (wiidev, GPL-3.0),
+WiiSXRX (niuus, GPL), WiiSX (emukidid/pcsxgc, GPL-2.0), snes9xgx /
+fceugx / vbagx (dborth, GPL), yawm (modmii, GPL-2.0), libsmb2
+(dborth, LGPL-2.1/BSD-2-Clause), libwupc (FIX94, sem licenca
+declarada no upstream), libwiidrc (FIX94, MIT). Arquivos binarios do
+upstream ficam em base64 (<nome>.b64) e sao decodificados com
+verificacao de SHA-256 na compilacao. Perfis de controle em
+vendor/nintendont-controllers/ vem do FIX94/Nintendont (GPL-2.0).
+Pacotes portlib em vendor/wii-curl/ (AndrewPiroli/wii-curl; curl
+MIT-like, mbedTLS Apache-2.0) sao a excecao binaria documentada.
+WiiMC e MaizoGameCube ainda nao moram no repo: motivos exatos em
+docs/BUILD_OFFLINE.md.

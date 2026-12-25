@@ -11,7 +11,11 @@ class WiiRealBootRegressions(unittest.TestCase):
         package = (ROOT / "tools/package_all.py").read_text()
         launch = (ROOT / "source/launch.c").read_text()
         settings = (ROOT / "source/settings.c").read_text()
-        self.assertIn("Beta_4.2.2", package)
+        # WiiSX 4.2.2-era source now lives in vendor/WiiSX (pinned ref
+        # in vendor/MANIFEST.json); package_all downloads no DOL.
+        manifest = (ROOT / "vendor/MANIFEST.json").read_text()
+        self.assertIn("emukidid/pcsxgc", manifest)
+        self.assertNotIn("urllib", package)
         self.assertIn("resolve_ps1_wiisx", launch)
         self.assertIn("n.VideoScale=", launch)
         self.assertIn("n.VideoOffset=", launch)
