@@ -110,7 +110,7 @@ def apply(source: Path) -> None:
             "LIBS\t:= -lmxml -ltinysmb -lpng -lfat -lwiikeyboard "
             "-lwiidrc -lwiiuse -lbte -logc -lm -lz -lwiilight",
             "LIBS\t:= -logc -lwiikeyboard -lwiiuse -lbte -lmxml "
-            "-ltinysmb -lpng -lfat -lwiidrc -lm -lz -lwiilight",
+            "-ltinysmb -lpng -lfat -lwiidrc -lm -lz -lwiilight -logc",
             "YAWM cluster libogc SDA sections near anchor")
         makefile.write_text(make_src)
     menu.write_text(text)

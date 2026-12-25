@@ -945,6 +945,9 @@ def patch_wiisx(root: Path):
     patch_file(root,"PeopsSoftGPU/drawGX.c",video_game)
     install_game_video(root,"Gamecube/libgui")
     def wiisxrx_tv(t):
+        t=replace_once(t,'#include "GraphicsGX.h"',
+            '#include "GraphicsGX.h"\n#include "maizo_tv_standard.inc"',
+            "WiiSXRX TV include")
         return replace_once(t,
             '\tVIDEO_Configure(vmode);',
             '\tstatic GXRModeObj maizo_wiisxrx_tv;\n'

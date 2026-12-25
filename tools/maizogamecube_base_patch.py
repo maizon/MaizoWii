@@ -486,4 +486,27 @@ if app.is_file():
     if old in t:
         app.write_text(t.replace(
             old, "int (**main)(char **dst, u32 *size, u32 *offset)"))
+# libogc 3.x removed ogc/lwp_threads.h and the private thread
+# teardown symbols the loader used. Provide declarations plus
+# minimal compat definitions (interrupt-off jump for stubhaxx exit;
+# thread close-all is a no-op because the kernel takes over).
+shim = root / "loader/include/ogc/lwp_threads.h"
+shim.parent.mkdir(parents=True, exist_ok=True)
+shim.write_text(
+    "#pragma once\n"
+    "/* MAIZO libogc3 compat: private LWP teardown declarations. */\n"
+    "void __lwp_thread_closeall(void);\n"
+    "void __lwp_thread_stopmultitasking(void (*stub)(void));\n"
+    "void __exception_closeall(void);\n")
+compat = root / "loader/source/maizo_libogc3_compat.c"
+compat.write_text(
+    "/* MAIZO libogc3 compat definitions (see lwp_threads.h shim). */\n"
+    "#include <ogc/irq.h>\n"
+    "void __lwp_thread_closeall(void) {}\n"
+    "void __exception_closeall(void) {}\n"
+    "void __lwp_thread_stopmultitasking(void (*stub)(void)) {\n"
+    "    IRQ_Disable();\n"
+    "    if (stub) stub();\n"
+    "    while (1) {}\n"
+    "}\n")
 print("Maizo UI patch applied successfully")
