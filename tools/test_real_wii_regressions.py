@@ -52,10 +52,15 @@ class WiiRealBootRegressions(unittest.TestCase):
         self.assertIn("config.video_backend=0;", main)
         self.assertIn("media_ready&&module_available(SYSTEM_GC)", main)
 
-    def test_start_opens_selected_console_settings_on_modern_home(self):
+    def test_start_opens_options_menu_with_general_and_system(self):
         main = (ROOT / "source/main.c").read_text()
+        # START opens the options menu; general + per-system + per-game
+        # are all reachable from it (general was unreachable before).
+        self.assertIn("open_menu();", main)
+        self.assertIn("state.settings_global=1;", main)
         self.assertIn("state.settings_global=0;", main)
-        self.assertIn("if(state.page==PAGE_HOME)state.settings_row=2;", main)
+        self.assertIn("OPCOES GERAIS DO FRONTEND",
+                      (ROOT / "source/settings.c").read_text())
 
     def test_bootstub_clears_header_bss(self):
         stub = (ROOT / "bootstub/stub.c").read_text()

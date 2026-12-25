@@ -6,7 +6,7 @@ include $(DEVKITPPC)/wii_rules
 
 SOURCES := $(wildcard source/*.c)
 OBJECTS := $(patsubst source/%.c,build/%.o,$(SOURCES)) build/bootstub_bytes.o build/ca_bundle.o
-CFLAGS := -O2 -g -Wall -Wextra -Wno-unused-parameter $(MACHDEP) -Iinclude -I$(LIBOGC_INC) -I$(DEVKITPRO)/portlibs/wii/include -I$(DEVKITPRO)/portlibs/ppc/include -I$(DEVKITPRO)/portlibs/ppc/include/libpng16
+CFLAGS := -O2 -g -Wall -Wextra -MMD -MP -Wno-unused-parameter $(MACHDEP) -Iinclude -I$(LIBOGC_INC) -I$(DEVKITPRO)/portlibs/wii/include -I$(DEVKITPRO)/portlibs/ppc/include -I$(DEVKITPRO)/portlibs/ppc/include/libpng16
 # Old wii-curl libwiisocket duplicates inet_ntop/inet_pton already provided by
 # libogc 3.2. Keep legacy first definition to satisfy its dependent archive.
 LDFLAGS := -g $(MACHDEP) -Wl,-Map,boot.map -Wl,--allow-multiple-definition -L$(DEVKITPRO)/portlibs/wii/lib -L$(DEVKITPRO)/portlibs/ppc/lib -L$(LIBOGC_LIB)
@@ -20,6 +20,7 @@ build:
 
 build/%.o: source/%.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
+-include $(OBJECTS:.o=.d)
 
 build/ca_bundle.o: source/ca_bundle.S data/cacert.pem | build
 	$(CC) $(MACHDEP) -c $< -o $@

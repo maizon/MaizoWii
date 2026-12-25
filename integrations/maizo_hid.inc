@@ -37,6 +37,7 @@ static int mh_auto_active=0;
 static volatile unsigned mh_report_count=0,mh_read_errors=0;
 static volatile unsigned mh_last_report_id=0;
 static s32 mh_fd=-1;
+static u32 mh_device_id=0;
 static u8 mh_ep=0x81, mh_len=8;
 static unsigned mh_decode_size=0;
 static u16 mh_vid=0,mh_pid=0,mh_seen_vid=0,mh_seen_pid=0;
@@ -191,9 +192,10 @@ static void mh_decode(const unsigned char*d,int chan,int size){
    mh_report_buttons[chan]=0;mh_ax[chan]=mh_ay[chan]=0;
    mh_rx[chan]=mh_ry[chan]=0;mh_read_errors++;return;
   }
+  /* Generic order: 1=A 2=B 3=X 4=Y 5=L 6=R 7=Select 8=Start 9=L3 10=R3 */
   const u16 buttons[]={PAD_BUTTON_A,PAD_BUTTON_B,PAD_BUTTON_X,
    PAD_BUTTON_Y,PAD_TRIGGER_L,PAD_TRIGGER_R,PAD_TRIGGER_Z,
-   PAD_TRIGGER_Z,PAD_TRIGGER_Z,PAD_BUTTON_START};
+   PAD_BUTTON_START,PAD_TRIGGER_L,PAD_TRIGGER_R};
   u32 mask=0;
   for(unsigned i=0;i<10;i++)
    if(st.buttons&(1u<<i))mask|=buttons[i];
@@ -253,8 +255,11 @@ static s32 mh_report_cb(s32 result,void *unused){
    * only available bound. Positive transfer sizes take precedence. */
   unsigned received=result>0?(unsigned)result:(unsigned)mh_len;
   if(received>mh_len)received=mh_len;
-  if(maizo_route_reports(mh_profile.multiin,mh_profile.multivalue,
+  if(!maizo_route_reports(mh_profile.multiin,mh_profile.multivalue,
                           mh_report,received,&routes)){
+   for(int i=0;i<4;i++)mh_report_buttons[i]=0; /* never stuck buttons */
+   mh_read_errors++;
+  }else{
    for(unsigned i=0;i<routes.count;i++){
     MaizoReportSlice p=routes.slice[i];
     if(p.port>=4||p.length==0||
@@ -280,7 +285,7 @@ static void mh_attach(void){
   usb_device_entry list[32] ATTRIBUTE_ALIGN(32);u8 count=0;
   u8 filter=pass?0:USB_CLASS_HID;
   if(USB_GetDeviceList(list,32,filter,&count)<0)continue;
- for(int i=0;i<count;i++){
+ for(int i=0;i<count&&i<32;i++){
   int known=mh_load_profile(list[i].vid,list[i].pid);
   if(pass&&!known)continue;
   mh_seen_vid=list[i].vid;mh_seen_pid=list[i].pid;
@@ -337,7 +342,7 @@ static void mh_attach(void){
   if(known&&mh_profile.multiin==3 &&
      (mh_profile.multivalue<1 || mh_profile.multivalue>mh_len))ok=0;
   if(!ok){mh_auto_active=0;USB_CloseDevice(&fd);continue;}
-  mh_fd=fd;mh_vid=list[i].vid;mh_pid=list[i].pid;mh_dead=0;
+  mh_fd=fd;mh_device_id=list[i].device_id;mh_vid=list[i].vid;mh_pid=list[i].pid;mh_dead=0;
   mh_profile_source=known?1:(mh_auto_active?2:0);
   for(int j=0;j<4;j++){mh_live[j]=0;mh_report_buttons[j]=0;
    mh_buttons[j]=0;mh_previous[j]=0;}
@@ -349,6 +354,128 @@ static void mh_attach(void){
  }
  } /* fallback to known vendor-class device only after HID pass */
 }
+
+#ifdef MAIZO_FRONTEND_KEYBOARD
+/* ---- USB keyboard (HID boot protocol), frontend only ----
+ * A second HID device next to the gamepad: the IOS USB stack allows
+ * several open devices, so a keyboard and a gamepad (or a hub with
+ * both) work together. Only boot-protocol keyboards are claimed
+ * (interface class 3, subclass 1, protocol 1); report-protocol-only
+ * keyboards are left alone instead of guessed. Adapted DOLs do not
+ * define MAIZO_FRONTEND_KEYBOARD and are unchanged. */
+static s32 mk_fd=-1;
+static u8 mk_ep=0x81,mk_len=8;
+static u16 mk_vid=0,mk_pid=0;
+static volatile unsigned mk_reports=0;
+static volatile int mk_dead=0,mk_live=0;
+static unsigned char mk_report[16] ATTRIBUTE_ALIGN(32);
+static volatile unsigned char mk_keys[6]={0,0,0,0,0,0};
+static volatile unsigned char mk_mod=0;
+/* Newly pressed usages (with shift flag in bit 8) for typing. */
+static volatile unsigned mk_queue[32];
+static volatile unsigned mk_q_head=0,mk_q_tail=0;
+static s32 mk_cb(s32 result,void *unused){
+ (void)unused;
+ if(!mh_running||mk_fd<0)return 0;
+ if(result>=0){
+  unsigned received=result>0?(unsigned)result:(unsigned)mk_len;
+  if(received>=8){
+   mk_reports++;mk_live=1;
+   unsigned char mod=mk_report[0];
+   for(int i=0;i<6;i++){
+    unsigned char usage=mk_report[2+i];
+    if(usage<4)continue; /* 0 empty, 1 rollover error */
+    int was=0;
+    for(int j=0;j<6;j++)if(mk_keys[j]==usage)was=1;
+    if(!was){
+     unsigned next=(mk_q_head+1)&31;
+     if(next!=mk_q_tail){
+      mk_queue[mk_q_head]=usage|((mod&0x22)?0x100u:0u);
+      mk_q_head=next;
+     }
+    }
+   }
+   for(int i=0;i<6;i++)mk_keys[i]=mk_report[2+i];
+   mk_mod=mod;
+  }
+  if(USB_ReadIntrMsgAsync(mk_fd,mk_ep,mk_len,mk_report,mk_cb,NULL)<0)
+   mk_dead=1;
+ }else{
+  mk_live=0;mk_dead=1;
+  for(int i=0;i<6;i++)mk_keys[i]=0;
+  mk_mod=0;
+ }
+ return 0;
+}
+static void mk_attach(void){
+ usb_device_entry list[32] ATTRIBUTE_ALIGN(32);u8 count=0;
+ if(USB_GetDeviceList(list,32,USB_CLASS_HID,&count)<0)return;
+ for(int i=0;i<count&&i<32;i++){
+  if(mh_fd>=0&&list[i].device_id==mh_device_id)continue;
+  s32 fd=-1;
+  if(USB_OpenDevice(list[i].device_id,list[i].vid,list[i].pid,&fd)<0||fd<0)
+   continue;
+  usb_devdesc desc;int ok=0;memset(&desc,0,sizeof(desc));
+  u8 iface=0;
+  if(USB_GetDescriptors(fd,&desc)>=0){
+   for(int c=0;c<desc.bNumConfigurations&&!ok;c++){
+    usb_configurationdesc*cfg=&desc.configurations[c];
+    for(int j=0;j<cfg->bNumInterfaces&&!ok;j++){
+     usb_interfacedesc*it=&cfg->interfaces[j];
+     if(it->bInterfaceClass!=USB_CLASS_HID||
+        it->bInterfaceSubClass!=1||it->bInterfaceProtocol!=1)
+      continue; /* boot keyboard only */
+     for(int k=0;k<it->bNumEndpoints;k++){
+      usb_endpointdesc*e=&it->endpoints[k];
+      if((e->bEndpointAddress&0x80)&&(e->bmAttributes&3)==3){
+       unsigned packet=e->wMaxPacketSize&0x07ffu;
+       if(packet<8||packet>sizeof(mk_report))continue;
+       mk_ep=e->bEndpointAddress;mk_len=(u8)packet;
+       iface=it->bInterfaceNumber;ok=1;break;
+      }
+     }
+    }
+   }
+   USB_FreeDescriptors(&desc);
+  }
+  if(!ok){USB_CloseDevice(&fd);continue;}
+  /* SET_PROTOCOL(boot) + SET_IDLE(0): standard HID class requests.
+   * Failure is non-fatal; many keyboards default to boot reports. */
+  USB_WriteCtrlMsg(fd,0x21,0x0b,0,iface,0,NULL);
+  USB_WriteCtrlMsg(fd,0x21,0x0a,0,iface,0,NULL);
+  mk_fd=fd;mk_vid=list[i].vid;mk_pid=list[i].pid;mk_dead=0;mk_live=0;
+  for(int j=0;j<6;j++)mk_keys[j]=0;
+  mk_mod=0;mk_q_head=mk_q_tail=0;
+  if(USB_ReadIntrMsgAsync(fd,mk_ep,mk_len,mk_report,mk_cb,NULL)<0){
+   mk_fd=-1;USB_CloseDevice(&fd);continue;
+  }
+  return;
+ }
+}
+static void mk_tick(void){
+ if(mk_dead&&mk_fd>=0){
+  s32 fd=mk_fd;mk_fd=-1;mk_dead=0;mk_live=0;
+  for(int i=0;i<6;i++)mk_keys[i]=0;
+  mk_mod=0;
+  USB_CloseDevice(&fd);
+ }
+ if(mk_fd<0&&(mh_frame%120==61))mk_attach();
+}
+static void mk_shutdown(void){
+ s32 fd=mk_fd;mk_fd=-1;mk_dead=0;mk_live=0;
+ for(int i=0;i<6;i++)mk_keys[i]=0;
+ mk_mod=0;
+ if(fd>=0)USB_CloseDevice(&fd);
+}
+static int maizo_kbd_connected(void){return mk_fd>=0&&mk_live;}
+static unsigned maizo_kbd_pop(void){ /* usage|shift<<8, 0 = empty */
+ if(mk_q_tail==mk_q_head)return 0;
+ unsigned v=mk_queue[mk_q_tail];
+ mk_q_tail=(mk_q_tail+1)&31;
+ return v;
+}
+#endif /* MAIZO_FRONTEND_KEYBOARD */
+
 static void maizo_hid_tick(void){
  static int initialized=0;mh_frame++;
  if(!mh_enabled){
@@ -367,6 +494,9 @@ static void maizo_hid_tick(void){
   mh_buttons[i]=mh_live[i]?mh_report_buttons[i]:0;
  }
  if(mh_fd<0&&(mh_frame%120==1))mh_attach();
+#ifdef MAIZO_FRONTEND_KEYBOARD
+ mk_tick();
+#endif
 }
 static int maizo_hid_connected(int chan){return chan>=0&&chan<4&&mh_live[chan];}
 static u16 maizo_hid_held(int chan){return maizo_hid_connected(chan)?(u16)mh_buttons[chan]:0;}
@@ -380,6 +510,9 @@ static s8 maizo_hid_substickY(int chan,s8 native){return maizo_hid_connected(cha
 /* Every DOL owns its own USB stack; avoid leaving async HID reads alive when
  * an application shuts down or replaces its IOS. */
 static void maizo_hid_shutdown(void){
+#ifdef MAIZO_FRONTEND_KEYBOARD
+ mk_shutdown();
+#endif
  int was_running=mh_running;
  mh_running=0;mh_dead=0;
  s32 fd=mh_fd;mh_fd=-1;

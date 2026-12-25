@@ -51,7 +51,7 @@ class PremiumUpdateContracts(unittest.TestCase):
         ui = source("source/ui.c")
         self.assertIn("home_selected[SYSTEM_COUNT]", app)
         self.assertIn("state.home_selected[state.system]=state.selected", main)
-        home = main.split("/* Library shows all games. No favorites filter. */", 1)[1].split(
+        home = main.split("/* Modern home:", 1)[1].split(
             "if(state.page==PAGE_SETTINGS){", 1)[0]
         self.assertIn("if(i->up)change_system(-1)", home)
         self.assertIn("if(i->down)change_system(1)", home)

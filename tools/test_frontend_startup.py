@@ -95,7 +95,7 @@ class WiiFrontendBootSafety(unittest.TestCase):
         self.assertIn("video_backend_v2",config)
         self.assertIn("if(!backend_v2)c->video_backend=1;",config)
         self.assertIn('video_backend=%u',config)
-        self.assertIn("case SYSTEM_COUNT:return 9",settings)
+        self.assertIn("case SYSTEM_COUNT:return 21",settings)
         self.assertIn('GX (PADRAO)',settings)
         self.assertIn("RENDERIZADOR GRAFICO",settings)
         self.assertIn("maizo_video_backend_select(requested)",main)

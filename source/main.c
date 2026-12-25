@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 static Library library_state;
 static Config config;
 static State state;
@@ -203,7 +204,15 @@ static void clamp_selection(void){
 }
 static void change_system(int diff){
  if(state.page==PAGE_HOME)state.home_selected[state.system]=state.selected;
- state.system=(System)((state.system+SYSTEM_COUNT+diff)%SYSTEM_COUNT);
+ int step=diff<0?-1:1;
+ System next=state.system;
+ for(int tries=0;tries<SYSTEM_COUNT;tries++){
+  next=(System)((next+SYSTEM_COUNT+step*(tries?1:abs(diff)))%SYSTEM_COUNT);
+  if(!config.hide_empty_systems||library_state.scanning)break;
+  if(library_total(&library_state,next,"",0)>0)break;
+  /* all empty: full cycle lands back on a valid system */
+ }
+ state.system=next;
  state.selected=state.page==PAGE_HOME?state.home_selected[state.system]:0;
  state.scroll=0;state.favorites=0;state.search[0]=0;
  if(state.page==PAGE_DETAIL)state.page=PAGE_LIBRARY;
@@ -247,11 +256,54 @@ static void close_settings(void){
   }
  }
 }
+static void apply_input_tuning(void);
+static void reindex_library(void);
+static void open_covers(int global);
+static void show_info(const char*text,Page back);
+static void show_about(Page back);
 static void option_change(int dir){
  System scope=state.settings_global?SYSTEM_COUNT:state.system;
- if(state.settings_row>=settings_count(scope)-1){
-  close_settings();return;
+ int action=settings_action(scope,state.settings_row);
+ if(action){
+  if(action==7){close_settings();return;}
+  if(dir<0)return; /* LEFT never triggers an action row */
+  switch(action){
+  case 1: /* covers (media/homebrew: honest rescan instead) */
+   if(!state.settings_global&&
+      (state.system==SYSTEM_MEDIA||state.system==SYSTEM_HB)){
+    reindex_library();state.page=PAGE_LIBRARY;return;
+   }
+   open_covers(state.settings_global);return;
+  case 2:state.calibration_row=0;state.page=PAGE_CALIBRATION;return;
+  case 3:state.page=PAGE_HID;return;
+  case 4:reindex_library();state.page=PAGE_HOME;state.in_system=0;return;
+  case 5:show_about(PAGE_SETTINGS);return;
+  case 6: /* reset defaults, two-step confirm */
+   if(!state.reset_armed){
+    state.reset_armed=1;
+    show_info("RESTAURAR PADROES? APERTE A DE NOVO NESTA LINHA PARA CONFIRMAR. B CANCELA.",
+              PAGE_SETTINGS);
+    return;
+   }
+   state.reset_armed=0;
+   config_defaults(&config);
+   library_set_sort(config.sort_mode);library_resort(&library_state);
+   apply_input_tuning();
+   maizo_video_force_vi704(config.force_vi704);
+   maizo_video_frontend_tv_select(config.tv_global);
+   maizo_video_frontend_select(config.frontend_video_mode);
+   maizo_video_set_calibration(0,0,100,100);
+   if(!maizo_video_backend_select(config.video_backend))
+    config.video_backend=0;
+   if(config_save(&config))
+    show_info("PADROES RESTAURADOS.",PAGE_SETTINGS);
+   else
+    show_info("PADROES APLICADOS, MAS NAO SALVOS NO USB/SD.",PAGE_SETTINGS);
+   return;
+  }
+  return;
  }
+ state.reset_armed=0;
  if(state.settings_for_game && state.settings_row<2)return;
  Config*active=state.settings_for_game?&state.game_config:&config;
  if(scope==SYSTEM_COUNT&&settings_is_tv_standard(scope,state.settings_row)&&!state.settings_for_game){
@@ -289,6 +341,13 @@ static void option_change(int dir){
    }
    if(scope==SYSTEM_COUNT && state.settings_row==2)
     maizo_video_force_vi704(config.force_vi704);
+   if(scope==SYSTEM_COUNT){
+    if(state.settings_row==6){
+     library_set_sort(config.sort_mode);library_resort(&library_state);
+     state.selected=state.scroll=0;
+    }
+    if(state.settings_row>=11&&state.settings_row<=13)apply_input_tuning();
+   }
    if(!state.tv_preview_pending && config_save(&config) &&
       scope==SYSTEM_GC)module_sync_nintendont(&config,NULL);
   }
@@ -341,6 +400,98 @@ static void play_game(int index,Page back){
   state.info_return=back;state.page=PAGE_INFO;
  }
 }
+
+static void apply_input_tuning(void){
+ input_set_tuning(config.input_repeat_delay,config.input_repeat_rate,
+                  config.input_deadzone);
+}
+static void reindex_library(void){
+ mount_storage(0);
+ state.storage_usb=storage_usb;state.storage_sd=storage_sd;
+ input_storage_ready(media_ready);
+ module_refresh_available();
+ cover_reset();
+ if(media_ready)library_begin(&library_state);
+ else library_end(&library_state);
+ state.selected=state.scroll=0;
+}
+static void open_covers(int global){
+ state.settings_global=global;
+ state.covers_row=0;
+ state.covers_mask=global?0x7fu:(1u<<state.system);
+ state.covers_mode=0;
+ state.covers_single=global?-1:
+  library_visible(&library_state,state.system,state.search,
+                  state.favorites,state.selected);
+ inspect_cover_library();state.page=PAGE_COVER_PICK;
+}
+static void show_info(const char*text,Page back){
+ snprintf(state.info,sizeof(state.info),"%s",text);
+ state.info_return=back;state.page=PAGE_INFO;
+}
+static void show_about(Page back){
+ show_info("MAIZOWII - FRONTEND HOMEBREW PARA WII. "
+  "CONTROLES: WIIMOTE, NUNCHUK, CLASSIC, GAMECUBE, USB HID E TECLADO USB. "
+  "START ABRE O MENU DE OPCOES; HOME VOLTA PARA A TELA INICIAL.",back);
+}
+static int current_game_index(void){
+ if(state.page==PAGE_DETAIL)return state.detail;
+ return library_visible(&library_state,state.system,state.search,
+                        state.favorites,state.selected);
+}
+static void toggle_favorite(int idx){
+ if(idx<0||idx>=library_state.count)return;
+ library_state.games[idx].favorite=!library_state.games[idx].favorite;
+ if(!favorites_save(&library_state))
+  show_info("FAVORITO ALTERADO, MAS NAO SALVO NO USB/SD.",state.page);
+ else if(config.sort_mode==1)library_resort(&library_state);
+}
+static void open_menu(void){
+ state.menu_return_page=state.page;
+ state.menu_row=0;state.reset_armed=0;
+ state.page=PAGE_MENU;
+}
+static void handle_menu(const Input*i){
+ if(i->back||i->settings){state.page=(Page)state.menu_return_page;return;}
+ if(i->up)state.menu_row=(state.menu_row+MAIZO_MENU_COUNT-1)%MAIZO_MENU_COUNT;
+ if(i->down)state.menu_row=(state.menu_row+1)%MAIZO_MENU_COUNT;
+ if(i->page_up)state.menu_row=0;
+ if(i->page_down)state.menu_row=MAIZO_MENU_COUNT-1;
+ if(!i->accept)return;
+ Page from=(Page)state.menu_return_page;
+ switch(state.menu_row){
+ case 0: /* general frontend options */
+  state.settings_for_game=0;state.settings_global=1;
+  state.settings_return=from;state.settings_row=0;
+  state.page=PAGE_SETTINGS;break;
+ case 1: /* per-system options */
+  state.settings_for_game=0;state.settings_global=0;
+  state.settings_return=from;state.settings_row=2;
+  state.page=PAGE_SETTINGS;break;
+ case 2:{ /* per-game options */
+  int idx=current_game_index();
+  if(idx<0){show_info("NENHUM JOGO SELECIONADO.",PAGE_MENU);break;}
+  state.detail=idx;
+  config_game_load(&state.game_config,&config,&library_state.games[idx]);
+  state.settings_for_game=1;state.settings_global=0;
+  state.settings_return=from;state.settings_row=2;
+  state.page=PAGE_SETTINGS;break;}
+ case 3:open_covers(1);break;
+ case 4:
+  state.settings_global=1;state.settings_return=from;
+  state.calibration_row=0;state.page=PAGE_CALIBRATION;break;
+ case 5:
+  state.settings_global=1;state.settings_return=from;
+  state.page=PAGE_HID;break;
+ case 6:reindex_library();state.page=PAGE_HOME;state.in_system=0;break;
+ case 7:
+  state.favorites=!state.favorites;
+  state.selected=state.scroll=0;
+  state.page=PAGE_LIBRARY;state.in_system=1;break;
+ case 8:show_about(PAGE_MENU);break;
+ default:state.page=from;break;
+ }
+}
 static void handle(const Input*i){
  if(state.page==PAGE_WELCOME){
   if(i->left||i->right)config.theme=(config.theme+6+(i->left?-1:1))%6;
@@ -352,6 +503,32 @@ static void handle(const Input*i){
   }
   return;
  }
+ if(state.page==PAGE_MENU){handle_menu(i);return;}
+ if(i->home){
+  if(state.page==PAGE_HOME){open_menu();return;}
+  if(state.page==PAGE_SETTINGS){
+   if(state.tv_preview_pending){
+    config.tv_global=state.video_previous_tv;
+    maizo_video_frontend_tv_select(config.tv_global);
+    state.tv_preview_pending=0;state.video_preview_frames=0;
+   }
+   close_settings();
+   if(state.page==PAGE_INFO)return; /* save error must be seen */
+  }
+  if(state.page==PAGE_CALIBRATION){
+   if(state.video_preview_frames>0){
+    maizo_video_frontend_select(state.video_previous_mode);
+    config.frontend_video_mode=state.video_previous_mode;
+    state.video_preview_frames=0;
+   }
+   config_save(&config);
+  }
+  if(state.page==PAGE_COVERS)maizo_cover_download_cancel();
+  state.page=PAGE_HOME;state.in_system=0;
+  state.search[0]=0;state.favorites=0;
+  state.selected=state.home_selected[state.system];
+  return;
+ }
  if(state.page==PAGE_CALIBRATION){
   if(i->up&&state.calibration_row>0)state.calibration_row--;
   if(i->down&&state.calibration_row<6)state.calibration_row++;
@@ -360,7 +537,7 @@ static void handle(const Input*i){
    if(state.calibration_row==4 && state.video_preview_frames>0){
     state.video_preview_frames=0;config_save(&config);
    }else if(state.calibration_row==6){
-    state.video_preview_frames=0;config_save(&config);state.page=PAGE_SETTINGS;
+    state.video_preview_frames=0;config_save(&config);if(state.settings_global)state.settings_row=16;state.page=PAGE_SETTINGS;
    }else adjust_calibration(1);
   }
   if(i->back){
@@ -374,7 +551,10 @@ static void handle(const Input*i){
   return;
  }
  if(state.page==PAGE_HID){
-  if(i->back||i->settings||i->accept)state.page=PAGE_SETTINGS;
+  if(i->back||i->settings||i->accept){
+   if(state.settings_global)state.settings_row=14;
+   state.page=PAGE_SETTINGS;
+  }
   return;
  }
  if(state.page==PAGE_COVERS){
@@ -429,7 +609,7 @@ static void handle(const Input*i){
   if(i->tab_next)change_system(1);
  }
  if(i->favorite && state.page==PAGE_LIBRARY){
-  int idx=library_visible(&library_state,state.system,state.search,0,state.selected);
+  int idx=library_visible(&library_state,state.system,state.search,state.favorites,state.selected);
   if(idx>=0){
    state.detail=idx;
    config_game_load(&state.game_config,&config,&library_state.games[idx]);
@@ -438,27 +618,14 @@ static void handle(const Input*i){
   return;
  }
  if(i->settings && state.page!=PAGE_SETTINGS && state.page!=PAGE_SEARCH){
-  state.settings_for_game=0;
-  state.settings_global=0;
-  state.settings_return=state.page;
-  if(state.page==PAGE_HOME)state.settings_row=2;
-  else state.settings_row=state.settings_global?0:2;
-  state.page=PAGE_SETTINGS;
+  open_menu();
   return;
  }
  if(i->search && (state.page==PAGE_LIBRARY||state.page==PAGE_HOME)){state.page=PAGE_SEARCH;state.search_index=1;return;}
  if(i->refresh && state.page==PAGE_HOME){
-  mount_storage(0);
-  state.storage_usb=storage_usb;state.storage_sd=storage_sd;
-  input_storage_ready(media_ready);
-  module_refresh_available();
-  cover_reset();
-  if(media_ready)library_begin(&library_state);
-  else library_end(&library_state);
-  state.selected=state.scroll=0;
+  reindex_library();
   return;
  }
- /* Library shows all games. No favorites filter. */
  if(state.page==PAGE_HOME){
   if(config.layout!=2){
    if(i->left)change_system(-1);
@@ -515,31 +682,18 @@ static void handle(const Input*i){
     return;
    }
   }
-  if(!state.settings_for_game &&
-     state.settings_row==settings_count(scope)-3 && (i->accept||i->right)){
-   if(!state.settings_global&&(state.system==SYSTEM_MEDIA||state.system==SYSTEM_HB)){
-    /* These modules do not expose public boxart providers. Offer a REAL
-     * rescan instead of a misleading or non-functional download control. */
-    library_begin(&library_state);
-    cover_reset();
-    state.selected=state.scroll=0;
-    state.page=PAGE_LIBRARY;
-    return;
-   }
-   state.covers_row=0;
-   state.covers_mask=state.settings_global?0x7fu:(1u<<state.system);
-   state.covers_mode=0;
-   state.covers_single=state.settings_global?-1:library_visible(&library_state,state.system,"",0,state.selected);
-   inspect_cover_library();state.page=PAGE_COVER_PICK;return;
-  }
-  if(state.settings_global && state.settings_row==settings_count(scope)-2 && (i->accept||i->right)){
-   state.calibration_row=0;state.page=PAGE_CALIBRATION;return;
-  }
   if(i->refresh){state.page=PAGE_HID;return;}
-  if(i->up&&state.settings_row>(state.settings_global?0:2))state.settings_row--;
+  if(i->settings){close_settings();return;}
+  int min_row=state.settings_global?0:2;
+  if(i->up&&state.settings_row>min_row)state.settings_row--;
   if(i->down&&state.settings_row<settings_count(scope)-1)state.settings_row++;
-  if(!state.settings_global&&!state.settings_for_game && state.settings_row==settings_count(scope)-2)
-   state.settings_row+=(i->up?-1:1);
+  if(i->page_up)state.settings_row=min_row;
+  if(i->page_down)state.settings_row=settings_count(scope)-1;
+  /* Per-system list hides the calibration row (it lives in general
+   * options); step over it so focus never lands on a hidden row. */
+  if(!state.settings_global&&!state.settings_for_game &&
+     state.settings_row==settings_count(scope)-2)
+   state.settings_row+=(i->up||i->page_up?-1:1);
   if(i->left)option_change(-1);
   if(i->right)option_change(1);
   if(i->accept && !settings_is_tv_standard(scope,state.settings_row))
@@ -564,6 +718,17 @@ static void handle(const Input*i){
   return;
  }
  if(state.page==PAGE_SEARCH){
+  if(i->typed){
+   size_t len=strlen(state.search);
+   if(i->typed=='\b'){if(len)state.search[len-1]=0;}
+   else if(len<sizeof(state.search)-2){
+    char c=i->typed;
+    if(c>='a'&&c<='z')c=(char)(c-'a'+'A');
+    state.search[len]=c;state.search[len+1]=0;
+   }
+   state.selected=state.scroll=0;
+   return;
+  }
   static const char*alphabet=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
   const int n=(int)strlen(alphabet);
   if(i->left)state.search_index=(state.search_index+n-1)%n;
@@ -593,19 +758,46 @@ static void handle(const Input*i){
     if(i->right)state.selected=maizo_nav_move(state.selected,n,columns,1,1);
    }
   }
+  if(n>0&&(i->page_up||i->page_down)){
+   int jump=config.layout==0?32:8;
+   state.selected+=i->page_down?jump:-jump;
+   if(state.selected<0)state.selected=0;
+   if(state.selected>=n)state.selected=n-1;
+  }
   clamp_selection();
-  
+  if(i->refresh){
+   toggle_favorite(library_visible(&library_state,state.system,
+                    state.search,state.favorites,state.selected));
+   clamp_selection();
+   return;
+  }
   if(i->accept){
-   int idx=library_visible(&library_state,state.system,state.search,0,state.selected);
+   int idx=library_visible(&library_state,state.system,state.search,state.favorites,state.selected);
    if(idx>=0)play_game(idx,PAGE_LIBRARY);
   }
-  if(i->back||i->refresh){
-   state.page=PAGE_HOME;state.in_system=0;state.search[0]=0;
+  if(i->back){
+   state.page=PAGE_HOME;state.in_system=0;state.search[0]=0;state.favorites=0;
+   state.selected=state.home_selected[state.system];
   }
   return;
  }
  if(state.page==PAGE_DETAIL){
   if(i->back){state.page=PAGE_LIBRARY;return;}
+  if(i->search||i->refresh){toggle_favorite(state.detail);return;}
+  if(i->left||i->right){
+   int n=total();
+   if(n>0){
+    int pos=0;
+    for(int k=0;k<n;k++)
+     if(library_visible(&library_state,state.system,state.search,
+                        state.favorites,k)==state.detail){pos=k;break;}
+    pos=(pos+n+(i->left?-1:1))%n;
+    int idx=library_visible(&library_state,state.system,state.search,
+                            state.favorites,pos);
+    if(idx>=0){state.detail=idx;state.selected=pos;}
+   }
+   return;
+  }
   if(i->favorite && state.detail>=0 && state.detail<library_state.count){
    config_game_load(&state.game_config,&config,&library_state.games[state.detail]);
    state.settings_for_game=1;state.settings_global=0;state.settings_return=PAGE_DETAIL;
@@ -627,6 +819,8 @@ int main(int argc,char**argv){
   (storage_usb?"USB MONTADO - CARREGANDO DADOS":"SD MONTADO - CARREGANDO DADOS"):
   "ERRO USB E SD - REINSIRA, START/SELECT REVER");
  config_load(&config);
+ library_set_sort(config.sort_mode);
+ apply_input_tuning();
  /* GX is the default renderer. Boot stages above already ran on the safe
   * VI framebuffer, so a GX init failure here falls back to VI cleanly and
   * persists that choice instead of retrying a broken GX every boot. */

@@ -10,8 +10,9 @@ class CandidateContracts(unittest.TestCase):
     def test_start_is_scoped_and_b_returns_home(self):
         main=code("source/main.c"); ui=code("source/ui.c")
         self.assertIn("state.settings_global=0;",main)
-        self.assertIn("if(state.page==PAGE_HOME)state.settings_row=2;",main)
-        self.assertIn("state.settings_return=state.page",main)
+        self.assertIn("state.settings_global=1;",main)
+        self.assertIn("open_menu();",main)
+        self.assertIn("state.settings_return=from",main)
         self.assertIn("settings_count(scope)",main)
         self.assertIn("state.page=PAGE_HOME;state.in_system=0",main)
         self.assertIn("if(modern_typography||u->in_system){",ui)

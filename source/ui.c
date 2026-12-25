@@ -502,14 +502,14 @@ static void footer(const State*u,const Config*c){
   }else if(u->page==PAGE_HOME){
    modern_hint(25,"A","ENTRAR",21);
    modern_hint(139,"SETAS","PLATAFORMAS",39);
-   modern_hint(330,"START","AJUSTES",37);
+   modern_hint(330,"START","MENU",37);
    modern_hint(470,"Z","REINDEXAR",21);
   }else if(u->page==PAGE_LIBRARY){
    modern_hint(25,"A","ABRIR",21);
    modern_hint(116,"Y","DETALHES",21);
    modern_hint(232,"X","BUSCA",21);
-   modern_hint(330,"Z","HOME",21);
-   modern_hint(424,"START","OPCOES",37);
+   modern_hint(330,"Z","FAVORITO",21);
+   modern_hint(424,"START","MENU",37);
    modern_hint(540,"L/R","SISTEMA",33);
   }else if(u->page==PAGE_SETTINGS){
    modern_hint(25,"UP/DN","SELECIONAR",39);
@@ -519,13 +519,18 @@ static void footer(const State*u,const Config*c){
   }else if(u->page==PAGE_DETAIL){
    modern_hint(35,"A","INICIAR",21);
    modern_hint(156,"Y","OPCOES",21);
-   modern_hint(279,"B","BIBLIOTECA",21);
+   modern_hint(279,"X","FAVORITO",21);
+   modern_hint(402,"B","BIBLIOTECA",21);
   }else if(u->page==PAGE_SEARCH){
    modern_hint(25,"D-PAD","NAVEGAR",42);
    modern_hint(163,"A","ESCREVER",21);
    modern_hint(291,"B","APAGAR",21);
    modern_hint(407,"START","RESULTADOS",37);
-  }else if(u->page==PAGE_COVER_PICK){
+  }else if(u->page==PAGE_MENU){
+   modern_hint(35,"UP/DN","NAVEGAR",39);
+   modern_hint(180,"A","ABRIR",21);
+   modern_hint(300,"B","VOLTAR",21);
+ }else if(u->page==PAGE_COVER_PICK){
    modern_hint(35,"UP/DN","NAVEGAR",39);
    modern_hint(180,"A","MARCAR",21);
    modern_hint(300,"B","VOLTAR",21);
@@ -547,15 +552,15 @@ static void footer(const State*u,const Config*c){
  rounded(18,444,604,30,0xff0f171eu);
  rounded(19,445,602,28,surface);
  quad(19,445,602,1,mix_rgb(surface,accent,70),mix_rgb(surface,accent,70));
- const char *msg="A ABRIR  B VOLTAR  L/R SISTEMA  START GERAIS";
+ const char *msg="A ABRIR  B VOLTAR  L/R SISTEMA  START MENU";
  if(u->page==PAGE_LIBRARY)
-  msg="A ABRIR  Y DETALHES  X BUSCA  Z HOME  START SISTEMA";
+  msg="A ABRIR  Y DETALHES  X BUSCA  Z FAVORITO  START MENU";
  else if(u->page==PAGE_HOME)
   msg=c->layout==2?
    "A INICIAR  Y TODOS OS JOGOS  CIMA/BAIXO CATEGORIAS  ESQ/DIR JOGOS":
-   "A ENTRAR  SETAS PLATAFORMAS  START AJUSTES  Z REINDEXAR";
+   "A ENTRAR  SETAS PLATAFORMAS  START MENU  Z REINDEXAR";
  else if(u->page==PAGE_DETAIL)
-  msg="A INICIAR  Y OPCOES DO JOGO  B VOLTAR  START SISTEMA";
+  msg="A INICIAR  Y OPCOES DO JOGO  X FAVORITO  B VOLTAR  START MENU";
  else if(u->page==PAGE_SETTINGS)
   msg="SETAS ALTERAM  A CONFIRMA  B SALVA  Z DIAGNOSTICO";
  else if(u->page==PAGE_COVER_PICK)
@@ -1135,28 +1140,37 @@ static void welcome(const Config*c){
 }
 static void hid_page(const State*u){
  HidDiagnostics d;input_hid_diagnostics(&d);
- title_text(42,90,"DIAGNOSTICO USB HID",1.50f,ink);
+ static const char*devices[]={"WIIMOTE","CLASSIC/NUNCHUK","GAMECUBE",
+                              "USB HID","TECLADO USB"};
+ title_text(42,90,"DIAGNOSTICO DE CONTROLES",1.50f,ink);
  panel(34,124,572,292,surface);
- char s[128];
- snprintf(s,sizeof(s),"CONTROLE  %04X:%04X   %s",d.vid,d.pid,
-   d.connected?"CONECTADO":d.vid?"DESCONECTADO":"NAO DETECTADO");
- label(48,148,s,1.00f,d.connected?0xff9fe7b8u:ink);
- snprintf(s,sizeof(s),"RELATORIOS %u   FALHAS %u   PERFIL %d   ROTEAMENTO MULTIIN %u",
-   d.reports,d.read_errors,d.profile_loaded,d.multiin);
- label(48,178,s,0.94f,muted);
- snprintf(s,sizeof(s),"ENDPOINT %02X   TAMANHO %u",d.endpoint,d.packet_size);
- label(48,204,s,0.94f,muted);
+ char s[160];
+ snprintf(s,sizeof(s),"ULTIMO CONTROLE USADO: %s",
+          devices[d.last_device>=0&&d.last_device<5?d.last_device:0]);
+ label(48,146,s,1.00f,accent);
+ snprintf(s,sizeof(s),"WIIMOTE/CLASSIC %08X   GAMECUBE %04X",
+          d.wpad_held,d.pad_held);
+ label(48,172,s,0.94f,ink);
+ snprintf(s,sizeof(s),"USB HID %04X:%04X %s REL %u ERROS %u PERFIL %s MULTIIN %u",
+   d.vid,d.pid,d.connected?"CONECTADO":"AUSENTE",d.reports,d.read_errors,
+   d.profile_loaded==1?"INI":d.profile_loaded==2?"DESCRITOR":"-",
+   d.multiin);
+ label(48,198,s,0.94f,d.connected?0xff9fe7b8u:muted);
+ snprintf(s,sizeof(s),"TECLADO USB %04X:%04X %s  RELATORIOS %u",
+   d.keyboard_vid,d.keyboard_pid,
+   d.keyboard_connected?"CONECTADO":"AUSENTE",d.keyboard_reports);
+ label(48,224,s,0.94f,d.keyboard_connected?0xff9fe7b8u:muted);
  for(int i=0;i<4;i++){
-  snprintf(s,sizeof(s),"PORTA %d  BOT: %04X   X %+4d   Y %+4d",
+  snprintf(s,sizeof(s),"USB PORTA %d  BOT: %04X   X %+4d   Y %+4d",
    i+1,d.held[i],d.stick_x[i],d.stick_y[i]);
   if(modern_typography){
-   rounded_alpha(47,235+i*34,546,29,i==0?accent:0xffaaffbbu,i==0?42:20);
-   rounded_alpha(48,236+i*34,544,28,i==0?0xff1c3625u:0xff122018u,
+   rounded_alpha(47,248+i*30,546,26,i==0?accent:0xffaaffbbu,i==0?42:20);
+   rounded_alpha(48,249+i*30,544,24,i==0?0xff1c3625u:0xff122018u,
                  i==0?210:166);
-  }else rounded(48,236+i*34,544,28,i==0?0xff22343au:0xff1b2830u);
-  label(58,244+i*34,s,0.92f,ink);
+  }else rounded(48,249+i*30,544,24,i==0?0xff22343au:0xff1b2830u);
+  label(58,256+i*30,s,0.92f,ink);
  }
- snprintf(s,sizeof(s),"USB %s  /  SD %s",
+ snprintf(s,sizeof(s),"USB %s  /  SD %s  -  APERTE BOTOES PARA TESTAR",
   u->storage_usb?"MONTADO":"AUSENTE",u->storage_sd?"MONTADO":"AUSENTE");
  label(48,388,s,0.90f,u->storage_usb?0xff77d5a6u:0xffe2a68au);
  label(48,424,"B OU START PARA VOLTAR",0.88f,muted);
@@ -1273,6 +1287,26 @@ static void hid_note(void){
    d.vid,d.pid,d.reports,d.read_errors);
  clipped(38,414,s,0.82f,muted,80);
 }
+
+static void menu_ui(const State*u){
+ title_text(39,82,"MENU DE OPCOES",1.40f,ink);
+ clipped(39,112,"GERAIS DO FRONTEND, SISTEMA, JOGO E FERRAMENTAS",
+         0.90f,muted,72);
+ panel(32,130,576,286,0xff172228u);
+ for(int row=0;row<MAIZO_MENU_COUNT;row++){
+  int y=139+row*27;
+  int selected=u->menu_row==row;
+  if(selected){
+   glow_frame(42,y,556,24,accent,(unsigned)u->frame);
+   rounded_alpha(42,y,556,24,mix_rgb(0xff15271au,accent,60),224);
+  }else{
+   rounded_alpha(42,y,556,24,0xffd9ffe0u,12);
+   rounded_alpha(43,y+1,554,22,0xff08130cu,140);
+  }
+  clipped(54,y+7,menu_label(row,u->favorites),0.96f,ink,40);
+  if(row==0)clipped(452,y+7,"ABRIR",0.90f,selected?0xfff7f8fau:muted,20);
+ }
+}
 static void settings_ui(const State*u,const Config*c){
  title_text(39,82,u->settings_for_game?"OPCOES DESTE JOGO":u->settings_global?"CONFIGURACOES GERAIS":"CONFIGURACOES DO SISTEMA",1.40f,ink);
  char group[96];
@@ -1283,7 +1317,7 @@ static void settings_ui(const State*u,const Config*c){
  int n=settings_count(scope);
  /* Work in VISIBLE rows: hiding theme/layout on per-system screens
   * must not make the selected row disappear near the end of a long list. */
- int limited=!u->settings_global&&!u->settings_for_game;
+ int limited=!u->settings_global;
  int first=limited?2:0;
  int count=n-first-(limited?1:0);
  int focus=u->settings_row-first;
@@ -1397,6 +1431,7 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  case PAGE_DETAIL:detail(u,l,c);break;
  case PAGE_SEARCH:search_ui(u,l);break;
  case PAGE_SETTINGS:settings_ui(u,u->settings_for_game?&u->game_config:c);break;
+ case PAGE_MENU:menu_ui(u);break;
  case PAGE_HID:hid_page(u);break;
   case PAGE_COVER_PICK:cover_pick_ui(u,c);break;
   case PAGE_COVERS:downloads_ui();break;

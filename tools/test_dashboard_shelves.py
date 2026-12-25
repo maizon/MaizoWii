@@ -70,7 +70,7 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("c->ui_sounds=1;", config)
         self.assertIn('else if(!strcmp(key,"ui_sounds"))c->ui_sounds=!!val;', config)
         self.assertIn("ui_sounds=%u", config)
-        self.assertIn("case SYSTEM_COUNT:return 9", settings)
+        self.assertIn("case SYSTEM_COUNT:return 21", settings)
         self.assertIn("SOM DE NAVEGACAO", settings)
         self.assertIn("c->ui_sounds=!c->ui_sounds", settings)
         self.assertIn("-lasnd", makefile)

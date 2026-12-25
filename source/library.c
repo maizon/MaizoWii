@@ -222,7 +222,27 @@ static void insert(Library*l,System sys,const char*path,const char*filename,cons
   snprintf(g->lookup_title,sizeof(g->lookup_title),"%s",internal);
  metadata_apply(g);
 }
-static int sort_games(const void*a,const void*b){const Game*x=a,*y=b;return x->system!=y->system?(int)x->system-(int)y->system:strcasecmp(x->name,y->name);}
+static unsigned library_sort_mode=0;
+static int sort_games(const void*a,const void*b){
+ const Game*x=a,*y=b;
+ if(x->system!=y->system)return (int)x->system-(int)y->system;
+ if(library_sort_mode==1&&x->favorite!=y->favorite)
+  return x->favorite?-1:1; /* favorites first */
+ if(library_sort_mode==2&&x->year!=y->year){
+  if(!x->year)return 1; /* unknown year last */
+  if(!y->year)return -1;
+  return (int)x->year-(int)y->year;
+ }
+ int by_name=strcasecmp(x->name,y->name);
+ return by_name?by_name:strcmp(x->path,y->path);
+}
+void library_set_sort(unsigned mode){library_sort_mode=mode%3;}
+/* Re-sort in place after the user changes ordering/favorites.
+ * Only safe between scans; main calls it when not scanning. */
+void library_resort(Library*l){
+ if(l&&!l->scanning&&l->count>1)
+  qsort(l->games,l->count,sizeof(Game),sort_games);
+}
 void library_end(Library*l){metadata_end();Work*w=(Work*)l->work;if(w){for(int i=0;i<l->depth;i++)if(w->dirs[i].fd)closedir(w->dirs[i].fd);free(w);}l->work=NULL;l->depth=0;l->scanning=0;}
 void library_begin(Library*l){library_end(l);metadata_begin();memset(l,0,sizeof(*l));l->work=calloc(1,sizeof(Work));l->scanning=l->work!=NULL;snprintf(l->status,sizeof(l->status),"Procurando arquivos...");}
 static int open_root(Library*l){Work*w=(Work*)l->work;
@@ -231,7 +251,7 @@ static int open_root(Library*l){Work*w=(Work*)l->work;
  snprintf(l->status,sizeof(l->status),"Lendo %s",roots[n].path);return 1;}return 0;}
 void library_step(Library*l,int budget){if(!l->scanning||!l->work)return;Work*w=(Work*)l->work;
  while(budget-->0){
-  if(!l->depth){if(!open_root(l)){l->scanning=0;qsort(l->games,l->count,sizeof(Game),sort_games);favorites_load(l);metadata_end();snprintf(l->status,sizeof(l->status),"%d arquivos encontrados",l->count);free(l->work);l->work=NULL;return;}continue;}
+  if(!l->depth){if(!open_root(l)){l->scanning=0;favorites_load(l);qsort(l->games,l->count,sizeof(Game),sort_games);metadata_end();snprintf(l->status,sizeof(l->status),"%d arquivos encontrados",l->count);free(l->work);l->work=NULL;return;}continue;}
   Dir*top=&w->dirs[l->depth-1];struct dirent*d=readdir(top->fd);
   if(!d){closedir(top->fd);top->fd=NULL;l->depth--;continue;}
   if(d->d_name[0]=='.')continue;l->entries++;
