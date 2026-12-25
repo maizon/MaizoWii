@@ -21,8 +21,8 @@ expected = (
 for name in expected:
     assert name in header and name in library and name in launch, name
 assert "SYSTEM_COUNT" in header
-assert "paths[SYSTEM_COUNT][4]" in launch
-for module in ("usbloader_gx", "Nintendont", "WiiSXRX",
+assert "paths[SYSTEM_COUNT][10]" in launch
+for module in ("usbloader_gx", "MaizoGameCube", "WiiSXRX",
                "snes9xgx", "fceugx", "vbagx", "WiiMC"):
     assert module in launch, module
 for extension in (".wbfs", ".iso", ".gcm", ".cue", ".bin",

@@ -68,11 +68,11 @@ class IntegrationContracts(unittest.TestCase):
   launch=self.get("source/launch.c")
   main=self.get("source/main.c")
   for symbol in ("maizo_build_nincfg","maizo_read_nincfg_root",
-                 "n.Config &= ~owned","int module_sync_nintendont",
+                 "n.Config &= ~owned","int module_sync_maizogamecube",
                  "maizo_write_nincfg_root", "if(autoboot)n.Config|=NIN_CFG_AUTO_BOOT"):
    self.assertIn(symbol,launch)
-  self.assertIn("module_sync_nintendont(&state.game_config,&library_state.games[idx])",main)
-  self.assertIn("module_sync_nintendont(&config,NULL)",main)
+  self.assertIn("module_sync_maizogamecube(&state.game_config,&library_state.games[idx])",main)
+  self.assertIn("module_sync_maizogamecube(&config,NULL)",main)
   self.assertIn("c->theme=5",self.get("source/config.c"))
  def test_wiimc_usb_hid_does_not_disable_when_usb_disk_attached(self):
   patch=self.get("tools/patch_upstreams.py")

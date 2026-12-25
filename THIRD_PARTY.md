@@ -1,7 +1,8 @@
 # Third-party attribution and licensing
 
 - NeoStation frontend (https://github.com/misobadev/neostation-frontend) GPL-3.0: visual/concept inspiration only, no Flutter sources copied.
-- Nintendont (https://github.com/fix94/nintendont), GPL-2.0: standalone engine; interoperable settings format recreated in original MAIZO sources.
+- MaizoGameCube (repo privado maizon/MaizoNintendont, do Maicon): motor GameCube padrao permanente do MaizoWii desde 2026-12-25; fork do kernel Nintendont com UI propria no loader. Ver docs/MAIZOGAMECUBE.md.
+- Nintendont (https://github.com/fix94/nintendont), GPL-2.0: kernel upstream do MaizoGameCube (commit pinado c683db3) e fallback legado; interoperable settings format recreated in original MAIZO sources.
 - WiiMC-SSLC (https://github.com/SuperrSonic/WiiMC-SSLC), GPL-3.0: standalone media engine.
 - WiiSXRX (https://github.com/niuus/WiiSXRX): standalone PlayStation engine, license in upstream repository.
 - Tabler Icons (https://github.com/tabler/tabler-icons), MIT: SVG files stored under assets/icons/tabler. See bundled LICENSE.

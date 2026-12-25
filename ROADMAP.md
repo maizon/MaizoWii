@@ -7,7 +7,7 @@ Base: main d4f14cb (03/11/2026). Cada item é uma capacidade independente com cr
 - [x] R03 — Empacotador valida executáveis DOL. Aceite: testes unitários sintéticos existentes.
 - [ ] R04 — Troca de DOL confiável em Wii real. Aceite: lançar e voltar de cada módulo sem travamento.
 - [ ] R05 — Wii USB Loader GX autoboot. Aceite: jogo Wii real inicia pelo ID6 com IOS selecionado.
-- [ ] R06 — Nintendont autoboot e retorno. Aceite: GC inicia com config e retorna ao MAIZO.
+- [ ] R06 — MaizoGameCube autoboot e retorno (motor GC padrão permanente desde 2026-12-25; docs/MAIZOGAMECUBE.md). Aceite: GC inicia com config e retorna ao MAIZO.
 - [ ] R07 — WiiSXRX autoboot, vídeo e áudio. Aceite: BIN/CUE de teste inicia sem tela preta.
 - [ ] R08 — Emuladores SNES/NES/GB/GBA iniciam ROMs. Aceite: um jogo por sistema no Wii.
 - [ ] R09 — WiiMC-SSLC abre e reproduz mídia. Aceite: AVI/MP4 compatível com áudio, sem travar.

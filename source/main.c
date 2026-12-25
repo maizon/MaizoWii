@@ -227,9 +227,9 @@ static void close_settings(void){
   state.settings_for_game=0;
   if(ok&&idx>=0&&idx<library_state.count &&
      library_state.games[idx].system==SYSTEM_GC){
-   if(!module_sync_nintendont(&state.game_config,&library_state.games[idx])){
+   if(!module_sync_maizogamecube(&state.game_config,&library_state.games[idx])){
     snprintf(state.info,sizeof(state.info),
-             "PERFIL SALVO, MAS NINTENDONT NAO GRAVOU /NINCFG.BIN. CONFIRA SD/USB E INICIE O JOGO PELO MAIZO.");
+             "PERFIL SALVO, MAS MAIZOGAMECUBE NAO GRAVOU /NINCFG.BIN. CONFIRA SD/USB E INICIE O JOGO PELO MAIZO.");
     state.info_return=state.settings_return;state.page=PAGE_INFO;return;
    }
   }
@@ -242,11 +242,11 @@ static void close_settings(void){
  }else{
   int saved=config_save(&config);
   if(saved){
-   /* Nintendont uses one active nincfg.bin. Sync whenever GC context is active. */
+   /* MaizoGameCube uses one active nincfg.bin. Sync whenever GC context is active. */
    if((state.settings_global||state.system==SYSTEM_GC) && module_available(SYSTEM_GC)){
-    if(!module_sync_nintendont(&config,NULL)){
+    if(!module_sync_maizogamecube(&config,NULL)){
      snprintf(state.info,sizeof(state.info),
-              "MAIZO SALVO, MAS NINTENDONT NAO GRAVOU /NINCFG.BIN. CONFIRA SD/USB E INICIE O JOGO PELO MAIZO.");
+              "MAIZO SALVO, MAS MAIZOGAMECUBE NAO GRAVOU /NINCFG.BIN. CONFIRA SD/USB E INICIE O JOGO PELO MAIZO.");
      state.info_return=state.settings_return;state.page=PAGE_INFO;return;
     }
    }
@@ -350,7 +350,7 @@ static void option_change(int dir){
     if(state.settings_row>=11&&state.settings_row<=13)apply_input_tuning();
    }
    if(!state.tv_preview_pending && config_save(&config) &&
-      scope==SYSTEM_GC)module_sync_nintendont(&config,NULL);
+      scope==SYSTEM_GC)module_sync_maizogamecube(&config,NULL);
   }
 }
 static void adjust_calibration(int dir){
@@ -682,7 +682,7 @@ static void handle(const Input*i){
    if(state.settings_global&&settings_is_tv_standard(scope,state.settings_row)&&i->accept){
     state.tv_preview_pending=0;state.video_preview_frames=0;
     if(config_save(&config)&&module_available(SYSTEM_GC))
-     module_sync_nintendont(&config,NULL);
+     module_sync_maizogamecube(&config,NULL);
     return;
    }
    if(i->back||i->up||i->down||i->settings){
@@ -720,10 +720,10 @@ static void handle(const Input*i){
     if(idx>=0&&idx<library_state.count&&
        config_game_save(&state.game_config,&library_state.games[idx])&&
        library_state.games[idx].system==SYSTEM_GC)
-     module_sync_nintendont(&state.game_config,&library_state.games[idx]);
+     module_sync_maizogamecube(&state.game_config,&library_state.games[idx]);
    }else if(config_save(&config) && (state.settings_global||scope==SYSTEM_GC) &&
             module_available(SYSTEM_GC))
-    module_sync_nintendont(&config,NULL);
+    module_sync_maizogamecube(&config,NULL);
    return;
   }
   if(i->back)close_settings();
@@ -848,7 +848,7 @@ int main(int argc,char**argv){
  ui_boot_message("CARREGANDO MODULOS...");
  module_refresh_available();
  int nincfg_sync_failed=media_ready&&module_available(SYSTEM_GC)&&
-                        !module_sync_nintendont(&config,NULL);
+                        !module_sync_maizogamecube(&config,NULL);
  memset(&state,0,sizeof(state));
  state.system=SYSTEM_WII;
  state.covers_mask=0x7fu;
@@ -861,8 +861,8 @@ int main(int argc,char**argv){
   state.page=PAGE_HOME;
  if(nincfg_sync_failed){
   snprintf(state.info,sizeof(state.info),gx_fallback?
-           "GX FALHOU, VI ATIVADO. NINTENDONT NAO GRAVOU CONFIG; CONFIRA SD/USB.":
-           "NAO FOI POSSIVEL APLICAR CONFIGURACOES AO NINTENDONT. VERIFIQUE SD/USB.");
+           "GX FALHOU, VI ATIVADO. MAIZOGAMECUBE NAO GRAVOU CONFIG; CONFIRA SD/USB.":
+           "NAO FOI POSSIVEL APLICAR CONFIGURACOES AO MAIZOGAMECUBE. VERIFIQUE SD/USB.");
   state.info_return=PAGE_HOME;state.page=PAGE_INFO;
  }else if(gx_fallback){
   snprintf(state.info,sizeof(state.info),

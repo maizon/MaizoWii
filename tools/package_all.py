@@ -219,6 +219,9 @@ def main():
                         help="maizo-hid.mod compilado (HID generico nos jogos)")
     parser.add_argument("--brainslug-dol", type=Path,
                         help="boot.dol do Brainslug p/ alternative_dols/")
+    parser.add_argument("--maizogamecube-dol", type=Path,
+                        help="boot.dol do MaizoGameCube (repo maizon/MaizoNintendont, "
+                             "artefato de CI); motor GameCube padrao permanente")
     parser.add_argument("--brainslug-game", action="append", default=[],
                         metavar="GAMEID6",
                         help="game ID p/ alternative DOL (repetivel)")
@@ -340,7 +343,8 @@ def main():
                 "sha256": hashlib.sha256(args.forwarder.read_bytes()).hexdigest(),
                 "mode": "HBC DOL only; no NAND channel",
             }
-        # Bundle the Nintendont community controller database used by its own HID driver.
+        # Bundle the Nintendont community controller database used by the
+        # MaizoGameCube HID driver (same kernel/controller.ini format).
         controller_zip = tmp / "nin-controllers.zip"
         manifest["upstream"]["nintendont:controllers.zip"] = download(
             NINTENDONT_BASE + "controllerconfigs/controllers.zip", controller_zip)
@@ -358,19 +362,42 @@ def main():
                 shutil.copy2(ini, dest)
                 copied += 1
         manifest["hid"]["nintendont_database_profiles"] = copied
-        for path, rel in (
-            ("loader/loader.dol", "apps/Nintendont/boot.dol"),
-            ("nintendont/meta.xml", "apps/Nintendont/meta.xml"),
-            (NINTENDONT_PROFILE, "controllers/0079_0006.ini"),
-        ):
+        # MaizoGameCube (maizon/MaizoNintendont) is the PERMANENT default
+        # GameCube engine; the stock Nintendont loader.dol is no longer
+        # bundled. Its DOL comes from that repo's CI artifact (private
+        # repo: no public download), supplied via --maizogamecube-dol.
+        # Fail closed: never ship a fake or stock substitute silently.
+        if args.maizogamecube_dol is None:
+            raise ValueError(
+                "MaizoGameCube DOL missing: pass --maizogamecube-dol with "
+                "the boot.dol built by maizon/MaizoNintendont CI")
+        if not valid_dol(args.maizogamecube_dol.read_bytes()):
+            raise ValueError("MaizoGameCube DOL failed validation")
+        for rel in ("apps/MaizoGameCube/boot.dol",
+                    "maizo/modules/maizogamecube/boot.dol"):
             dest = out / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
-            data = download(NINTENDONT_BASE + path, dest)
-            manifest["upstream"]["nintendont:" + path] = data
-        if not valid_dol((out / "apps/Nintendont/boot.dol").read_bytes()):
-            raise ValueError("Nintendont DOL failed validation")
+            shutil.copy2(args.maizogamecube_dol, dest)
+        (out / "apps/MaizoGameCube/meta.xml").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n<app version="1">\n'
+            '  <name>MaizoGameCube</name><coder>Maizon</coder>\n'
+            '  <short_description>Motor GameCube padrao do MaizoWii</short_description>\n'
+            '  <long_description>Fork Maizo do kernel Nintendont (FIX94, GPL-2.0) '
+            'com UI propria; lancado pelo MaizoWii via nincfg.bin autoboot.'
+            '</long_description>\n</app>\n', encoding="utf-8")
+        manifest["upstream"]["MaizoGameCube"] = {
+            "source": "maizon/MaizoNintendont (CI artifact, private repo)",
+            "kernel": "FIX94/Nintendont " + NINTENDONT_REF + " (GPL-2.0)",
+            "dol_sha256": hashlib.sha256(
+                args.maizogamecube_dol.read_bytes()).hexdigest(),
+            "default_gc_engine": True,
+        }
+        dest = out / "controllers/0079_0006.ini"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        manifest["upstream"]["nintendont:" + NINTENDONT_PROFILE] = download(
+            NINTENDONT_BASE + NINTENDONT_PROFILE, dest)
         # Make launcher module paths an explicit invariant.
-        expected = {"usbloader_gx", "Nintendont", "WiiSXRX", "WiiSX", "snes9xgx", "fceugx", "vbagx", "WiiMC"}
+        expected = {"usbloader_gx", "MaizoGameCube", "WiiSXRX", "WiiSX", "snes9xgx", "fceugx", "vbagx", "WiiMC"}
         for name in expected:
             assert valid_dol((out / "apps" / name / "boot.dol").read_bytes()), name
         (out / "maizo").mkdir(exist_ok=True)

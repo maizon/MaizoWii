@@ -72,6 +72,6 @@ void maizo_video_set_calibration(int,int,unsigned,unsigned);
 void maizo_video_force_vi704(int enabled);
 void maizo_video_frontend_tv_select(unsigned standard);
 int module_launch(const Game*,const Config*,char*,size_t);
-int module_sync_nintendont(const Config*,const Game*);int module_available(System);int module_variant_available(System,const Config*);
+int module_sync_maizogamecube(const Config*,const Game*);int module_available(System);int module_variant_available(System,const Config*);
 const char* module_name(System);
 #endif

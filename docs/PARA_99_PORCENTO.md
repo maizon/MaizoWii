@@ -223,7 +223,7 @@ necessário, mas não fecha nenhum item abaixo sozinho.
 | - [ ] **WI-06** HID navegando no menu do USB Loader GX adaptado e Wiimote/GC sem regressão. Por quê: matriz antiga marca isso parcial; menu sem controle é beco sem saída. Aceite: navegar e lançar pelo menu só com HID. | M | [PRECISA DO WII FISICO] |
 | - [ ] **WI-07** Jogo Wii em SD e em USB, com módulo em SD e em USB (4 combinações) sem caminho presumido errado. Por quê: resolução de DOL tenta USB antes de SD; combinação cruzada é onde autoboot quebra. Aceite: matriz 2×2 lançando o mesmo jogo. | M | [PRECISA DO WII FISICO] |
 
-### 5.2 GameCube (Nintendont)
+### 5.2 GameCube (MaizoGameCube — padrão permanente desde 2026-12-25; Nintendont stock só fallback legado, ver docs/MAIZOGAMECUBE.md)
 
 | Item | Esforço | Marcador |
 | --- | --- | --- |
@@ -233,6 +233,7 @@ necessário, mas não fecha nenhum item abaixo sozinho.
 | - [ ] **GC-04** Opções GC aplicadas: memory card emulada/multi, widescreen, cheats, skip IPL, vídeo, native SI, remove limit, escala/posição. Por quê: opção no Maizo que o Nintendont ignora é mentira de UI. Aceite: ligar/desligar cada uma e observar efeito ou remover a opção. | M | [PRECISA DO WII FISICO] |
 | - [ ] **GC-05** Saves GC gerenciáveis (ver, copiar, apagar, backup da memory card emulada) sem corromper. Por quê: matriz antiga marca saves como pendente; save é o bem mais valioso do usuário. Aceite: backup e restauração de save real conferidos no jogo. | G | [FALTA] |
 | - [ ] **GC-06** Controles no jogo GC: GC nativo, HID via `controller.ini`, Wiimote/Classic conforme Nintendont, 1–4 jogadores. Por quê: frontend navegar não prova controle dentro do jogo. Aceite: partida com cada tipo e dois jogadores simultâneos. | M | [PRECISA DO WII FISICO] |
+| - [ ] **GC-08** MaizoGameCube como motor padrão validado: DOL em `apps/MaizoGameCube`, autoboot direto, perfil por jogo e retorno, sem cair no Nintendont stock. Por quê: troca permanente feita em 2026-12-25 sem prova em hardware. Aceite: roteiro de docs/MAIZOGAMECUBE.md executado e registrado. | M | [PRECISA DO WII FISICO] |
 | - [ ] **GC-07** Saída do Nintendont (combo de botões) voltando a lugar conhecido e relançando outro jogo sem reiniciar o console. Por quê: retorno é metade do aceite R06. Aceite: lançar, sair, lançar outro, três ciclos seguidos. | P | [PRECISA DO WII FISICO] |
 
 ### 5.3 PlayStation 1 (WiiSXRX / WiiSX)

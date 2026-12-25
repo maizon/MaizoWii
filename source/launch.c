@@ -41,9 +41,16 @@ typedef struct {
 } DolHeader;
 static int file_exists(const char*p){FILE*f=fopen(p,"rb");if(!f)return 0;fclose(f);return 1;}
 /* Every system has its own executable; emulators are not merged into the frontend. */
-static const char*paths[SYSTEM_COUNT][4]={
+static const char*paths[SYSTEM_COUNT][10]={
  {"usb:/apps/usbloader_gx/boot.dol","sd:/apps/usbloader_gx/boot.dol","usb:/maizo/modules/usbloader_gx/boot.dol","sd:/maizo/modules/usbloader_gx/boot.dol"},
- {"usb:/apps/Nintendont/boot.dol","sd:/apps/Nintendont/boot.dol","usb:/maizo/modules/nintendont/boot.dol","sd:/maizo/modules/nintendont/boot.dol"},
+ /* MaizoGameCube (repo maizon/MaizoNintendont) is the PERMANENT default
+  * GameCube engine. Stock Nintendont paths stay LAST as a documented
+  * legacy fallback only when no MaizoGameCube DOL exists. */
+ {"usb:/apps/MaizoGameCube/boot.dol","sd:/apps/MaizoGameCube/boot.dol",
+  "usb:/maizo/modules/maizogamecube/boot.dol","sd:/maizo/modules/maizogamecube/boot.dol",
+  "usb:/apps/MaizoNintendont/boot.dol","sd:/apps/MaizoNintendont/boot.dol",
+  "usb:/apps/Maizo/boot.dol","sd:/apps/Maizo/boot.dol",
+  "usb:/apps/Nintendont/boot.dol","sd:/apps/Nintendont/boot.dol"},
  {"usb:/apps/WiiSXRX/boot.dol","sd:/apps/WiiSXRX/boot.dol","usb:/maizo/modules/wiisxrx/boot.dol","sd:/maizo/modules/wiisxrx/boot.dol"},
  {"usb:/apps/snes9xgx/boot.dol","sd:/apps/snes9xgx/boot.dol","usb:/maizo/modules/snes9xgx/boot.dol","sd:/maizo/modules/snes9xgx/boot.dol"},
  {"usb:/apps/fceugx/boot.dol","sd:/apps/fceugx/boot.dol","usb:/maizo/modules/fceugx/boot.dol","sd:/maizo/modules/fceugx/boot.dol"},
@@ -69,7 +76,7 @@ static const char*resolve_ps1_wiisx(void){
  return NULL;
 }
 static const char*resolve(System sys){if(sys<0||sys>=SYSTEM_COUNT||sys==SYSTEM_HB)return NULL;
- for(int i=0;i<4;i++)if(paths[sys][i]&&file_exists(paths[sys][i]))return paths[sys][i];return NULL;}
+ for(int i=0;i<10;i++)if(paths[sys][i]&&file_exists(paths[sys][i]))return paths[sys][i];return NULL;}
 /* Availability is an explicit snapshot, NOT repeated fopen() operations
  * from every home card on every video frame (FAT/USB can block for ms). */
 static unsigned char modules_present[SYSTEM_COUNT];
@@ -120,7 +127,7 @@ const char*system_title(System sys){
 }
 const char*module_name(System sys){
  switch(sys){
- case SYSTEM_WII:return "USB LOADER GX";case SYSTEM_GC:return "NINTENDONT";
+ case SYSTEM_WII:return "USB LOADER GX";case SYSTEM_GC:return "MAIZOGAMECUBE";
  case SYSTEM_PS1:return "WIISXRX / WIISX 4.2.2";case SYSTEM_SNES:return "SNES9X GX";
  case SYSTEM_NES:return "FCE ULTRA GX";case SYSTEM_GBA:case SYSTEM_GB:return "VBA GX";
  case SYSTEM_MEDIA:return "WIIMC-SSLC";case SYSTEM_HB:return "HOMEBREW CHANNEL";default:return "SEM MODULO";
@@ -172,6 +179,12 @@ static int maizo_write_nincfg_root(const NIN_CFG *n,const char *root){
   * regardless of where it was launched from. Build each path directly
   * from the short root token so no nested snprintf can truncate it. */
  snprintf(dir,sizeof(dir),"%s:/apps",root); mkdir(dir,0777);
+ snprintf(dir,sizeof(dir),"%s:/apps/MaizoGameCube",root); mkdir(dir,0777);
+ snprintf(dest,sizeof(dest),"%s:/apps/MaizoGameCube/nincfg.bin",root);
+ ok|=maizo_write_nincfg_path(n,dest);
+ snprintf(dir,sizeof(dir),"%s:/apps/MaizoNintendont",root); mkdir(dir,0777);
+ snprintf(dest,sizeof(dest),"%s:/apps/MaizoNintendont/nincfg.bin",root);
+ ok|=maizo_write_nincfg_path(n,dest);
  snprintf(dir,sizeof(dir),"%s:/apps/Nintendont",root); mkdir(dir,0777);
  snprintf(dest,sizeof(dest),"%s:/apps/Nintendont/nincfg.bin",root);
  ok|=maizo_write_nincfg_path(n,dest);
@@ -201,6 +214,10 @@ static int maizo_read_nincfg_file(const char *path,NIN_CFG*out){
 static int maizo_read_nincfg_root(const char *root,NIN_CFG*out){
  char path[96];
  snprintf(path,sizeof(path),"%s:/nincfg.bin",root);
+ if(maizo_read_nincfg_file(path,out))return 1;
+ snprintf(path,sizeof(path),"%s:/apps/MaizoGameCube/nincfg.bin",root);
+ if(maizo_read_nincfg_file(path,out))return 1;
+ snprintf(path,sizeof(path),"%s:/apps/MaizoNintendont/nincfg.bin",root);
  if(maizo_read_nincfg_file(path,out))return 1;
  snprintf(path,sizeof(path),"%s:/apps/Nintendont/nincfg.bin",root);
  if(maizo_read_nincfg_file(path,out))return 1;
@@ -273,7 +290,7 @@ static int save_nincfg(const Game*g,const Config*c,NIN_CFG*out){
 /* Called when settings are changed or committed, even if no GC title is
  * launched. Users can then open Nintendont's own settings and see the same
  * persisted flags/video/geometry values. Never autostart an old game. */
-int module_sync_nintendont(const Config*c,const Game*g){
+int module_sync_maizogamecube(const Config*c,const Game*g){
  NIN_CFG n;
  if(!maizo_build_nincfg(g,c,&n,0))return 0;
  int a=maizo_write_nincfg_root(&n,(n.Config&NIN_CFG_USB)?"usb":"sd");
@@ -352,7 +369,7 @@ static int overlap(u32 a,u32 n,u32 b,u32 len){
  return (uint64_t)a<(uint64_t)b+len && (uint64_t)b<(uint64_t)a+n;
 }
 
-/* Nintendont embeds the literal 'argsboot' marker in its loader and
+/* MaizoGameCube (Nintendont kernel) embeds the literal 'argsboot' marker in its loader and
  * USB Loader GX uses the same check to avoid sending NIN_CFG to an
  * incompatible/outdated DOL. Do not launch into a game browser silently. */
 static int maizo_nin_supports_args(const unsigned char *image,size_t length){
@@ -426,7 +443,7 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  if(fread(image,1,(size_t)size,f)!=(size_t)size){fclose(f);snprintf(error,cap,"Falha ao ler DOL");return 0;}fclose(f);
  if(!valid_dol(image,(size_t)size)){snprintf(error,cap,"DOL invalido: cabecalho/secoes");return 0;}
  if(g->system==SYSTEM_GC&&!maizo_nin_supports_args(image,(size_t)size)){
-  snprintf(error,cap,"Nintendont antigo/forwarder sem argsboot: use loader.dol atual");
+  snprintf(error,cap,"MaizoGameCube antigo/forwarder sem argsboot: use o boot.dol atual");
   return 0;
  }
  if(g->system==SYSTEM_GC){

@@ -107,11 +107,11 @@ def overlay(adapter_root: Path, dist: Path) -> dict[str,str]:
             installer["hid_adapted"] = True
             installer["dol_sha256"] = hashlib.sha256(manager_prepared).hexdigest()
             status["maizo-installer"] = "HID source adapted, NOT Wii hardware validated"
-    status["Nintendont"]="official own HID driver / controller.ini"
+    status["MaizoGameCube"]="Maizo fork of Nintendont kernel; own HID driver / controller.ini"
     # Record the final on-disk executable for every module, including fallbacks.
     # This is intentionally calculated AFTER overlays so the manifest cannot
     # describe a superseded upstream binary.
-    all_modules=("maizo", "usbloader_gx", "Nintendont", "WiiSXRX", "WiiSX",
+    all_modules=("maizo", "usbloader_gx", "MaizoGameCube", "WiiSXRX", "WiiSX",
                  "snes9xgx", "fceugx", "vbagx", "WiiMC")
     manifest["final_dol_sha256"]={name: hashlib.sha256(
         (dist/"apps"/name/"boot.dol").read_bytes()).hexdigest()
@@ -123,7 +123,7 @@ def overlay(adapter_root: Path, dist: Path) -> dict[str,str]:
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
     (dist / "HID-COMPATIBILITY.txt").write_text(
-        "MAIZO: Nintendont profiles and standard HID report descriptor parser;\n" +
+        "MAIZO: MaizoGameCube/Nintendont profiles and standard HID report descriptor parser;\n" +
         "unsupported IOS/device protocols are not automatically emulated.\n" +
         "\n".join(f"{k}: {v}" for k, v in status.items()) +
         "\nHID support with unsupported USB protocols "
