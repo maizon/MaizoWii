@@ -40,6 +40,7 @@ claro listando o que falta — ele **não baixa** DOL oficial de reserva.
 | libsmb2 | dborth/libsmb2 | 30b3f7b8 | LGPL-2.1/BSD |
 | libwupc | FIX94/libwupc | 24145b35 | sem licença declarada |
 | libwiidrc | FIX94/libwiidrc | 4e156201 | MIT |
+| MaizoGameCube | maizon/MaizoNintendont (overlay) + FIX94/Nintendont (kernel) | 35a6a0b9 + c683db30 | GPL-2.0 (kernel) + overlay Maizo |
 
 Refs completas, tamanhos e SHA-256 de cada binário:
 `vendor/MANIFEST.json`. Cada tree tem `VENDOR_PROVENANCE.md`.
@@ -72,6 +73,26 @@ MAIZO são aplicados na compilação (`tools/patch_upstreams.py`,
 `tools/patch_yawm.py`) sobre a cópia materializada — o tree
 vendorizado continua sendo o upstream puro pinado.
 
+**MaizoGameCube mora no repo desde 2026-12-25** (o Maicon tornou o
+maizon/MaizoNintendont público e aprovou processar a fonte):
+`vendor/MaizoGameCube/overlay/` é o overlay dele (`src/` + scripts
+`tools/integrate_*.py` + assets, ref `35a6a0b9`) e
+`vendor/MaizoGameCube/upstream/` é o kernel/loader FIX94/Nintendont
+pinado (`c683db30`, GPL-2.0), podado de `controllerconfigs/` (já
+vendorizado à parte), do `loader.dol` pronto e dos binários host
+`bin2h` (a fonte `main.c` fica; o build compila com o `cc` do host).
+O passo inline de UI base do workflow do overlay virou
+`tools/maizogamecube_base_patch.py`, e os 29 ícones PNG que o CI do
+overlay rasterizava com cairosvg moram pré-renderizados em
+`overlay/assets/generated/` (SVGs-fonte em `overlay/assets/icons/`,
+Lucide ISC) — o build offline não precisa de cairosvg nem de rede.
+O alvo `MaizoGameCube` do `build_all.py` reproduz a receita do CI
+do overlay na mesma ordem (testes intercalados) e roda
+`make forced`; pré-requisitos de toolchain: **devkitPPC** (loader) +
+**devkitARM** (kernel). Saída em
+`build/modules/apps/MaizoGameCube/boot.dol`, que o empacotador usa
+por padrão (`--maizogamecube-dol` virou só override opcional).
+
 Também vendorizados:
 
 - `vendor/nintendont-controllers/` — 33 perfis `controller.ini`
@@ -88,17 +109,12 @@ Também vendorizados:
 
 ## O que ainda NÃO mora no repo (exato, sem silêncio)
 
-1. **MaizoGameCube** (loader do Maicon, repo privado
-   maizon/MaizoNintendont): o conector GitHub lê o repo, mas só
-   arquivo a arquivo — não há download em massa da árvore para
-   importar. O gancho está pronto: `build_all.py
-   --maizogamecube-dol <boot.dol compilado da fonte do loader>` e o
-   empacotador falha fechado sem ele. Para morar no repo de verdade,
-   o Maicon pode tornar o MaizoNintendont público ou autorizar uma
-   importação arquivo a arquivo do loader.
-2. **Toolchain devkitPPC/libogc e imagens de container do CI**:
-   pré-requisito de instalação, não fonte do projeto.
-3. **CI**: os workflows (`.github/workflows/`) ainda clonam os
+1. **Toolchain devkitPPC/devkitARM/libogc e imagens de container
+   do CI**: pré-requisito de instalação, não fonte do projeto. (O
+   CI do overlay MaizoGameCube usava a imagem histórica
+   `devkitpro/devkitppc:20210619`; compilar com toolchain atual
+   ainda precisa de prova no Wii físico.)
+2. **CI**: os workflows (`.github/workflows/`) ainda clonam os
    upstreams e o job ALL-IN-ONE chamava o empacotador esperando
    download de DOLs. O empacotador agora **não baixa nada** e falha
    claro se os módulos compilados não estiverem presentes; apontar

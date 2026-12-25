@@ -3222,6 +3222,236 @@
    "shared_files": {},
    "pruned": [],
    "prune": "Poda cirurgica aprovada pelo Maicon em 2026-12-25: GUI + headers do MPlayer incluidos pela GUI + 5 arquivos .a originais do motor (byte a byte) + deps historicas portlibs/libogc podadas (libogc.zip: headers + 12 libs; portlibs.zip: headers + 10 libs). Fontes FFmpeg/MPlayer, DOCS, testes, WADs, midia de exemplo, SDL/wiirrlicht e libs de GameCube fora da poda; fonte correspondente completa no upstream pinado."
+  },
+  "MaizoGameCube": {
+   "path": "MaizoGameCube",
+   "upstream": "maizon/MaizoNintendont",
+   "ref": "35a6a0b9ba3fe0577098e92bcc9534bb5db615d6",
+   "license": "GPL-2.0 (kernel FIX94/Nintendont) + overlay Maizo (Lucide ISC nos icones)",
+   "files": 572,
+   "bytes": 11132894,
+   "binary_files": {
+    "overlay/assets/generated/download.png": {
+     "sha256": "614ee4087c5c27e1db7d51e5f3a3a8f8757e188a66048c3a2c3bf4208fb7723c",
+     "bytes": 716,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/gamepad_2.png": {
+     "sha256": "b41d1031a0c2fef3d6c67d8612b495797e1b16f70b2adef3767de652046a93c2",
+     "bytes": 1387,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/grid_3x3.png": {
+     "sha256": "18586f9749c3ca2a84a028755852c730424fcb3dbdac7277ed4ddd23789d7c75",
+     "bytes": 556,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/heart.png": {
+     "sha256": "c53e82f75de317ff154980eee99f7b79cf17ca8234dd2fe4b93ffd631cd95803",
+     "bytes": 1610,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/house.png": {
+     "sha256": "14b01a354b7f688cafdb380bf23d6cacdec3965771075fbd67b31a1298cd681c",
+     "bytes": 1083,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/image.png": {
+     "sha256": "eeb8500a9c46b53b3660ff17bcff42dd0c489879de78fcd1a1596532e5dee49a",
+     "bytes": 1067,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/info.png": {
+     "sha256": "72ac83a46cdba59eab33eb038d903c8b2d528c9acf74d5f1b0f1af346fac7170",
+     "bytes": 1629,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_gc_0.png": {
+     "sha256": "5a319d642ee2636540bb8d91a24d4ec42952d3b749b1147b3b13cddd386f1f1b",
+     "bytes": 2318,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_gc_1.png": {
+     "sha256": "a6bb37dde8c0e728d22abfdabda2b152d380d92dc61ca244d40df00f53a35148",
+     "bytes": 2235,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_gc_2.png": {
+     "sha256": "ce57b6243ff95bb9fe8a0f4f3cca4d0a08963cc673ef07ba59d9df709510d4a9",
+     "bytes": 2471,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_gc_3.png": {
+     "sha256": "05561b27c56726cc4e0c44f22b5e7edd7df84b8b028e4be88c12e5d815779471",
+     "bytes": 2221,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_generic_0.png": {
+     "sha256": "7336f225d0ebae0bdb470f177afa0cc67dbcbbefd9df32f73bcb556b842bd367",
+     "bytes": 2017,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_generic_1.png": {
+     "sha256": "723618f7c948cdadc24a5a7291f24a05fe2728d17698db345ac605911a8daac9",
+     "bytes": 2315,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_generic_2.png": {
+     "sha256": "5e5cf5fbe1f9b44eb675d671f994392a0a9f8e1f229645a1261658478762b489",
+     "bytes": 2397,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_generic_3.png": {
+     "sha256": "98dd4bd78973f3148e6ca197aece5f5944e8430d199797a2e85b62c1ba99981e",
+     "bytes": 2201,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_ps_0.png": {
+     "sha256": "574d36f546d5c1c039ba8be64c42d7908aad029a87a3cc44ba48dc07b185f3b4",
+     "bytes": 2164,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_ps_1.png": {
+     "sha256": "bbec0372eeb12cfb2849e32a516e8193f0b24ef255fe5adb8bec1a3d7df4ed2d",
+     "bytes": 2481,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_ps_2.png": {
+     "sha256": "aef55c03e15d0070c273fbe078387d70b2abc717cc908bfd6148a58c4beca03a",
+     "bytes": 2013,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_ps_3.png": {
+     "sha256": "dc9269f75e229a53ad91b7f72922eab7470a7777fa610d853296a9d7c5f08bf6",
+     "bytes": 2374,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_switch_0.png": {
+     "sha256": "90d54097cb90ae14480853e93fdfede7dc96fc366ff915696009ec257c55503a",
+     "bytes": 2348,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_switch_1.png": {
+     "sha256": "4759123181d876daa4f2603a1d5c44152c855572338dbd1995334331258a3b3d",
+     "bytes": 2285,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_switch_2.png": {
+     "sha256": "1e6c7423f789cf1c13a717c9d98a1921dac6c1bb96450115a39c1861e5040b73",
+     "bytes": 2444,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_switch_3.png": {
+     "sha256": "f97e8decd1a2092c02b96dcbcb641569b8b5876ffc2c6baf696861560b8285e6",
+     "bytes": 2191,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_xbox_0.png": {
+     "sha256": "fe0d24f580d4aa219bd93c01492dd932f001c1efa52940021a71f2336d1c6736",
+     "bytes": 2317,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_xbox_1.png": {
+     "sha256": "a6bb37dde8c0e728d22abfdabda2b152d380d92dc61ca244d40df00f53a35148",
+     "bytes": 2235,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_xbox_2.png": {
+     "sha256": "423c86ac6d235ff5ca2f896c38226162168cb2676ae4270c248c02858f3485d2",
+     "bytes": 2440,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/pad_xbox_3.png": {
+     "sha256": "bd7aef1ecda6924e5c067c2c2bbcab1967be1628465b7459a1947e389a0eb41d",
+     "bytes": 2185,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/search.png": {
+     "sha256": "6774f88bc468140805e44c78de8cc611f02bea81a23664f0fdb818dfb705f80f",
+     "bytes": 1392,
+     "encoding": "b64"
+    },
+    "overlay/assets/generated/settings.png": {
+     "sha256": "c19c0a326f974a9519dca8c7000b92f08a8bdc16c9cb9ed4a3d785e4f0b7eaf6",
+     "bytes": 2135,
+     "encoding": "b64"
+    },
+    "upstream/kernel/NinPattern/NinPattern.exe": {
+     "sha256": "bbb7b6f1d59800cfb437f878c565bb25210b3342ddbb7f3a5c1e6da876f39761",
+     "bytes": 18944,
+     "encoding": "b64"
+    },
+    "upstream/kernel/be/libc.a": {
+     "sha256": "a92a7215caac8d899962357a64b38687364f6e6db607ca57993b08b0e2259f7d",
+     "bytes": 909796,
+     "encoding": "xz+b64"
+    },
+    "upstream/kernel/be/libgcc.a": {
+     "sha256": "eb985f645ad596e89159e2e2cc077c8146342d8028a8e1dfbfda2178a9478fc3",
+     "bytes": 1521600,
+     "encoding": "xz+b64"
+    },
+    "upstream/kernel/zip/zip.exe": {
+     "sha256": "55f975f17ebf1bb19fbfeb82133d8f4d03015a4999cf387a79428d8875f7e491",
+     "bytes": 290816,
+     "encoding": "b64"
+    },
+    "upstream/loader/data/background.png": {
+     "sha256": "9fc6555ac40a46c7a2718b1224b618800a2a0167f223dc03afe4653019d0251f",
+     "bytes": 90813,
+     "encoding": "b64"
+    },
+    "upstream/loader/data/font.zip": {
+     "sha256": "954cb871ec43213d4d54c74e1ac6addef27fd11510a668d7dc62e641200e66fe",
+     "bytes": 181041,
+     "encoding": "b64"
+    },
+    "upstream/loader/extlibs/lib/libfreetype.a": {
+     "sha256": "ad92989c0bd1a9bff7afddab209ff2808bdaee897788cdc64bb5092b71079b8e",
+     "bytes": 3607508,
+     "encoding": "xz+b64"
+    },
+    "upstream/loader/extlibs/lib/libpng.a": {
+     "sha256": "d99b073ef09cc382cdf226ee38611fe743c9f2391e7dae8a1e5701fce3750155",
+     "bytes": 259824,
+     "encoding": "b64"
+    },
+    "upstream/loader/extlibs/lib/libpngu.a": {
+     "sha256": "f3938c9d2d6f5ddfb0c93ce301eca2f820540a1e053bcf6c760806c842da13f3",
+     "bytes": 20202,
+     "encoding": "b64"
+    },
+    "upstream/loader/extlibs/lib/libwiidrc.a": {
+     "sha256": "4b25cc1f088ab9fc91b7dd125092a3649f483e118a32dc6b5e4d7dc1df3ea63b",
+     "bytes": 22956,
+     "encoding": "b64"
+    },
+    "upstream/loader/extlibs/lib/libwupc.a": {
+     "sha256": "e00957bb76558adaba4ef40cb13c2084c6a974ec05e6b1a5376f25225d6bedff",
+     "bytes": 38688,
+     "encoding": "b64"
+    },
+    "upstream/loader/extlibs/lib/libz.a": {
+     "sha256": "faca35dc2a07a7604a739e41169c5f829d9ebe734b1bc2a026aeb17bd8f1324c",
+     "bytes": 106226,
+     "encoding": "b64"
+    },
+    "upstream/nintendont/gcn_md5.zip": {
+     "sha256": "ff1c17d4a7b1e360a3115c159e33f5039ce7494f4f6ba317906762823a71fbd7",
+     "bytes": 44876,
+     "encoding": "b64"
+    },
+    "upstream/nintendont/icon.png": {
+     "sha256": "419d3c533dc53cc6c4228d7dd3e273cbf18082c5362e70b061c9af64180b4dc6",
+     "bytes": 1156,
+     "encoding": "b64"
+    }
+   },
+   "shared_files": {},
+   "pruned": [],
+   "kernel_upstream": "FIX94/Nintendont",
+   "kernel_ref": "c683db301c941a64e6fe5cef6ac079bd1a726074",
+   "prune": "MaizoGameCube aprovado pelo Maicon em 2026-12-25 (\"Aprovo processar o MaizoGameCube e vendorizar no MaizoWii\"): overlay do Maicon + kernel/loader upstream pinado (overlay maizon/MaizoNintendont + 29 icones PNG pre-renderizados (cairosvg, uma vez); kernel/loader FIX94/Nintendont @ c683db301c94 podado (sem controllerconfigs, sem DOL pronto, sem bin2h precompilado)). O passo inline de UI base do workflow do overlay vive em tools/maizogamecube_base_patch.py; a receita completa de build offline esta em tools/build_all.py (build_maizogamecube)."
   }
  }
 }

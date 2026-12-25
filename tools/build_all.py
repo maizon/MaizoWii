@@ -54,7 +54,7 @@ MODULE_DOL_CANDIDATES = {
     "WiiSX": ["build_wii/WiiSX.dol", "boot.dol"],
 }
 ALL_TARGETS = ["frontend", "forwarder", *MODULE_BUILD, "WiiMC", "yawm",
-               "brainslug", "package"]
+               "MaizoGameCube", "brainslug", "package"]
 
 
 def run(cmd, cwd=ROOT, env=None):
@@ -242,6 +242,119 @@ def build_yawm(env):
     print(f"OK yawm -> {dest / 'boot.dol'}")
 
 
+# Overlay recipe, in the exact order of maizon/MaizoNintendont's CI
+# (maizo-build.yml @ 35a6a0b), tests interleaved where the workflow
+# runs them.  Differences, all offline: the base UI step is
+# tools/maizogamecube_base_patch.py, the cairosvg icon rasterization
+# is replaced by the pre-rendered PNGs vendored in
+# overlay/assets/generated/, and "make forced" runs with the local
+# toolchain instead of the historical docker image (devkitppc
+# 20210619 in that CI; kernel also needs devkitARM).
+MGC_OVERLAY_STEPS = [
+    ["tools/generate_assets.py", "source/loader/data"],
+    ["tools/enhance_ui.py", "source/loader/source/menu.c"],
+    ["tools/integrate_v05.py", "source"],
+    ["tools/integrate_v06.py", "source"],
+    ["tools/fix_controls_v061.py", "source"],
+    # icons: vendored PNGs copied by build_maizogamecube()
+    ["tools/integrate_v07.py", "source"],
+    ["tools/integrate_v07_cheats.py", "source"],
+    ["tools/test_cheat_txt_runtime.py"],
+    ["tools/test_offline_cheat_import.py"],
+    ["tools/integrate_v07_return.py", "source"],
+    ["tools/test_return_v07.py", "source"],
+    ["tools/test_return_dol_header.py"],
+    ["tools/test_select_exit_runtime.py"],
+    ["tools/integrate_v07_session.py", "source"],
+    ["tools/test_session_v07.py", "source"],
+    ["tools/integrate_v08_hid.py", "source"],
+    ["tools/test_hid_v08.py", "source"],
+    ["tools/integrate_v08_visual.py", "source"],
+    ["tools/test_visual_v08.py", "source"],
+    ["tools/integrate_v08_icons.py", "source"],
+    ["tools/test_icons_v08.py", "source"],
+    ["tools/integrate_v08_padprofile.py", "source"],
+    ["tools/test_padprofile_v08.py", "source"],
+    ["tools/integrate_v08_art.py", "source"],
+    ["tools/test_art_v08.py", "source"],
+    ["tools/integrate_v09_visual.py", "source"],
+    ["tools/test_visual_v09.py", "source"],
+    ["tools/test_v09_runtime.py"],
+    ["tools/integrate_v10_aurora.py", "source"],
+    ["tools/test_v10_runtime.py"],
+    ["tools/integrate_v11.py", "source"],
+    ["tools/integrate_v11_controls.py", "source"],
+    ["tools/integrate_v11_cheats.py", "source"],
+    ["tools/integrate_v11_media.py", "source"],
+    ["tools/integrate_v11_photo.py", "source"],
+    ["tools/integrate_v11_settings.py", "source"],
+    ["tools/integrate_v11_modules.py", "source"],
+    ["tools/integrate_v11_final.py", "source"],
+    ["tools/test_v11_final.py"],
+    ["tools/test_v11_runtime.py"],
+    ["tools/test_v11_media.py"],
+]
+
+
+def build_maizogamecube(env):
+    """MaizoGameCube da fonte vendorizada (vendor/MaizoGameCube).
+
+    Overlay do Maicon (maizon/MaizoNintendont) aplicado sobre o
+    kernel/loader FIX94/Nintendont pinado, tudo offline; nenhum DOL
+    externo e nenhum download.  Pre-requisitos de toolchain:
+    devkitPPC (loader) + devkitARM (kernel).
+    """
+    devkitpro = Path(env["DEVKITPRO"])
+    devkitarm = Path(env.get("DEVKITARM", devkitpro / "devkitARM"))
+    if not (devkitarm / "bin").is_dir():
+        raise SystemExit(
+            "ERRO: devkitARM nao encontrado em "
+            f"{devkitarm} (o kernel do MaizoGameCube compila para "
+            "ARM). Instale o devkitPro completo uma vez ou defina "
+            "DEVKITARM; a fonte em si mora em vendor/MaizoGameCube e "
+            "nada e baixado.")
+    env = dict(env, DEVKITARM=str(devkitarm))
+    tree = materialize("MaizoGameCube")
+    overlay = tree / "overlay"
+    # The overlay tools expect the workflow layout: overlay repo root
+    # as cwd, upstream tree in ./source.
+    source = overlay / "source"
+    if source.exists():
+        shutil.rmtree(source)
+    shutil.copytree(tree / "upstream", source)
+    # Base UI patch (extracted from the overlay repo's workflow).
+    run([sys.executable, str(ROOT / "tools/maizogamecube_base_patch.py"),
+         str(source)], cwd=overlay, env=env)
+    # Pre-rendered Lucide/pad icons (cairosvg step of the overlay CI).
+    data = source / "loader/data"
+    data.mkdir(parents=True, exist_ok=True)
+    for png in sorted((overlay / "assets/generated").glob("*.png")):
+        shutil.copy2(png, data / png.name)
+    # v0.5 implementation header the integrate step expects in place.
+    shutil.copy2(overlay / "src/maizo_v05_impl.h",
+                 source / "loader/include/maizo_v05_impl.h")
+    for step in MGC_OVERLAY_STEPS:
+        run([sys.executable, str(overlay / step[0]), *step[1:]],
+            cwd=overlay, env=env)
+    run([sys.executable, "-m", "unittest", "discover", "-s",
+         str(overlay / "tools"), "-p", "test_select_power.py"],
+        cwd=overlay, env=env)
+    # bin2h host tool from its vendored source (prebuilt pruned).
+    bin2h = source / "kernel/bin2h/bin2h"
+    run(["cc", "-O2", "-o", str(bin2h),
+         str(source / "kernel/bin2h/main.c")], cwd=overlay, env=env)
+    run(["make", "forced", "-j2"], cwd=source, env=env)
+    dol = source / "nintendont/boot.dol"
+    if not dol.is_file():
+        raise SystemExit("ERRO: MaizoGameCube compilou mas "
+                         "source/nintendont/boot.dol nao foi gerado; "
+                         "nada foi baixado como reserva.")
+    dest = MODULES_OUT / "apps/MaizoGameCube"
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(dol, dest / "boot.dol")
+    print(f"OK MaizoGameCube -> {dest / 'boot.dol'}")
+
+
 def build_brainslug(env):
     src = ROOT / "integrations/brainslug_hid"
     run(["make", "-j2"], cwd=src, env=env)
@@ -266,8 +379,9 @@ def main(argv=None):
                              + ",".join(ALL_TARGETS))
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--maizogamecube-dol", type=Path, default=None,
-                        help="boot.dol do MaizoGameCube compilado da "
-                             "fonte do loader")
+                        help="override opcional: boot.dol do "
+                             "MaizoGameCube ja compilado (padrao: "
+                             "compilar de vendor/MaizoGameCube)")
     args = parser.parse_args(argv)
     if args.list:
         print("\n".join(ALL_TARGETS))
@@ -289,6 +403,8 @@ def main(argv=None):
             build_wiimc(env)
         elif target == "yawm":
             build_yawm(env)
+        elif target == "MaizoGameCube":
+            build_maizogamecube(env)
         elif target == "brainslug":
             build_brainslug(env)
         elif target == "package":

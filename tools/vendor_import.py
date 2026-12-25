@@ -310,6 +310,74 @@ def stage_wiimc_prune(checkout: Path, stage: Path) -> list[str]:
     return notes
 
 
+# --- MaizoGameCube (Maicon approved processing it, 2026-12-25:
+# "Aprovo processar o MaizoGameCube e vendorizar no MaizoWii") --------
+# The MaizoGameCube source is two trees: Maicon's overlay
+# (maizon/MaizoNintendont: src/ + tools/ integrate scripts + assets,
+# applied over the loader at build time) and the pinned upstream
+# kernel/loader it patches (FIX94/Nintendont @ c683db3, GPL-2.0).
+# Both live under vendor/MaizoGameCube/{overlay,upstream}/ so
+# tools/build_all.py compiles the whole engine offline.  The Lucide
+# and pad-prompt PNGs the overlay rasterizes with cairosvg in its CI
+# are pre-rendered once by the maintainer into overlay/assets/
+# generated/ (SVG sources stay in overlay/assets/icons/), so the
+# offline build needs no cairosvg.  Pruned: overlay .github (its
+# inline base-UI step lives in tools/maizogamecube_base_patch.py),
+# upstream controllerconfigs (already vendored as
+# vendor/nintendont-controllers), the ready-made loader.dol and
+# HID_Test.dol, and the prebuilt bin2h host binaries (main.c source
+# kept; build_all.py compiles it with the host cc).
+MGC_KERNEL_REF = "c683db301c941a64e6fe5cef6ac079bd1a726074"
+MGC_UPSTREAM_KEEP = (
+    "Makefile", "Build.sh", "README.md", "NEWS.md",
+    "loader", "kernel", "kernelboot", "resetstub", "codehandler",
+    "multidol", "fatfs", "common", "nintendont",
+)
+MGC_UPSTREAM_DROP = {
+    "loader/loader.dol", "kernel/bin2h/bin2h", "kernel/bin2h/bin2h.exe",
+}
+
+
+def stage_maizogamecube(overlay: Path, upstream: Path, icons: Path,
+                        stage: Path) -> list[str]:
+    """Copy overlay + pinned kernel + generated icons into `stage`."""
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True)
+    notes = []
+    for rel in tracked_files(overlay):
+        if rel.parts[0] == ".github":
+            continue
+        dst = stage / "overlay" / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(overlay / rel, dst)
+    generated = stage / "overlay/assets/generated"
+    generated.mkdir(parents=True, exist_ok=True)
+    icon_count = 0
+    for png in sorted(icons.glob("*.png")):
+        shutil.copy2(png, generated / png.name)
+        icon_count += 1
+    if icon_count != 29:
+        raise SystemExit(
+            f"ERRO: esperados 29 icones PNG gerados, achei {icon_count} "
+            f"em {icons} (generate_assets_v07.py + "
+            "generate_pad_icons_v08.py do overlay).")
+    notes.append(f"overlay maizon/MaizoNintendont + {icon_count} icones "
+                 "PNG pre-renderizados (cairosvg, uma vez)")
+    for rel in tracked_files(upstream):
+        if rel.parts[0] not in MGC_UPSTREAM_KEEP:
+            continue
+        if rel.as_posix() in MGC_UPSTREAM_DROP:
+            continue
+        dst = stage / "upstream" / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(upstream / rel, dst)
+    notes.append(f"kernel/loader FIX94/Nintendont @ {MGC_KERNEL_REF[:12]} "
+                 "podado (sem controllerconfigs, sem DOL pronto, "
+                 "sem bin2h precompilado)")
+    return notes
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("module")
@@ -321,6 +389,12 @@ def main(argv=None) -> int:
                         help="poda cirurgica do WiiMC (GUI + headers + "
                              "arquivos .a originais + deps historicas "
                              "podadas) em vez da arvore inteira")
+    parser.add_argument("--mgc-upstream", type=Path, default=None,
+                        help="checkout FIX94/Nintendont pinado "
+                             "(MaizoGameCube: kernel/loader upstream)")
+    parser.add_argument("--mgc-icons", type=Path, default=None,
+                        help="diretorio com os 29 PNGs gerados pelos "
+                             "scripts do overlay (cairosvg, mantenedor)")
     parser.add_argument("--shared", action="append", default=[],
                         metavar="RELPATH=SHARED_B64_PATH",
                         help="arquivo identico guardado uma vez em "
@@ -332,6 +406,16 @@ def main(argv=None) -> int:
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     checkout = args.checkout
     prune_notes = []
+    if args.mgc_upstream is not None:
+        if args.mgc_icons is None:
+            parser.error("--mgc-upstream exige --mgc-icons")
+        import tempfile
+        stage = Path(tempfile.mkdtemp(prefix="mgc-stage-"))
+        prune_notes = stage_maizogamecube(
+            checkout, args.mgc_upstream, args.mgc_icons, stage)
+        subprocess.check_call(["git", "init", "-q", str(stage)])
+        subprocess.check_call(["git", "-C", str(stage), "add", "-A"])
+        checkout = stage
     if args.wiimc_prune:
         import tempfile
         stage = Path(tempfile.mkdtemp(prefix="wiimc-prune-"))
@@ -343,7 +427,27 @@ def main(argv=None) -> int:
         checkout = stage
     entry = import_module(args.module, checkout, args.upstream,
                           args.ref, args.license, shared)
-    if prune_notes:
+    if prune_notes and args.mgc_upstream is not None:
+        entry["kernel_upstream"] = "FIX94/Nintendont"
+        entry["kernel_ref"] = MGC_KERNEL_REF
+        entry["prune"] = (
+            "MaizoGameCube aprovado pelo Maicon em 2026-12-25 "
+            "(\"Aprovo processar o MaizoGameCube e vendorizar no "
+            "MaizoWii\"): overlay do Maicon + kernel/loader upstream "
+            "pinado (" + "; ".join(prune_notes) + "). O passo inline "
+            "de UI base do workflow do overlay vive em "
+            "tools/maizogamecube_base_patch.py; a receita completa de "
+            "build offline esta em tools/build_all.py "
+            "(build_maizogamecube).")
+        prov = VENDOR / args.module / "VENDOR_PROVENANCE.md"
+        prov.write_text(prov.read_text(encoding="utf-8")
+                        + "\n" + entry["prune"] + "\n"
+                        + f"- Kernel upstream: FIX94/Nintendont @ "
+                          f"`{MGC_KERNEL_REF}` (GPL-2.0), em upstream/.\n"
+                        + "- Overlay: maizon/MaizoNintendont @ "
+                          f"`{args.ref}`, em overlay/.\n",
+                        encoding="utf-8")
+    elif prune_notes:
         entry["prune"] = (
             "Poda cirurgica aprovada pelo Maicon em 2026-12-25: GUI + "
             "headers do MPlayer incluidos pela GUI + 5 arquivos .a "

@@ -206,9 +206,11 @@ def main(argv=None):
                         help="maizo-hid.mod compilado (HID generico nos jogos)")
     parser.add_argument("--brainslug-dol", type=Path,
                         help="boot.dol do Brainslug p/ alternative_dols/")
-    parser.add_argument("--maizogamecube-dol", type=Path,
-                        help="boot.dol do MaizoGameCube compilado da fonte "
-                             "do loader (motor GameCube padrao permanente)")
+    parser.add_argument("--maizogamecube-dol", type=Path, default=None,
+                        help="override opcional do boot.dol do "
+                             "MaizoGameCube (padrao: "
+                             "apps/MaizoGameCube/boot.dol compilado de "
+                             "vendor/MaizoGameCube pelo build_all.py)")
     parser.add_argument("--brainslug-game", action="append", default=[],
                         metavar="GAMEID6",
                         help="game ID p/ alternative DOL (repetivel)")
@@ -241,12 +243,14 @@ def main(argv=None):
         modules_dir / "apps/maizo-installer/boot.dol")
     if not (yawm_dol.is_file() and valid_dol(yawm_dol.read_bytes())):
         missing.append("maizo-installer (YAWM)")
-    if args.maizogamecube_dol is None:
-        missing.append("MaizoGameCube (--maizogamecube-dol)")
-    elif not (args.maizogamecube_dol.is_file()
-              and valid_dol(args.maizogamecube_dol.read_bytes())):
-        raise SystemExit("ERRO: MaizoGameCube DOL invalido: "
-                         f"{args.maizogamecube_dol}")
+    maizogamecube_dol = args.maizogamecube_dol or (
+        modules_dir / "apps/MaizoGameCube/boot.dol")
+    if not (maizogamecube_dol.is_file()
+            and valid_dol(maizogamecube_dol.read_bytes())):
+        if args.maizogamecube_dol is not None:
+            raise SystemExit("ERRO: MaizoGameCube DOL invalido: "
+                             f"{args.maizogamecube_dol}")
+        missing.append("MaizoGameCube")
     if missing:
         fail_missing(missing, modules_dir)
 
@@ -389,7 +393,7 @@ def main(argv=None):
                 "maizo/modules/maizogamecube/boot.dol"):
         dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(args.maizogamecube_dol, dest)
+        shutil.copy2(maizogamecube_dol, dest)
     (out / "apps/MaizoGameCube/meta.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<app version="1">\n'
         '  <name>MaizoGameCube</name><coder>Maizon</coder>\n'
@@ -397,11 +401,16 @@ def main(argv=None):
         '  <long_description>Fork Maizo do kernel Nintendont (FIX94, GPL-2.0) '
         'com UI propria; lancado pelo MaizoWii via nincfg.bin autoboot.'
         '</long_description>\n</app>\n', encoding="utf-8")
+    mgc_entry = vendor_manifest.get("MaizoGameCube", {})
     manifest["upstream"]["MaizoGameCube"] = {
-        "source": "maizon/MaizoNintendont loader source",
+        "source": "vendored source vendor/MaizoGameCube "
+                  "(overlay maizon/MaizoNintendont + kernel upstream)",
+        "upstream": mgc_entry.get("upstream"),
+        "ref": mgc_entry.get("ref"),
         "kernel": "FIX94/Nintendont (GPL-2.0)",
+        "kernel_ref": mgc_entry.get("kernel_ref"),
         "dol_sha256": hashlib.sha256(
-            args.maizogamecube_dol.read_bytes()).hexdigest(),
+            maizogamecube_dol.read_bytes()).hexdigest(),
         "default_gc_engine": True,
         "downloaded": False,
     }

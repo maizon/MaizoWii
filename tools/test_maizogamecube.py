@@ -1,8 +1,10 @@
 """MaizoGameCube e o motor GameCube padrao permanente (2026-12-25).
 
 O projeto do Maicon vive em maizon/MaizoNintendont (fork do kernel
-FIX94/Nintendont com UI propria); o protocolo nincfg.bin/autoboot e o
-mesmo. Nintendont stock so resta como fallback legado no fim da lista.
+FIX94/Nintendont com UI propria) e, desde 2026-12-25, a fonte mora
+vendorizada em vendor/MaizoGameCube (overlay + kernel pinado),
+compilada offline pelo build_all.py. O protocolo nincfg.bin/autoboot
+e o mesmo. Nintendont stock so resta como fallback legado.
 """
 import unittest
 from pathlib import Path

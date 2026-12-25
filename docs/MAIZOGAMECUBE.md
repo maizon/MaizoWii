@@ -6,8 +6,16 @@ permanentemente, na main.
 
 ## O que é o MaizoGameCube
 
-- Repo: `maizon/MaizoNintendont` (privado; não existe repo chamado
-  MaizoGameCube na conta — este é o projeto GameCube dele).
+- Repo: `maizon/MaizoNintendont` (público desde 2026-12-25; não
+  existe repo chamado MaizoGameCube na conta — este é o projeto
+  GameCube dele). **A fonte mora no MaizoWii** desde 2026-12-25 em
+  `vendor/MaizoGameCube/`: `overlay/` (overlay do Maicon @
+  `35a6a0b9`, com os 29 ícones PNG pré-renderizados em
+  `assets/generated/`) + `upstream/` (kernel/loader FIX94/Nintendont
+  pinado, podado). O alvo `MaizoGameCube` do `tools/build_all.py`
+  reproduz a receita do CI do overlay offline (passo de UI base em
+  `tools/maizogamecube_base_patch.py`, sem cairosvg, sem download);
+  pré-requisitos: devkitPPC + devkitARM. Ver docs/BUILD_OFFLINE.md.
 - É um fork do kernel FIX94/Nintendont (commit pinado
   `c683db301c941a64e6fe5cef6ac079bd1a726074`, GPL-2.0) com patches de
   UI só no loader: Home em carrossel, biblioteca em grade, perfis
@@ -40,12 +48,15 @@ Ordem de resolução do DOL GameCube (`source/launch.c`):
   perfil por jogo, memory card, widescreen, cheats, skip IPL etc.
   continuam valendo sem migração.
 - Packaging (`tools/package_all.py`): o `loader.dol` stock do
-  Nintendont **não é mais baixado nem incluído**. O bundle exige
-  `--maizogamecube-dol <boot.dol>` (artefato de CI do repo privado) e
-  instala em `apps/MaizoGameCube/` + `maizo/modules/maizogamecube/`,
-  com manifesto honesto. Sem o DOL, o empacotamento falha fechado —
-  nunca substitui pelo stock em silêncio. A base de perfis
-  `controller.ini` continua vindo do upstream (mesmo formato/kernel).
+  Nintendont **não é baixado nem incluído**. O bundle usa por padrão
+  o DOL compilado da fonte vendorizada
+  (`build/modules/apps/MaizoGameCube/boot.dol`;
+  `--maizogamecube-dol` é só override opcional) e instala em
+  `apps/MaizoGameCube/` + `maizo/modules/maizogamecube/`, com
+  manifesto honesto (refs do overlay e do kernel). Sem o DOL
+  compilado, o empacotamento falha fechado — nunca substitui pelo
+  stock em silêncio. A base de perfis `controller.ini` mora em
+  `vendor/nintendont-controllers/` (mesmo formato/kernel).
 
 ## Limites e riscos honestos
 
@@ -61,9 +72,9 @@ Ordem de resolução do DOL GameCube (`source/launch.c`):
 
 ## Teste no Wii físico
 
-1. Copiar o `boot.dol` do MaizoGameCube para
-   `sd:/apps/MaizoGameCube/boot.dol` (ou gerar o bundle com
-   `--maizogamecube-dol`).
+1. Compilar com `python3 tools/build_all.py --only MaizoGameCube`
+   (devkitPPC + devkitARM) e copiar o `boot.dol` gerado para
+   `sd:/apps/MaizoGameCube/boot.dol` (ou gerar o bundle completo).
 2. Abrir um jogo GC pelo MaizoWii: deve entrar direto no jogo
    (autoboot), sem menu do loader, em SD e em USB.
 3. Conferir perfil por jogo (memory card, widescreen, cheats) e

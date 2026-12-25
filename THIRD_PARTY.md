@@ -1,7 +1,7 @@
 # Third-party attribution and licensing
 
 - NeoStation frontend (https://github.com/misobadev/neostation-frontend) GPL-3.0: visual/concept inspiration only, no Flutter sources copied.
-- MaizoGameCube (repo privado maizon/MaizoNintendont, do Maicon): motor GameCube padrao permanente do MaizoWii desde 2026-12-25; fork do kernel Nintendont com UI propria no loader. Ver docs/MAIZOGAMECUBE.md.
+- MaizoGameCube (maizon/MaizoNintendont, do Maicon, publico desde 2026-12-25): motor GameCube padrao permanente do MaizoWii; fork do kernel Nintendont com UI propria no loader. Fonte vendorizada em vendor/MaizoGameCube/ (overlay @ 35a6a0b9 + kernel upstream @ c683db30). Icones Lucide do overlay: ISC, ver vendor/MaizoGameCube/overlay/assets/icons/LICENSE-LUCIDE.txt. Ver docs/MAIZOGAMECUBE.md.
 - Nintendont (https://github.com/fix94/nintendont), GPL-2.0: kernel upstream do MaizoGameCube (commit pinado c683db3) e fallback legado; interoperable settings format recreated in original MAIZO sources.
 - WiiMC-SSLC (https://github.com/SuperrSonic/WiiMC-SSLC), GPL-3.0: standalone media engine.
 - WiiSXRX (https://github.com/niuus/WiiSXRX): standalone PlayStation engine, license in upstream repository.
@@ -61,5 +61,9 @@ motor FFmpeg/MPlayer (byte a byte, xz+base64 com SHA-256) e as deps
 historicas portlibs/libogc podadas em vendor/WiiMC/deps/. Fontes
 FFmpeg/MPlayer e o restante da arvore nao entraram na poda; a fonte
 correspondente completa esta no upstream pinado. Detalhes em
-docs/BUILD_OFFLINE.md. MaizoGameCube ainda nao mora no repo: motivo
-exato em docs/BUILD_OFFLINE.md.
+docs/BUILD_OFFLINE.md. MaizoGameCube (overlay maizon/MaizoNintendont
+@ 35a6a0b9 + kernel FIX94/Nintendont @ c683db30, GPL-2.0) mora no
+repo desde 2026-12-25 em vendor/MaizoGameCube/{overlay,upstream}/,
+com os 29 icones PNG pre-renderizados em overlay/assets/generated/
+(SVGs Lucide ISC em overlay/assets/icons/). Detalhes em
+docs/BUILD_OFFLINE.md e docs/MAIZOGAMECUBE.md.
