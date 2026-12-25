@@ -51,7 +51,7 @@ class Xbox360GameCubeIntegration(unittest.TestCase):
         if not profile.exists():
             profile = ROOT.parents[2] / "nintendont-controllers/045E_028E.ini"
         data = profile.read_text()
-        for item in ("VID=045E", "PID=028E", "A=3,10", "B=3,20",
+        for item in ("VID=045E", "PID=028E", "Power=0,00", "A=3,10", "B=3,20",
                      "L=3,01", "R=3,02", "StickX=7", "StickY=9",
                      "CStickX=11", "CStickY=13", "LAnalog=4", "RAnalog=5"):
             self.assertIn(item, data)
