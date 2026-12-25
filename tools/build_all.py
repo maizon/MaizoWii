@@ -455,7 +455,10 @@ def main(argv=None):
     if unknown:
         raise SystemExit(f"ERRO: alvos desconhecidos: {unknown}. "
                          f"Validos: {ALL_TARGETS}")
-    env = toolchain_env()
+    # Packaging already-built DOLs needs no toolchain (CI all-in-one
+    # job runs on a plain runner with downloaded artifacts).
+    env = (dict(os.environ) if set(targets) == {"package"}
+           else toolchain_env())
     for target in targets:
         if target == "frontend":
             build_frontend(env)
