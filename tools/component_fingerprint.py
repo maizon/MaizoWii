@@ -32,6 +32,15 @@ HID_FILES = (
     "integrations/maizo_report.h",
     "integrations/maizo_multi.h",
 )
+# Integration sources copied into a specific upstream by its patch
+# function. Editing one must invalidate exactly that module's cache;
+# previously these were invisible to the fingerprint, so CI could reuse
+# a stale adapted DOL while the manifest claimed the current adapter.
+EXTRA_FILES = {
+    "WiiMC": ("integrations/maizo_wiimc_settings.inc",),
+    "usbloader_gx": ("integrations/maizo_wii_vi704.inc",
+                     "integrations/maizo_usbloader_menu_vi704.inc"),
+}
 
 
 def fingerprint(module: str, root: Path = ROOT) -> str:
@@ -58,7 +67,21 @@ def fingerprint(module: str, root: Path = ROOT) -> str:
     if actual_mapping != PATCH_FUNCTIONS:
         raise ValueError("Adapter mapping changed; update fingerprint tool")
 
+    # Transitive closure over top-level helper calls: patch_gx and
+    # patch_snes both call patch_gx_vi704, which a hand-maintained list
+    # missed, so editing it never invalidated fceugx/vbagx/snes9xgx.
+    calls = {
+        name: {node.id for node in ast.walk(fn)
+               if isinstance(node, ast.Name) and node.id in functions}
+        for name, fn in functions.items()
+    }
     selected = set(COMMON) | {PATCH_FUNCTIONS[module]}
+    frontier = list(selected)
+    while frontier:
+        for callee in calls.get(frontier.pop(), ()):
+            if callee not in selected:
+                selected.add(callee)
+                frontier.append(callee)
     if module in USES_PAD_UPDATE:
         selected.add("fix_pad_update")
     if module in VIDEO_MODULES:
@@ -104,6 +127,8 @@ def fingerprint(module: str, root: Path = ROOT) -> str:
     if module in VIDEO_MODULES:
         update("integrations/maizo_game_video.inc",
                (root / "integrations/maizo_game_video.inc").read_bytes())
+    for name in EXTRA_FILES.get(module, ()):
+        update(name, (root / name).read_bytes())
     if module == "WiiMC":
         # Only this adapter is sensitive to a different linked libogc ABI.
         # Isolated cache invalidation forces one genuine rebuild when the

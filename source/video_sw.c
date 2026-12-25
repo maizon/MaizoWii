@@ -306,6 +306,23 @@ void maizo_video_cover_uv(const unsigned char *source,unsigned tex_w,unsigned te
   }
  }
 }
+/* Alpha cover: GX modulates vertex alpha for the fanart crossfade.
+ * The VI/YUYV fallback deliberately draws opaque here (a 640x480
+ * software blend would blow its frame budget); ui.c gives VI the
+ * same perceived transition with a dark veil instead. */
+void maizo_video_cover_uv_alpha(const unsigned char *source,unsigned tex_w,
+                            unsigned tex_h,float x,float y,float w,float h,
+                            float u0,float v0,float u1,float v1,
+                            unsigned alpha){
+ if(gx_active){
+  float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
+  maizo_video_gx_cover_uv_alpha(source,tex_w,tex_h,x,yy,w,
+                                h*cal_h/100.0f,u0,v0,u1,v1,alpha);
+  return;
+ }
+ (void)alpha;
+ maizo_video_cover_uv(source,tex_w,tex_h,x,y,w,h,u0,v0,u1,v1);
+}
 void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h,
                        float x,float y,float w,float h){
  maizo_video_cover_uv(source,tex_w,tex_h,x,y,w,h,0,0,1,1);

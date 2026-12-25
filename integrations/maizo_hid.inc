@@ -51,35 +51,65 @@ static u32 mh_buttons[4]={0},mh_previous[4]={0},mh_frame=0;
 static int mh_enabled=1;
 extern char loadedFile[1024];
 
-static void maizo_hid_configure_from_launch(void){
- if(!loadedFile[0])return;
- const char *root=NULL;
+/* WiiMC media preference from the Maizo launch record.
+ * The record is the only contract: require the exact header and
+ * system=7, and when WiiMC received a file in argv require that exact
+ * file. The argv device may be any mounted partition (usb1:/..usb9:/,
+ * sd1:/..sd9:/): the missing-media preflight rewrites usb1:/ to the
+ * partition that actually holds the file, so matching only usb1:/
+ * silently ignored media_hid=0 for media on a later partition.
+ * In browser mode loadedFile is empty but the frontend still wrote a
+ * system=7 record for the selected title (and deletes the stale record
+ * on the other device), so the preference must apply there too --
+ * otherwise choosing "sem HID" was ignored whenever a forced TV
+ * standard made the adapted DOL serve the browser. */
+static int mh_launch_file_matches(const char *record_file){
+ if(!loadedFile[0])return 1; /* browser mode: system=7 record is ours */
+ const char *prefix=NULL,*rest=NULL;
  char requested[1024];
- if(!strncmp(loadedFile,"usb1:/",6)){
-  root="usb";
-  snprintf(requested,sizeof(requested),"usb:/%s",loadedFile+6);
- }else if(!strncmp(loadedFile,"sd1:/",5)){
-  root="sd";
-  snprintf(requested,sizeof(requested),"sd:/%s",loadedFile+5);
- }else return;
- char path[96];
- snprintf(path,sizeof(path),"%s:/maizo/maizo-launch.txt",root);
- FILE *f=fopen(path,"rb");if(!f)return;
- char line[1152];int file_matches=0,mode_found=0,enabled=1;
- while(fgets(line,sizeof(line),f)){
-  if(!strncmp(line,"file=",5)){
-   line[strcspn(line,"\r\n")]=0;
-   file_matches=!strcmp(line+5,requested);
-  }else if(!strncmp(line,"media_hid=",10)){
-   char *end=NULL;
-   unsigned long value=strtoul(line+10,&end,10);
-   if(end!=line+10&&(*end=='\n'||*end=='\r'||*end==0)&&value<=1){
-    enabled=(int)value;mode_found=1;
+ if(!strncmp(loadedFile,"usb",3)&&loadedFile[3]>='1'&&loadedFile[3]<='9'&&
+    !strncmp(loadedFile+4,":/",2)){
+  prefix="usb";rest=loadedFile+6;
+ }else if(!strncmp(loadedFile,"sd",2)&&loadedFile[2]>='1'&&loadedFile[2]<='9'&&
+    !strncmp(loadedFile+3,":/",2)){
+  prefix="sd";rest=loadedFile+5;
+ }else return 0;
+ if(snprintf(requested,sizeof(requested),"%s:/%s",prefix,rest)>=(int)sizeof(requested))
+  return 0;
+ return !strcmp(record_file,requested);
+}
+static void maizo_hid_configure_from_launch(void){
+ static const char *const roots[2]={"usb","sd"};
+ for(int r=0;r<2;r++){
+  char path[96];
+  snprintf(path,sizeof(path),"%s:/maizo/maizo-launch.txt",roots[r]);
+  FILE *f=fopen(path,"rb");if(!f)continue;
+  char line[1152];
+  if(!fgets(line,sizeof(line),f)||strncmp(line,"MAIZO-LAUNCH/3",14)||
+     (line[14]!='\n'&&line[14]!='\r'&&line[14]!=0)){fclose(f);continue;}
+  int system_ok=0,file_ok=0,mode_found=0,enabled=1,duplicate=0;
+  while(fgets(line,sizeof(line),f)){
+   if(!strncmp(line,"system=",7)){
+    if(system_ok)duplicate=1;
+    system_ok=atoi(line+7)==7;
+   }else if(!strncmp(line,"file=",5)){
+    line[strcspn(line,"\r\n")]=0;
+    file_ok=mh_launch_file_matches(line+5);
+   }else if(!strncmp(line,"media_hid=",10)){
+    if(mode_found)duplicate=1;
+    char *end=NULL;
+    unsigned long value=strtoul(line+10,&end,10);
+    if(end!=line+10&&(*end=='\n'||*end=='\r'||*end==0)&&value<=1){
+     enabled=(int)value;mode_found=1;
+    }
    }
   }
+  fclose(f);
+  if(system_ok&&file_ok&&mode_found&&!duplicate){
+   mh_enabled=enabled;
+   return;
+  }
  }
- fclose(f);
- if(file_matches&&mode_found)mh_enabled=enabled;
 }
 
 static int mh_load_profile(u16 vid,u16 pid) {
@@ -476,6 +506,15 @@ static unsigned maizo_kbd_pop(void){ /* usage|shift<<8, 0 = empty */
 }
 #endif /* MAIZO_FRONTEND_KEYBOARD */
 
+/* Attach backoff: a failed scan is not free. With only a USB disk
+ * mounted (or an unrecognized pad), every scan enumerates devices and
+ * probes controller.ini paths on FAT; retrying that every 120 frames
+ * forever stalls the GUI loop next to the mounted disk. First attempt
+ * is immediate, then 120/240/480 frames, capped at 600 (~10 s), so a
+ * replugged pad is still found without a permanent enumeration tax.
+ * A successful attach or a disconnect resets the interval, so replug
+ * after a real session is retried immediately. */
+static unsigned mh_attach_wait=0,mh_attach_interval=120;
 static void maizo_hid_tick(void){
  static int initialized=0;mh_frame++;
  if(!mh_enabled){
@@ -488,15 +527,43 @@ static void maizo_hid_tick(void){
   for(int i=0;i<4;i++){mh_live[i]=0;mh_report_buttons[i]=0;}
   USB_CloseDevice(&fd);
   mh_auto_active=0;
+  mh_attach_wait=0;mh_attach_interval=120;
  }
  for(int i=0;i<4;i++){
   mh_previous[i]=mh_buttons[i];
   mh_buttons[i]=mh_live[i]?mh_report_buttons[i]:0;
  }
- if(mh_fd<0&&(mh_frame%120==1))mh_attach();
+ if(mh_fd<0){
+  if(mh_attach_wait)mh_attach_wait--;
+  else{
+   mh_attach();
+   if(mh_fd<0){
+    mh_attach_wait=mh_attach_interval;
+    if(mh_attach_interval<600){
+     mh_attach_interval*=2;
+     if(mh_attach_interval>600)mh_attach_interval=600;
+    }
+   }else{mh_attach_wait=0;mh_attach_interval=120;}
+  }
+ }
 #ifdef MAIZO_FRONTEND_KEYBOARD
  mk_tick();
 #endif
+}
+/* Playback snapshot (WiiMC MPlayer): the already-attached interrupt
+ * endpoint keeps reporting asynchronously, so the hot loop only copies
+ * four button masks -- no USB enumeration, no FAT probes, no descriptor
+ * reads while MPlayer streams from the same USB bus. Must still honor
+ * mh_enabled: media_hid=0 means the pad must not drive playback even
+ * if a report somehow arrived. Disconnect during playback zeroes the
+ * snapshot via mh_live; re-attach waits for the GUI tick (backoff). */
+static void maizo_hid_tick_attached(void) __attribute__((unused));
+static void maizo_hid_tick_attached(void){
+ mh_frame++;
+ for(int i=0;i<4;i++){
+  mh_previous[i]=mh_buttons[i];
+  mh_buttons[i]=(mh_enabled&&mh_live[i])?mh_report_buttons[i]:0;
+ }
 }
 static int maizo_hid_connected(int chan){return chan>=0&&chan<4&&mh_live[chan];}
 static u16 maizo_hid_held(int chan){return maizo_hid_connected(chan)?(u16)mh_buttons[chan]:0;}
@@ -525,6 +592,32 @@ static void maizo_hid_shutdown(void){
  if(was_running)USB_Deinitialize();
 }
 
+/* Exit detach for adapted DOLs (WiiMC): stop the async interrupt read
+ * and close only the HID device. Deliberately NOT USB_Deinitialize():
+ * the host app may still be flushing settings/media on the USB disk in
+ * its own exit path, and killing the whole USB stack from an atexit
+ * handler could corrupt that. mh_running=0 first so a callback already
+ * in flight cannot re-arm a read on the closing descriptor. */
+static void maizo_hid_detach(void) __attribute__((unused));
+static void maizo_hid_detach(void){
+ mh_running=0;mh_dead=0;
+ s32 fd=mh_fd;mh_fd=-1;
+ for(int i=0;i<4;i++){
+  mh_live[i]=0;mh_report_buttons[i]=0;
+  mh_buttons[i]=mh_previous[i]=0;
+ }
+ if(fd>=0)USB_CloseDevice(&fd);
+ mh_auto_active=0;
+ mh_attach_wait=0;mh_attach_interval=120;
+}
+static void maizo_hid_register_exit_detach(void) __attribute__((unused));
+static void maizo_hid_register_exit_detach(void){
+ static int registered=0;
+ if(registered)return;
+ registered=1;
+ (void)atexit(maizo_hid_detach);
+}
+
 /* Explicit reinitialization after a deliberate IOS reload by an installer.
  * This is not an IOS-resident HID service; USB is opened afresh under the
  * newly selected IOS, with its own compatibility limitations. */
@@ -532,4 +625,5 @@ static void maizo_hid_resume(void){
  if(!mh_enabled)return;
  USB_Initialize();
  mh_fd=-1;mh_dead=0;mh_auto_active=0;mh_running=1;mh_frame=0;
+ mh_attach_wait=0;mh_attach_interval=120;
 }

@@ -80,7 +80,11 @@ class WiiFrontendBootSafety(unittest.TestCase):
         self.assertIn("rounded_alpha(x,y,w,h,fill,226)",ui)
         self.assertIn("static void shelf_dashboard(const State*u,const Library*l,const Config*c)",ui)
         self.assertIn("if(home&&layout_of(c)==2){shelf_dashboard(u,l,c);return;}",ui)
-        self.assertIn("if(c->video_backend&&g&&cover_draw_fill(g,0,0,640,480))",ui)
+        # Fanart backdrop stays GX-only; VI gets the eased veil instead of
+        # a full-screen software blend it cannot afford.
+        self.assertIn("if(c->video_backend&&g){",ui)
+        self.assertIn("cover_draw_fill_alpha(g,0,0,640,480",ui)
+        self.assertIn("if(!c->video_backend&&t<1.0f)",ui)
         self.assertIn("maizo_video_fade_out(8)",ui)
         self.assertNotIn("GX_",ui)
 

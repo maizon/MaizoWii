@@ -8,11 +8,11 @@
 #define MAIZO_DEPTH 8
 typedef enum { SYSTEM_WII=0, SYSTEM_GC, SYSTEM_PS1, SYSTEM_SNES, SYSTEM_NES, SYSTEM_GBA, SYSTEM_GB, SYSTEM_MEDIA, SYSTEM_HB, SYSTEM_COUNT } System;
 typedef enum { PAGE_HOME=0, PAGE_LIBRARY, PAGE_DETAIL, PAGE_SEARCH, PAGE_SETTINGS, PAGE_INFO, PAGE_HID, PAGE_CALIBRATION, PAGE_COVERS, PAGE_COVER_PICK, PAGE_WELCOME, PAGE_MENU } Page;
-typedef enum { UI_SFX_NAVIGATE=0, UI_SFX_CONFIRM, UI_SFX_BACK } UiSfxEvent;
+typedef enum { UI_SFX_NAVIGATE=0, UI_SFX_CONFIRM, UI_SFX_BACK, UI_SFX_ERROR } UiSfxEvent;
 typedef struct { System system; char path[MAIZO_PATH],name[112],id[8],description[96],region[12],product_code[16],lookup_title[112];unsigned short year;unsigned favorite;unsigned recent_rank; } Game;
 typedef struct { Game games[MAIZO_MAX_GAMES];int count,scanning,root,depth,entries;char status[128];void *work; } Library;
 typedef struct { unsigned theme,layout,ui_sounds,cover_source,cover_art,cover_region,wii_ios,wii_usb_port,gc_memcard,gc_wide,gc_cheats,gc_skip_ipl,gc_video,gc_mc_multi,gc_native_si,gc_rem_limit,ps1_interpreter,ps1_frameskip,ps1_audio,media_volume,ps1_engine,ps1_native,ps1_video,ps1_aspect,ps1_deflicker,ps1_dither,ps1_fps,ps1_limit,gc_scale,gc_offset,video_x,video_y,video_w,video_h,media_player,media_autoboot,frontend_video_mode,video_backend,game_x240,game_x480,game_w240,game_w480;unsigned wiimc_opts[MAIZO_WIIMC_OPTION_COUNT],wiimc_apply,force_vi704;unsigned tv_global,tv_module[SYSTEM_COUNT];unsigned cover_transport;
-unsigned sort_mode,hide_empty_systems,input_repeat_delay,input_repeat_rate,input_deadzone; } Config;
+unsigned sort_mode,hide_empty_systems,input_repeat_delay,input_repeat_rate,input_deadzone,ui_sound_volume; } Config;
 typedef struct { Page page;System system;int selected,scroll,home_selected[SYSTEM_COUNT],settings_row,calibration_row,detail,search_index,favorites,frame,settings_for_game;Page info_return,settings_return;int storage_usb,storage_sd,video_preview_frames,settings_global,in_system;unsigned covers_mask;int covers_row,covers_update,covers_mode,covers_single;
 int covers_total[7],covers_ready[7];int menu_row,menu_return_page,reset_armed;unsigned video_previous_mode,video_previous_tv;int tv_preview_pending;Config game_config;char search[40],info[160]; } State;
 /* device: 0 wiimote, 1 classic/nunchuk, 2 gamecube, 3 usb hid, 4 keyboard */
@@ -57,6 +57,7 @@ void module_refresh_available(void);
 int cover_draw(const Game*,float,float,float,float);
 int cover_draw_fill(const Game*,float,float,float,float);
 int cover_draw_tilted(const Game*,float,float,float,float,float);
+int cover_draw_fill_alpha(const Game*,float,float,float,float,unsigned);
 int cover_draw_icon(const Game*,float,float,float,float);
 void cover_prefetch(const Game*);
 void cover_reset(void);

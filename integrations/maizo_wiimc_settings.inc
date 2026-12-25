@@ -47,35 +47,70 @@ static const char *const maizo_wiimc_keys[]={
  "rumble",
 };
 typedef char maizo_media_option_count_check[(sizeof(maizo_wiimc_keys)/sizeof(maizo_wiimc_keys[0])==35)?1:-1];
+/* Inclusive ranges mirror maizo_wiimc_options in source/settings.c.
+ * The launch record is a plain text file on removable FAT: a stale,
+ * hand-edited or truncated record must never push WiiSettings fields
+ * (cache sizes, skip seconds, enums, zoom) outside what the frontend
+ * UI itself can produce. Out-of-range values are clamped, not trusted. */
+static const short maizo_wiimc_min[35]={
+ 80,80,0,0,0,5,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,10,0,0,0,0,0,0,0,0,0,0,5,0,0};
+static const short maizo_wiimc_max[35]={
+ 120,120,80,80,2,90,80,1,4,60,120,1,1,1,1,1,2,1,1,1,80,50,1,1,1,2,1,1,1,1,4,8,90,4,1};
+static int maizo_wiimc_clamp(unsigned i,long v){
+ if(v<maizo_wiimc_min[i])return maizo_wiimc_min[i];
+ if(v>maizo_wiimc_max[i])return maizo_wiimc_max[i];
+ return (int)v;
+}
+/* Strict integer: whole token, no trailing junk, no sscanf %d overflow. */
+static int maizo_wiimc_parse_int(const char *text,long *out){
+ char *end=NULL;
+ long v=strtol(text,&end,10);
+ if(end==text||(*end!='\n'&&*end!='\r'&&*end!=0))return 0;
+ *out=v;return 1;
+}
 static void maizo_wiimc_apply_profile(void){
  const char *paths[]={"usb:/maizo/maizo-launch.txt","sd:/maizo/maizo-launch.txt"};
  for(unsigned root=0;root<2;root++){
   FILE *f=fopen(paths[root],"rb");
   if(!f)continue;
   char line[256]={0};
-  if(!fgets(line,sizeof(line),f)||strncmp(line,"MAIZO-LAUNCH/3",14)){fclose(f);continue;}
-  int correct_system=0,correct_device=0,enabled=0,volume=-1;
+  if(!fgets(line,sizeof(line),f)||strncmp(line,"MAIZO-LAUNCH/3",14)||
+     (line[14]!='\n'&&line[14]!='\r'&&line[14]!=0)){fclose(f);continue;}
+  int correct_system=0,correct_device=0,enabled=0,volume=-1,duplicate=0;
   int values[35]={0},found[35]={0};
   while(fgets(line,sizeof(line),f)){
-   if(!strncmp(line,"system=",7))correct_system=atoi(line+7)==7;
+   long parsed;
+   if(!strncmp(line,"system=",7)){
+    if(correct_system)duplicate=1;
+    correct_system=maizo_wiimc_parse_int(line+7,&parsed)&&parsed==7;
+   }
    else if(!strncmp(line,"file=",5)){
     correct_device=(root==0&&!strncmp(line+5,"usb:/",5))||
                    (root==1&&!strncmp(line+5,"sd:/",4));
    }
-   else if(!strncmp(line,"wiimc_apply=",12))enabled=atoi(line+12)==1;
+   else if(!strncmp(line,"wiimc_apply=",12))
+    enabled=maizo_wiimc_parse_int(line+12,&parsed)&&parsed==1;
    else if(!strncmp(line,"media_volume=",13)){
-    int v=atoi(line+13);if(v>=0&&v<=100)volume=v;
+    if(maizo_wiimc_parse_int(line+13,&parsed)&&parsed>=0&&parsed<=100)
+     volume=(int)parsed;
    }else if(!strncmp(line,"wiimc_",6)){
-    char key[64];int v;
-    if(sscanf(line+6,"%63[^=]=%d",key,&v)==2){
-     for(unsigned i=0;i<35;i++)if(!strcmp(key,maizo_wiimc_keys[i])){
-      values[i]=v;found[i]=1;break;
+    char *eq=strchr(line+6,'=');
+    if(eq&&eq-line<70){
+     char key[64];
+     size_t keylen=(size_t)(eq-(line+6));
+     if(keylen<sizeof(key)){
+      memcpy(key,line+6,keylen);key[keylen]=0;
+      if(maizo_wiimc_parse_int(eq+1,&parsed)){
+       for(unsigned i=0;i<35;i++)if(!strcmp(key,maizo_wiimc_keys[i])){
+        values[i]=maizo_wiimc_clamp(i,parsed);found[i]=1;break;
+       }
+      }
      }
     }
    }
   }
   fclose(f);
-  if(!correct_system||!correct_device||!enabled)continue;
+  if(!correct_system||!correct_device||!enabled||duplicate)continue;
   if(volume>=0)WiiSettings.volume=volume;
   if(found[0]){int v=values[0];WiiSettings.videoZoomHor=v/100.0f;}
   if(found[1]){int v=values[1];WiiSettings.videoZoomVert=v/100.0f;}

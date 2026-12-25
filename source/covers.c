@@ -133,6 +133,26 @@ int cover_draw_fill(const Game*g,float x,float y,float w,float h){
                       x,y,w,h,u0,v0,u1,v1);
  return 1;
 }
+/* Fill-crop cover with alpha, for the fanart crossfade. Same crop
+ * maths as cover_draw_fill; alpha is honoured on GX, opaque on VI. */
+int cover_draw_fill_alpha(const Game*g,float x,float y,float w,float h,
+                          unsigned alpha){
+ Cache*c=lookup(g,0);
+ if(!c||w<=0||h<=0||!alpha)return 0;
+ float wanted=(float)COV_W/(float)c->height;
+ float box=w/h;
+ float u0=0,v0=0,u1=1,v1=1;
+ if(box>wanted){
+  float keep=wanted/box;
+  v0=(1.0f-keep)*0.5f;v1=v0+keep;
+ }else if(box<wanted){
+  float keep=box/wanted;
+  u0=(1.0f-keep)*0.5f;u1=u0+keep;
+ }
+ maizo_video_cover_uv_alpha((const unsigned char*)c->pixels,COV_W,c->height,
+                            x,y,w,h,u0,v0,u1,v1,alpha);
+ return 1;
+}
 int cover_draw_tilted(const Game*g,float x,float y,float w,float h,float tilt){
  Cache*c=lookup(g,0);
  if(!c)return 0;

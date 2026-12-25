@@ -33,7 +33,7 @@ int config_has_settings(void){
  struct stat st;
  return stat(p,&st)==0 || stat(backup,&st)==0;
 }
-void config_defaults(Config*c){memset(c,0,sizeof(*c));c->theme=5;c->layout=2;c->ui_sounds=1;c->video_backend=1;c->media_player=0;c->wii_ios=249;c->wii_usb_port=0;c->gc_memcard=1;c->gc_skip_ipl=1;c->ps1_audio=1;c->media_volume=75;c->gc_offset=20;c->media_autoboot=1;c->video_x=50;c->video_y=50;c->video_w=100;c->video_h=100;c->game_x240=c->game_x480=50;c->game_w240=c->game_w480=100;c->force_vi704=0;c->sort_mode=0;c->hide_empty_systems=0;c->input_repeat_delay=22;c->input_repeat_rate=6;c->input_deadzone=45;for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)c->wiimc_opts[i]=maizo_wiimc_options[i].default_value;}
+void config_defaults(Config*c){memset(c,0,sizeof(*c));c->theme=5;c->layout=2;c->ui_sounds=1;c->video_backend=1;c->media_player=1;/* fresh install: stable sem-HID path; HID is opt-in experimental (MD-04). Existing settings.ini keeps its saved choice. */c->wii_ios=249;c->wii_usb_port=0;c->gc_memcard=1;c->gc_skip_ipl=1;c->ps1_audio=1;c->media_volume=75;c->gc_offset=20;c->media_autoboot=1;c->video_x=50;c->video_y=50;c->video_w=100;c->video_h=100;c->game_x240=c->game_x480=50;c->game_w240=c->game_w480=100;c->force_vi704=0;c->sort_mode=0;c->hide_empty_systems=0;c->input_repeat_delay=22;c->input_repeat_rate=6;c->input_deadzone=45;c->ui_sound_volume=75;for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)c->wiimc_opts[i]=maizo_wiimc_options[i].default_value;}
 void config_load(Config*c){config_defaults(c);char p[80];snprintf(p,sizeof(p),"%s/settings.ini",where());FILE*f=fopen(p,"rb");if(!f){
   char backup[100];snprintf(backup,sizeof(backup),"%s.bak",p);
   f=fopen(backup,"rb");
@@ -58,6 +58,7 @@ void config_load(Config*c){config_defaults(c);char p[80];snprintf(p,sizeof(p),"%
   else if(!strcmp(key,"gc_rem_limit"))c->gc_rem_limit=!!val;
   else if(!strcmp(key,"layout"))c->layout=val%4;
   else if(!strcmp(key,"ui_sounds"))c->ui_sounds=!!val;
+  else if(!strcmp(key,"ui_sound_volume"))c->ui_sound_volume=val>100?100:val;
   else if(!strcmp(key,"video_backend"))c->video_backend=val<=1?val:1;
   else if(!strcmp(key,"video_backend_v2"))backend_v2=!!val;
   else if(!strcmp(key,"gc_memcard"))c->gc_memcard=!!val;
@@ -126,7 +127,7 @@ int config_save(const Config*c){const char*root=where();
    if(fprintf(f,"tv_module_%u=%u\n",sys,c->tv_module[sys])<0){fclose(f);remove(tmp);return 0;}
  }else{fclose(f);remove(tmp);return 0;}
  if(fprintf(f,"cover_source=%u\ncover_art=%u\ncover_region=%u\ncover_transport=%u\nwiimc_apply=%u\n",c->cover_source,c->cover_art,c->cover_region,c->cover_transport,c->wiimc_apply)<0){fclose(f);remove(tmp);return 0;}
- if(fprintf(f,"sort_mode=%u\nhide_empty_systems=%u\ninput_repeat_delay=%u\ninput_repeat_rate=%u\ninput_deadzone=%u\n",c->sort_mode,c->hide_empty_systems,c->input_repeat_delay,c->input_repeat_rate,c->input_deadzone)<0){fclose(f);remove(tmp);return 0;}
+ if(fprintf(f,"sort_mode=%u\nhide_empty_systems=%u\ninput_repeat_delay=%u\ninput_repeat_rate=%u\ninput_deadzone=%u\nui_sound_volume=%u\n",c->sort_mode,c->hide_empty_systems,c->input_repeat_delay,c->input_repeat_rate,c->input_deadzone,c->ui_sound_volume)<0){fclose(f);remove(tmp);return 0;}
  for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)
   if(fprintf(f,"wiimc_%s=%u\n",maizo_wiimc_options[i].key,c->wiimc_opts[i])<0){fclose(f);remove(tmp);return 0;}
  if(fclose(f)){remove(tmp);return 0;}

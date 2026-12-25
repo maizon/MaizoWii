@@ -25,13 +25,23 @@ class FinalDolIntegrityTests(unittest.TestCase):
         for name in self.modules:
             dest = self.dist / "apps" / name
             dest.mkdir(parents=True)
-            (dest / "boot.dol").write_bytes(fake_dol())
+            # Distinct bytes per module: identical binaries across
+            # modules are a staging error the overlay now rejects.
+            (dest / "boot.dol").write_bytes(fake_dol() + name.encode())
+        mgc_copy = self.dist / "maizo/modules/maizogamecube/boot.dol"
+        mgc_copy.parent.mkdir(parents=True)
+        mgc_copy.write_bytes(fake_dol() + b"MaizoGameCube")
         for rel in ("apps/maizo/meta.xml", "controllers/0079_0006.ini",
                     "maizo/controllers/0079_0006.ini"):
             target = self.dist / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("test", encoding="utf-8")
+        import hashlib
         manifest = {"upstream": {n: {"tag": "test"} for n in self.modules}}
+        manifest["upstream"]["MaizoGameCube"] = {
+            "tag": "test", "default_gc_engine": True,
+            "dol_sha256": hashlib.sha256(fake_dol() + b"MaizoGameCube").hexdigest(),
+        }
         target = self.dist / "maizo/MODULE_MANIFEST.json"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(manifest), encoding="utf-8")
@@ -52,7 +62,7 @@ class FinalDolIntegrityTests(unittest.TestCase):
         baseline = (self.dist/"apps/WiiMC/boot.dol").read_bytes()
         override = self.patched/"apps/WiiMC/boot.dol"
         override.parent.mkdir(parents=True,exist_ok=True)
-        override.write_bytes(fake_dol())
+        override.write_bytes(fake_dol() + b"adapted-wiimc")
         overlay(self.patched,self.dist)
         recovery = self.dist/"apps/WiiMC-official/boot.dol"
         self.assertEqual(recovery.read_bytes(),baseline)

@@ -11,7 +11,8 @@ class UserHardwareFixContracts(unittest.TestCase):
  def test_gamecube_is_a_home_console_icon(self):
   icon=read("tools/prepare_system_icons.py")
   self.assertIn('if name == "IGC2":',icon)
-  self.assertIn('for code in ("IWII", "IGC2", "IHB", *ICONS):',icon)
+  self.assertIn('for code in (*LOCAL_ICONS, *ICONS):',icon)
+  self.assertIn('LOCAL_ICONS = ("IWII", "IGC2", "IMEDIA", "IHB")',icon)
   self.assertNotIn('"IGC2": "NGC"',icon)
   self.assertIn('"IGC2"',read("source/main.c"))
 

@@ -30,9 +30,12 @@ for extension in (".wbfs", ".iso", ".gcm", ".cue", ".bin",
                   ".mp4", ".mkv", ".flac"):
     assert extension in library, extension
 for k in ("nincfg.bin", "NIN_CFG_AUTO_BOOT", "NIN_CFG_MC_MULTI",
-          "NIN_CFG_NATIVE_SI", "-bootios=%u", "-usbport=%u",
-          "Core=%u", "Audio=%u", "SkipFrames=%u", "usb1:/%s"):
+          "NIN_CFG_NATIVE_SI", "-bootios=%u", "-usbport=%u", "usb1:/%s"):
     assert k in (launch + launch_args), k
+# PS1 named-pair OPTIONS keys shared by WiiSXRX and WiiSX 4.2.2.
+for k in ("Core", "Audio", "SkipFrames", "NativeOutput", "VideoMode",
+          "ScreenMode", "Deflicker", "Dithering", "FPS", "LimitFrames"):
+    assert f'{{"{k}",' in launch_args, k
 assert "maizo_build_args(&spec,&command" in launch
 assert "args->argc=command.argc" in launch
 assert "APPEND_TEXT" not in launch

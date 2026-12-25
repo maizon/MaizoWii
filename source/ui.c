@@ -69,35 +69,101 @@ static unsigned char ascii(unsigned char first,unsigned char last){
  if(last>=0xb9&&last<=0xbc)return 'u';
  return '?';
 }
+/* ---- Anti-aliased typography (GX and VI identical) ----
+ * Glyphs are 4-bit coverage (include/ui_font.h). Runs of equal
+ * coverage become one alpha rect; maizo_video_rect_alpha blends the
+ * same way on GX (vertex alpha) and on the VI/YUYV fallback
+ * (software blend), so text is smooth at 480p and, thanks to light
+ * hinting plus a gentle alpha lift on mid levels, still legible on
+ * an interlaced CRT. UTF-8 is decoded for real: accented game names
+ * keep their accents instead of folding to the base letter. */
+static unsigned text_alpha=255;
+static const unsigned char coverage_alpha[16]={
+ 0,26,48,70,92,112,132,150,168,184,198,212,226,238,248,255
+};
+static int glyph_index(unsigned codepoint){
+ if(codepoint>=32&&codepoint<=126)return (int)codepoint-32;
+ if(codepoint>=0xc0&&codepoint<=0xff)
+  return MAIZO_FONT_ASCII_GLYPHS+6+(int)codepoint-0xc0;
+ for(int i=0;i<MAIZO_FONT_GLYPHS-MAIZO_FONT_ASCII_GLYPHS;i++)
+  if(maizo_font_extra_codepoints[i]==codepoint)
+   return MAIZO_FONT_ASCII_GLYPHS+i;
+ return '?' -32;
+}
+/* Decode one UTF-8 codepoint; returns bytes consumed (1 on error). */
+static int utf8_decode(const char*s,unsigned*codepoint){
+ unsigned char c=(unsigned char)s[0];
+ if(c<0x80){*codepoint=c;return 1;}
+ if((c&0xe0)==0xc0&&(s[1]&0xc0)==0x80){
+  *codepoint=((unsigned)(c&0x1f)<<6)|((unsigned char)s[1]&0x3f);
+  return 2;
+ }
+ if((c&0xf0)==0xe0&&(s[1]&0xc0)==0x80&&(s[2]&0xc0)==0x80){
+  *codepoint=((unsigned)(c&0x0f)<<12)|
+             (((unsigned char)s[1]&0x3f)<<6)|((unsigned char)s[2]&0x3f);
+  return 3;
+ }
+ *codepoint='?';return 1;
+}
 static void modern_txt(float x,float y,const char*s,float scale,
                        unsigned col,int max,int bold){
- const uint32_t (*glyphs)[MAIZO_FONT_HEIGHT]=bold?
-  maizo_font_bold:maizo_font_regular;
+ const uint8_t (*glyphs)[MAIZO_FONT_HEIGHT][MAIZO_FONT_ROW_BYTES]=
+  bold?maizo_font_bold:maizo_font_regular;
  const uint8_t *widths=bold?maizo_font_bold_width:maizo_font_regular_width;
  const int8_t *left=bold?maizo_font_bold_left:maizo_font_regular_left;
  const uint8_t *advance=bold?maizo_font_bold_advance:maizo_font_regular_advance;
- for(int n=0;s&&*s&&n<max;s++,n++){
-  unsigned char ch=(unsigned char)*s;
-  if(ch==0xc3&&s[1]){ch=ascii(ch,(unsigned char)s[1]);s++;}
-  else if(ch>127)ch='?';
-  if(ch<32||ch>126)ch='?';
-  unsigned index=(unsigned)ch-32u;
+ for(int n=0;s&&*s&&n<max;n++){
+  unsigned codepoint;int bytes=utf8_decode(s,&codepoint);s+=bytes;
+  if(codepoint<32)codepoint='?';
+  unsigned index=(unsigned)glyph_index(codepoint);
   for(int row=0;row<MAIZO_FONT_HEIGHT;row++){
-   uint32_t bits=glyphs[index][row];
+   const uint8_t *bits=glyphs[index][row];
    int column=0;
    while(column<widths[index]){
-    while(column<widths[index]&&!(bits&(1u<<(MAIZO_FONT_WIDTH-1-column))))
-     column++;
+    unsigned level=(column&1)?(bits[column/2]&15u):(bits[column/2]>>4);
+    if(!level){column++;continue;}
     int start=column;
-    while(column<widths[index]&&(bits&(1u<<(MAIZO_FONT_WIDTH-1-column))))
+    while(column<widths[index]&&
+          ((column&1)?(bits[column/2]&15u):(bits[column/2]>>4))==level)
      column++;
-    if(column>start)
-     quad(x+(left[index]+start)*scale,y+row*scale,
-          (column-start)*scale,scale,col,col);
+    unsigned alpha=coverage_alpha[level]*text_alpha/255u;
+    float rx=x+(left[index]+start)*scale,ry=y+row*scale;
+    float rw=(column-start)*scale;
+    if(alpha>=255)quad(rx,ry,rw,scale,col,col);
+    else if(alpha)maizo_video_rect_alpha(rx,ry,rw,scale,col,alpha);
    }
   }
   x+=advance[index]*scale;
  }
+}
+/* Real proportional measurement (advance widths), for centring and
+ * ellipsis truncation instead of character-count guesses. */
+static float txt_width(const char*s,float scale,int bold){
+ const uint8_t *advance=bold?maizo_font_bold_advance:maizo_font_regular_advance;
+ float width=0;
+ for(int n=0;s&&*s&&n<96;n++){
+  unsigned codepoint;s+=utf8_decode(s,&codepoint);
+  if(codepoint<32)codepoint='?';
+  width+=advance[glyph_index(codepoint)]*scale;
+ }
+ return width;
+}
+/* Draw text truncated with a real ellipsis to fit max_width pixels. */
+static void clipped_fit(float x,float y,const char*s,float z,
+                        unsigned col,float max_width,int bold){
+ if(!s)return;
+ if(txt_width(s,z,bold)<=max_width){modern_txt(x,y,s,z,col,96,bold);return;}
+ char buf[128];int len=0;
+ float ellipsis=txt_width("\xe2\x80\xa6",z,bold);
+ while(s[len]&&len<120){
+  unsigned codepoint;int bytes=utf8_decode(s+len,&codepoint);
+  char trial[132];memcpy(trial,s,(size_t)len+bytes);trial[len+bytes]=0;
+  if(txt_width(trial,z,bold)+ellipsis>max_width)break;
+  len+=bytes;
+ }
+ memcpy(buf,s,(size_t)len);
+ memcpy(buf+len,"\xe2\x80\xa6",4);
+ modern_txt(x,y,buf,z,col,96,bold);
 }
 static void txt(float x,float y,const char *s,float scale,unsigned col,int max){
  if(modern_typography){modern_txt(x,y,s,scale,col,max,0);return;}
@@ -118,7 +184,10 @@ static void clipped(float x,float y,const char*s,float z,unsigned col,int max){
 }
 static void title_text(float x,float y,const char*s,float z,unsigned col){
  if(modern_typography){
-  modern_txt(x+1.5f,y+1.5f,s,z,0xff000000u,80,1);
+  unsigned saved=text_alpha;
+  text_alpha=saved*150u/255u;
+  modern_txt(x+1.0f,y+2.0f,s,z,0xff000000u,80,1);
+  text_alpha=saved;
   modern_txt(x,y,s,z,col,80,1);
   return;
  }
@@ -146,6 +215,51 @@ static void panel(float x,float y,float w,float h,unsigned fill){
  * primitives, so it renders identically on the hardware renderer
  * and degrades safely on the software VI fallback. No allocation,
  * no file I/O, bounded primitive counts per frame. */
+/* ---- Motion language (Xbox/PS5 feel at Wii cost) ----
+ * One easing curve everywhere: cubic ease-out, ~200 ms for focus,
+ * ~230 ms for pages, ~270 ms for the fanart crossfade. State is a
+ * handful of statics keyed by what is focused, updated once per
+ * frame in ui_draw(); drawing code only reads focus_anim (0..1,
+ * already eased) and focus_dir. No allocation, no timers, and the
+ * same maths on GX and VI so both renderers move identically. */
+static unsigned anim_frame;
+static float focus_anim=1.0f;
+static int focus_dir=1;
+static float page_anim=1.0f;
+static float ease_out_cubic(float t){
+ if(t<0)t=0;
+ if(t>1)t=1;
+ float u=1.0f-t;return 1.0f-u*u*u;
+}
+static void motion_update(const State*u){
+ anim_frame=(unsigned)u->frame;
+ static int last_focus_key=-1;static unsigned focus_since;
+ static int last_page=-1;static unsigned page_since;
+ int key=((int)u->page<<24)|((int)u->system<<16)|
+         ((u->selected&0xff)<<8)|(u->menu_row&0xff);
+ key^=(u->settings_row&0xff)<<4^(u->search_index&0xff);
+ key^=(u->covers_row&0xff)<<12^(u->calibration_row&0xff)<<20;
+ if(key!=last_focus_key){
+  focus_dir=(last_focus_key>=0&&key<last_focus_key)?-1:1;
+  last_focus_key=key;focus_since=anim_frame;
+ }
+ focus_anim=ease_out_cubic((float)(anim_frame-focus_since)/12.0f);
+ if((int)u->page!=last_page){last_page=(int)u->page;page_since=anim_frame;}
+ page_anim=ease_out_cubic((float)(anim_frame-page_since)/14.0f);
+}
+/* Smooth list scrolling: when the visible window jumps (page jump,
+ * long list), rows slide in from the travel direction instead of
+ * teleporting. Returns a y offset to add to row positions. */
+static float scroll_slide(const State*u,int value){
+ static int last_value=-100000,last_page=-1,dir=1;
+ static unsigned since;
+ if((int)u->page!=last_page){last_page=(int)u->page;last_value=value;}
+ if(value!=last_value){
+  dir=value>last_value?1:-1;last_value=value;since=anim_frame;
+ }
+ float t=ease_out_cubic((float)(anim_frame-since)/10.0f);
+ return (1.0f-t)*16.0f*(float)dir;
+}
 static unsigned focus_pulse(unsigned frame){
  /* Slow breathing glow, ~2.4 s period at 60 Hz. */
  float v=0.5f+0.5f*sinf((float)frame*0.043f);
@@ -176,9 +290,18 @@ static void glass(float x,float y,float w,float h,unsigned tint,unsigned alpha){
 static void glow_frame(float x,float y,float w,float h,unsigned color,
                        unsigned frame){
  unsigned pulse=focus_pulse(frame);
- rounded_alpha(x-7,y-7,w+14,h+14,color,18+pulse/3);
- rounded_alpha(x-4,y-4,w+8,h+8,color,34+pulse/2);
- rounded_alpha(x-2,y-2,w+4,h+4,color,150+pulse);
+ /* The halo grows in with the focus animation, then breathes. */
+ unsigned grow=(unsigned)(90.0f+165.0f*focus_anim);
+ rounded_alpha(x-7,y-7,w+14,h+14,color,(18+pulse/3)*grow/255u);
+ rounded_alpha(x-4,y-4,w+8,h+8,color,(34+pulse/2)*grow/255u);
+ rounded_alpha(x-2,y-2,w+4,h+4,color,(150+pulse)*grow/255u);
+ /* Crisp light border, the Xbox focus signature: obvious at 3 m
+  * even over bright fanart, on GX and VI alike. */
+ unsigned border=(unsigned)(120.0f+120.0f*focus_anim);
+ maizo_video_rect_alpha(x-2,y-2,w+4,2,0xfff4fbffu,border);
+ maizo_video_rect_alpha(x-2,y+h,w+4,2,0xfff4fbffu,border);
+ maizo_video_rect_alpha(x-2,y,2,h,0xfff4fbffu,border);
+ maizo_video_rect_alpha(x+w,y,2,h,0xfff4fbffu,border);
 }
 static void cover_reflection(const Game*g,float x,float y,float w){
  /* Mirrored sheen under a focused cover: the cover again, drowned
@@ -424,36 +547,78 @@ static void ambient_background(const State*u,const Config*c,unsigned hue){
 }
 static void game_metadata(const Game*,float);
 static void page_transition(const State*u){
- static int previous_page=-1;
- static unsigned phase=9;
- if(previous_page!=(int)u->page){
-  previous_page=(int)u->page;phase=0;
- }
- if(phase>=9)return;
- int y=104+(int)phase*36;
- unsigned alpha=(9u-phase)*17u;
+ (void)u;
+ if(page_anim>=1.0f)return;
+ /* Content fades up from a dark veil while an accent sweep crosses
+  * the page; chrome (footer/topbar) is drawn after, so it never
+  * flickers. Same veil on GX and VI. */
+ unsigned veil=(unsigned)((1.0f-page_anim)*118.0f);
+ maizo_video_rect_alpha(0,64,640,376,0xff020604u,veil);
+ int y=104+(int)(page_anim*300.0f);
+ unsigned alpha=(unsigned)((1.0f-page_anim)*150.0f);
  maizo_video_rect_alpha(0,(float)y,640,1,accent,alpha);
  maizo_video_rect_alpha(0,(float)y+1,640,4,accent,alpha/6u);
- phase++;
+}
+/* ---- Hints that match the controller actually in hand ----
+ * Callers pass the abstract GameCube-style key; this table renders
+ * the physical button for the last device that produced input
+ * (input.c last_device: 0 Wiimote, 1 Classic/Nunchuk, 2 GameCube,
+ * 3 USB HID, 4 USB keyboard), exactly as include/input_map.h maps
+ * them. "-" means that device honestly has no such action (a lone
+ * Wiimote has no menu/favourite button; a keyboard has no details
+ * key) instead of teaching a button that does nothing. */
+static int hint_device=2;
+static const char*hint_key(const char*key){
+ static const char*table[][5]={
+  {"A","A","A","A","ENTER"},
+  {"B","B","B","B","ESC"},
+  {"1","X","X","X","F2"},
+  {"2","Y","Y","Y","-"},
+  {"-","-","Z","SELECT","F"},
+  {"-","+","START","START","F1"},
+  {"-/+","L/R","L/R","L/R","Q/E"},
+  {"D-PAD","D-PAD","D-PAD","D-PAD","SETAS"},
+  {"SETAS","SETAS","SETAS","SETAS","SETAS"},
+  {"ESQ/DIR","ESQ/DIR","ESQ/DIR","ESQ/DIR","SETAS"},
+ };
+ static const char*semantic[]={
+  "A","B","X","Y","Z","START","L/R","D-PAD","UP/DN","LEFT/RIGHT"
+ };
+ int device=hint_device>=0&&hint_device<5?hint_device:2;
+ for(int i=0;i<10;i++)
+  if(!strcmp(key,semantic[i]))return table[i][device];
+ return key;
 }
 static void modern_hint(float x,const char*key,const char*action,float key_width){
+ const char*physical=hint_key(key);
+ /* Pill grows to fit ENTER/SELECT instead of clipping them. */
+ float needed=txt_width(physical,0.62f,0)+12.0f;
+ if(needed>key_width)key_width=needed;
  rounded_alpha(x,448,key_width,22,0xffd9ffe0u,45);
  rounded_alpha(x+1,449,key_width-2,20,0xff102018u,158);
- clipped(x+5,453,key,0.62f,0xffe7ffeau,12);
+ clipped(x+6,453,physical,0.62f,0xffe7ffeau,12);
  clipped(x+key_width+7,453,action,0.68f,ink,18);
 }
 /* Xbox-style hints: one quiet pill at the bottom-right corner,
  * two actions at most. The full hint bar stays on utility pages. */
 static void xbox_hint_pill(const char*key1,const char*action1,
                            const char*key2,const char*action2){
- rounded_alpha(372,438,254,30,0xff020604u,150);
- rounded_alpha(373,439,252,28,0xff0a1710u,120);
- disc(390,453,10,mix_rgb(0xff0a1710u,accent,80));
- clipped(386,447,key1,0.58f,ink,3);
- clipped(406,447,action1,0.66f,ink,16);
- disc(512,453,10,mix_rgb(0xff0a1710u,accent,80));
- clipped(508,447,key2,0.58f,ink,3);
- clipped(528,447,action2,0.66f,ink,16);
+ const char*k1=hint_key(key1),*k2=hint_key(key2);
+ float w1=txt_width(k1,0.58f,0)+14.0f,w2=txt_width(k2,0.58f,0)+14.0f;
+ if(w1<24)w1=24;
+ if(w2<24)w2=24;
+ float total=w1+8+txt_width(action1,0.66f,0)+18+
+             w2+8+txt_width(action2,0.66f,0)+14;
+ float x=626.0f-total;
+ rounded_alpha(x,438,total,30,0xff020604u,150);
+ rounded_alpha(x+1,439,total-2,28,0xff0a1710u,120);
+ rounded_alpha(x+8,443,w1,20,mix_rgb(0xff0a1710u,accent,80),255);
+ clipped(x+8+(w1-txt_width(k1,0.58f,0))*0.5f,447,k1,0.58f,ink,8);
+ clipped(x+8+w1+8,447,action1,0.66f,ink,16);
+ float x2=x+8+w1+8+txt_width(action1,0.66f,0)+18;
+ rounded_alpha(x2,443,w2,20,mix_rgb(0xff0a1710u,accent,80),255);
+ clipped(x2+(w2-txt_width(k2,0.58f,0))*0.5f,447,k2,0.58f,ink,8);
+ clipped(x2+w2+8,447,action2,0.66f,ink,16);
 }
 static void modern_cover_fallback(const Game*g,float x,float y,float w,float h){
  static const unsigned palette[SYSTEM_COUNT]={
@@ -629,6 +794,7 @@ static void section_title(const State*u,const Library*l,const Config*c,int home)
 static void grid_tile(const State*u,const Library*l,int home,int pos,
                       float x,float y){
  int selected=item_marked(u,home,pos);
+ if(selected){float inset=(1.0f-focus_anim)*3.0f;x+=inset;y+=inset;}
  if(selected)glow_frame(x,y,124,145,accent,(unsigned)u->frame);
  glass(x,y,124,145,selected?accent:0xff2a4a36u,selected?196:158);
  art(u,l,home,pos,x+21,y+6,82,108);
@@ -637,7 +803,7 @@ static void grid_tile(const State*u,const Library*l,int home,int pos,
   if(sg)cover_reflection(sg,x+21,y+116,82);
  }
  rounded_alpha(x+5,y+122,114,18,0xff04100au,168);
- clipped(x+10,y+126,item_name(u,l,home,pos),0.52f,selected?ink:muted,20);
+ clipped_fit(x+10,y+126,item_name(u,l,home,pos),0.52f,selected?ink:muted,104,0);
  if(home){
   int ready=module_available((System)pos);
   quad(x+112,y+8,6,6,ready?0xff6fdab0u:0xffd88876u,
@@ -655,7 +821,7 @@ static void grid(const State*u,const Library*l,const Config*c,int home){
   int pos=start+i;
   if(pos>=n)break;
   float x=30+(i%4)*151.0f;
-  float y=133+(i/4)*153.0f;
+  float y=133+(i/4)*153.0f+scroll_slide(u,start);
   grid_tile(u,l,home,pos,x,y);
  }
 }
@@ -668,14 +834,15 @@ static void split_list(const State*u,const Library*l,int home){
  for(int i=0;i<8;i++){
   int pos=start+i;
   if(pos>=n)break;
-  float y=142+i*35.0f;
+  float y=142+i*35.0f+scroll_slide(u,start);
   int focused=selected==pos;
-  if(focused)glow_frame(35,y,325,32,accent,(unsigned)u->frame);
-  rounded_alpha(35,y,325,32,focused?accent:(i&1?0xffd9ffe0u:0xff8fb89au),
+  float row_w=focused?325.0f*(0.965f+0.035f*focus_anim):325.0f;
+  if(focused)glow_frame(35,y,row_w,32,accent,(unsigned)u->frame);
+  rounded_alpha(35,y,row_w,32,focused?accent:(i&1?0xffd9ffe0u:0xff8fb89au),
                 focused?52:14);
-  rounded_alpha(36,y+1,323,30,0xff08130cu,focused?120:150);
+  rounded_alpha(36,y+1,row_w-2,30,0xff08130cu,focused?120:150);
   if(focused)quad(35,y+4,3,24,accent,accent);
-  clipped(47,y+9,item_name(u,l,home,pos),0.62f,focused?ink:muted,38);
+  clipped_fit(47,y+9,item_name(u,l,home,pos),0.62f,focused?ink:muted,300,0);
  }
  if(n){
   glow_frame(430,148,130,191,accent,(unsigned)u->frame);
@@ -684,7 +851,7 @@ static void split_list(const State*u,const Library*l,int home){
    const Game*rg=game_at(u,l,0,selected);
    if(rg)cover_reflection(rg,430,341,130);
   }
-  clipped(393,362,item_name(u,l,home,selected),0.72f,ink,27);
+  clipped_fit(393,362,item_name(u,l,home,selected),0.72f,ink,212,0);
   if(home){
    clipped(394,392,module_available((System)selected)?
        "PRONTO PARA ABRIR":"MODULO NAO ENCONTRADO",0.56f,muted,29);
@@ -698,9 +865,9 @@ static void carousel_deck(const State*u,const Library*l,int home,int focused){
  glass(42,367,556,69,accent,182);
  label(61,374,home?"SISTEMA EM FOCO":"JOGO EM FOCO",0.52f,accent);
  const char*name=item_name(u,l,home,focused);
- int length=(int)strlen(name);if(length>39)length=39;
- float scale=length>27?0.66f:length>19?0.78f:0.96f;
- title_text(320.0f-length*3.1f*scale,386,name,scale,ink);
+ float scale=txt_width(name,0.96f,1)>500.0f?0.66f:
+             txt_width(name,0.96f,1)>360.0f?0.78f:0.96f;
+ title_text(320.0f-txt_width(name,scale,1)*0.5f,386,name,scale,ink);
  if(home){
   char games[64];
   snprintf(games,sizeof(games),"%d JOGOS  /  %s",
@@ -781,27 +948,49 @@ static void platform_game(Game*icon,int sys,int top){
 }
 
 static void xbox_backdrop(const State*u,const Config*c,const Game*g){
- if(c->video_backend&&g&&cover_draw_fill(g,0,0,640,480)){
-  /* Darken like a dashboard wallpaper: readable tiles, art still
-   * recognisable in the open upper area. */
-  maizo_video_rect_alpha(0,0,640,480,0xff020604u,132);
-  for(int i=0;i<8;i++)
-   maizo_video_rect_alpha(0,480-16*(i+1),640,16,0xff020604u,
-                          (unsigned)(96-i*11));
-  for(int i=0;i<6;i++)
-   maizo_video_rect_alpha(0,16*i,640,16,0xff020604u,
-                          (unsigned)(72-i*11));
-  /* A few dust particles over the art, Xbox-home style. */
-  unsigned frame=(unsigned)u->frame;
-  for(unsigned i=0;i<18;i++){
-   unsigned seed=i*2654435761u;
-   float px=(float)((seed>>8)%620u)+10.0f+
-            sinf((float)frame*0.01f+(float)i)*6.0f;
-   unsigned rise=(frame*(1u+(i%3u))/2u+(seed>>16)%480u)%480u;
-   float py=478.0f-(float)rise;
-   maizo_video_rect_alpha(px,py,2,2,0xffd9ffe0u,py<70.0f?8u:30u);
+ /* PS5-style fanart: focusing a game crossfades the whole screen to
+  * its art. GX blends the two covers; VI (software YUYV) cannot
+  * afford a full-screen blend, so it keeps the ambient backdrop and
+  * pulses a dark veil with the same easing -- same perceived
+  * transition, no frame-budget blow-up. */
+ static const Game*current=NULL,*previous=NULL;
+ static unsigned since;
+ if(g!=current){previous=current;current=g;since=anim_frame;}
+ float t=ease_out_cubic((float)(anim_frame-since)/16.0f);
+ if(c->video_backend&&g){
+  int drawn=0;
+  if(previous&&previous!=g&&t<1.0f){
+   drawn=cover_draw_fill(previous,0,0,640,480);
+   if(drawn)
+    drawn=cover_draw_fill_alpha(g,0,0,640,480,(unsigned)(255.0f*t));
+  }
+  if(!drawn)drawn=cover_draw_fill(g,0,0,640,480);
+  if(drawn){
+   /* Darken like a dashboard wallpaper: readable tiles, art still
+    * recognisable in the open upper area. */
+   maizo_video_rect_alpha(0,0,640,480,0xff020604u,132);
+   for(int i=0;i<8;i++)
+    maizo_video_rect_alpha(0,480-16*(i+1),640,16,0xff020604u,
+                           (unsigned)(96-i*11));
+   for(int i=0;i<6;i++)
+    maizo_video_rect_alpha(0,16*i,640,16,0xff020604u,
+                           (unsigned)(72-i*11));
+   /* A few dust particles over the art, Xbox-home style. */
+   unsigned frame=(unsigned)u->frame;
+   for(unsigned i=0;i<18;i++){
+    unsigned seed=i*2654435761u;
+    float px=(float)((seed>>8)%620u)+10.0f+
+             sinf((float)frame*0.01f+(float)i)*6.0f;
+    unsigned rise=(frame*(1u+(i%3u))/2u+(seed>>16)%480u)%480u;
+    float py=478.0f-(float)rise;
+    maizo_video_rect_alpha(px,py,2,2,0xffd9ffe0u,py<70.0f?8u:30u);
+   }
+   return;
   }
  }
+ if(!c->video_backend&&t<1.0f)
+  maizo_video_rect_alpha(0,64,640,376,0xff020604u,
+                         (unsigned)((1.0f-t)*64.0f));
  /* VI fallback / no cover: ambient_background() already painted the
   * layered waves and orbs behind this page. */
 }
@@ -848,6 +1037,11 @@ static void xbox_tile_shadow(float x,float y,float w,float h){
 static void xbox_game_tile(const State*u,const Library*l,int pos,
                            float x,float y,float s,int focused){
  const Game*g=game_at(u,l,0,pos);
+ if(focused){
+  /* Focus grow: the big tile scales up into place with easing. */
+  float inset=(1.0f-focus_anim)*6.0f;
+  x+=inset;y+=inset;s-=inset*2.0f;
+ }
  xbox_tile_shadow(x,y,s,s);
  if(focused)glow_frame(x,y,s,s,accent,(unsigned)u->frame);
  if(!g||!cover_draw_fill(g,x,y,s,s)){
@@ -856,7 +1050,7 @@ static void xbox_game_tile(const State*u,const Library*l,int pos,
  }
  if(focused){
   rounded_alpha(x,y+s-34,s,34,0xff020604u,178);
-  clipped(x+10,y+s-26,g?g->name:"SEM TITULO",0.68f,ink,24);
+  clipped_fit(x+10,y+s-26,g?g->name:"SEM TITULO",0.68f,ink,s-20,0);
   rounded_alpha(x,y,s,2,0xffeaffeeu,70);
  }
  if(g&&g->favorite)disc((int)(x+s-12),(int)(y+12),4,accent);
@@ -894,9 +1088,17 @@ static void xbox_card(const Game*art_game,float x,const char*glyph,
 /* Title block in the open fanart area above the small tiles. */
 static void xbox_title_block(const char*title,const char*line1,
                              const char*line2){
- title_text(232,118,title,0.98f,ink);
- if(line1)clipped(234,150,line1,0.62f,muted,44);
- if(line2)clipped(234,172,line2,0.62f,accent,44);
+ /* Title arrives with the fanart: short slide + fade, eased. */
+ float dx=(1.0f-focus_anim)*16.0f*(float)focus_dir;
+ unsigned saved=text_alpha;
+ text_alpha=(unsigned)(110.0f+145.0f*focus_anim);
+ if(txt_width(title,0.98f,1)>384.0f){
+  /* Long names shrink one step, then ellipsis-truncate. */
+  clipped_fit(232+dx,118,title,0.80f,ink,384,1);
+ }else title_text(232+dx,118,title,0.98f,ink);
+ if(line1)clipped_fit(234+dx,150,line1,0.62f,muted,380,0);
+ if(line2)clipped_fit(234+dx,172,line2,0.62f,accent,380,0);
+ text_alpha=saved;
 }
 
 /* Home (layout MODERNO): Xbox dashboard. Left/right picks the game,
@@ -913,7 +1115,7 @@ static void shelf_dashboard(const State*u,const Library*l,const Config*c){
  if(g){
   xbox_game_tile(u,l,selected,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1);
   for(int slot=0;slot<4;slot++){
-   float x=232+slot*96;
+   float x=232+slot*96+(1.0f-focus_anim)*26.0f*(float)focus_dir;
    if(slot<count-1)
     xbox_game_tile(u,l,(selected+slot+1)%count,x,XB_SMALL_Y,XB_SMALL_S,0);
    else
@@ -935,7 +1137,8 @@ static void shelf_dashboard(const State*u,const Library*l,const Config*c){
   clipped(XB_BIG_X+10,XB_BIG_Y+XB_BIG_S-16,"A abre esta biblioteca",
           0.54f,accent,26);
   for(int slot=0;slot<4;slot++)
-   xbox_platform_tile((system+slot+1)%SYSTEM_COUNT,232+slot*96,
+   xbox_platform_tile((system+slot+1)%SYSTEM_COUNT,
+                      232+slot*96+(1.0f-focus_anim)*26.0f*(float)focus_dir,
                       XB_SMALL_Y,XB_SMALL_S,0);
  }
 
@@ -947,13 +1150,25 @@ static void shelf_dashboard(const State*u,const Library*l,const Config*c){
           system+1,SYSTEM_COUNT);
  xbox_title_block(sys_names[system],line1,line2);
 
- int next=(system+1)%SYSTEM_COUNT;
- Game next_icon;platform_game(&next_icon,next,0);
- xbox_card(g,28,"Y","Meus jogos e apps","Biblioteca completa",accent);
- xbox_card(NULL,177,"S","Configuracoes","Opcoes deste console",accent);
- xbox_card(NULL,326,"C","Central de capas","START > Gerenciar capas",accent);
- xbox_card(&next_icon,475,sys_short[next],sys_names[next],
-           "Proxima plataforma",accent);
+ /* Xbox-style shelves with real data: the most recent launch across
+  * every system and the favorites count, not decorative cards. */
+ const Game*recent=NULL;const Game*favorite=NULL;int favorites=0;
+ for(int i=0;i<l->count;i++){
+  const Game*it=&l->games[i];
+  if(it->recent_rank&&(!recent||it->recent_rank<recent->recent_rank))
+   recent=it;
+  if(it->favorite){favorites++;if(!favorite)favorite=it;}
+ }
+ char fav_detail[48];
+ if(favorites)snprintf(fav_detail,sizeof(fav_detail),
+   "%d %s - START > Mostrar so favoritos",favorites,
+   favorites==1?"favorito":"favoritos");
+ else snprintf(fav_detail,sizeof(fav_detail),"Marque com Z na biblioteca");
+ xbox_card(recent,28,"R","Continuar jogando",
+           recent?recent->name:"Nenhum jogo ainda",accent);
+ xbox_card(favorite,177,"F","Favoritos",fav_detail,accent);
+ xbox_card(g,326,"Y","Meus jogos e apps","Biblioteca completa",accent);
+ xbox_card(NULL,475,"S","Configuracoes","Opcoes deste console",accent);
 }
 
 /* Library (layout MODERNO): same Xbox dashboard, focused game big,
@@ -970,7 +1185,7 @@ static void dashboard(const State*u,const Library*l,const Config*c){
 
  xbox_game_tile(u,l,focused,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1);
  for(int slot=0;slot<4;slot++){
-  float x=232+slot*96;
+  float x=232+slot*96+(1.0f-focus_anim)*26.0f*(float)focus_dir;
   if(slot<n-1)
    xbox_game_tile(u,l,(focused+slot+1)%n,x,XB_SMALL_Y,XB_SMALL_S,0);
   else
@@ -1043,6 +1258,9 @@ static void catalog(const State*u,const Library*l,const Config*c,int home){
 static void detail(const State*u,const Library*l,const Config*c){
  if(u->detail<0||u->detail>=l->count)return;
  const Game*g=&l->games[u->detail];
+ /* Same fanart language as home/library: the game's art fills the
+  * screen behind the glass panels (crossfades from the library). */
+ xbox_backdrop(u,c,g);
  title_text(35,86,"DETALHES",1.52f,ink);
  panel(32,126,206,288,surface);
  rounded_alpha(44,138,182,252,
@@ -1058,7 +1276,7 @@ static void detail(const State*u,const Library*l,const Config*c){
   cover_reflection(g,47,379,176);
  }else cover_draw(g,47,141,176,236);
  panel(248,126,360,288,0xff1a262du);
- clipped(266,146,g->name,1.42f,ink,28);
+ clipped_fit(266,146,g->name,1.42f,ink,332,0);
  clipped(266,184,module_name(g->system),0.98f,muted,42);
  if(g->id[0]){
   char id[32];snprintf(id,sizeof(id),"ID  %.6s",g->id);
@@ -1074,8 +1292,8 @@ static void detail(const State*u,const Library*l,const Config*c){
   static const char*tvnames[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
   char line[72];
   const char *player=u->game_config.media_player?
-    (u->game_config.media_autoboot?"WIIMC COMPAT / SEM HID":"WIIMC ORIGINAL"):
-    "WIIMC HID";
+    (u->game_config.media_autoboot?"WIIMC COMPAT / SEM HID (ESTAVEL)":"WIIMC ORIGINAL (ESTAVEL)"):
+    "WIIMC HID (EXPERIMENTAL)";
   snprintf(line,sizeof(line),"VIDEO %s  |  %s", tvnames[requested<=4?requested:0],
            requested?(module_variant_available(SYSTEM_MEDIA,&u->game_config)?"WIIMC MOD":"FALTA WIIMC MOD"):
            player);
@@ -1085,8 +1303,8 @@ static void detail(const State*u,const Library*l,const Config*c){
   rounded(266,306,324,18,0xff15242au);
   quad(266,306,2,18,accent,accent);
   clipped(276,312,u->game_config.media_autoboot?
-          (u->game_config.media_player?"DIRETO  /  COMPAT SEM HID":"DIRETO  /  HID ATIVO"):
-          "MODO NAVEGADOR WIIMC",0.72f,accent,40);
+          (u->game_config.media_player?"DIRETO  /  SEM HID (ESTAVEL)":"DIRETO  /  HID EXPERIMENTAL"):
+          (u->game_config.media_player?"NAVEGADOR  /  SEM HID":"NAVEGADOR  /  HID EXPERIMENTAL"),0.72f,accent,40);
  }
  else {
   unsigned requested=u->game_config.tv_module[g->system];
@@ -1120,6 +1338,11 @@ static void search_ui(const State*u,const Library*l){
  panel(34,126,571,44,surface);
  quad(34,126,571,2,accent,accent);
  clipped(50,141,u->search[0]?u->search:"DIGITE UM NOME...",1.10f,u->search[0]?ink:muted,48);
+ if(u->search[0]&&!count_items(u,l,0)){
+  glass(34,368,571,52,accent,168);
+  clipped(50,378,"Nenhum jogo com esse nome nesta biblioteca.",0.66f,ink,60);
+  clipped(50,398,"Apague uma letra ou troque de sistema com L/R.",0.58f,muted,60);
+ }
  int n=(int)strlen(alphabet);
  for(int i=0;i<n;i++){
   int col=i%8,row=i/8;
@@ -1181,6 +1404,10 @@ static void hid_page(const State*u){
  snprintf(s,sizeof(s),"USB %s  /  SD %s  -  APERTE BOTOES PARA TESTAR",
   u->storage_usb?"MONTADO":"AUSENTE",u->storage_sd?"MONTADO":"AUSENTE");
  label(48,388,s,0.90f,u->storage_usb?0xff77d5a6u:0xffe2a68au);
+ /* Honest limits (IN-07): say what cannot work before the user buys
+  * or blames the frontend. XInput-only pads, generic Bluetooth and
+  * receivers needing special init have no USB HID path here. */
+ label(48,404,"NAO FUNCIONA: XINPUT SEM HID, BLUETOOTH GENERICO, RECEPTOR ESPECIAL",0.80f,0xffe2a68au);
  label(48,424,"B OU START PARA VOLTAR",0.88f,muted);
 }
 static void cover_pick_ui(const State*u,const Config*c){
@@ -1202,7 +1429,7 @@ static void cover_pick_ui(const State*u,const Config*c){
  clipped(38,109,stats,0.93f,muted,78);
  int top=u->covers_row>9?u->covers_row-9:0;
  for(int row=top;row<17&&row<top+10;row++){
-  int y=137+(row-top)*27;
+  int y=137+(row-top)*27+(int)scroll_slide(u,top);
   if(modern_typography&&u->covers_row==row){
    rounded_alpha(37,y-2,556,29,accent,72);
    rounded_alpha(39,y,552,25,0xff1a3826u,218);
@@ -1338,7 +1565,7 @@ static void settings_ui(const State*u,const Config*c){
   if(limited&&i==n-2)continue;
   if(visible<top){visible++;continue;}
   if(visible>=top+9)break;
-  int y=139+(visible++-top)*29;
+  int y=139+(visible++-top)*29+(int)scroll_slide(u,top);
   int selected=u->settings_row==i;
   if(selected){
    glow_frame(42,y,556,25,accent,(unsigned)u->frame);
@@ -1355,6 +1582,7 @@ static void settings_ui(const State*u,const Config*c){
  hid_note();
 }
 void ui_boot_message(const char*stage){
+ modern_typography=1;
  maizo_video_clear();
  /* Boot is also a frontend screen: keep the branding at the same
   * top-left location while the loading message changes. */
@@ -1393,6 +1621,8 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   * typography, glass panels and dynamic backdrop. Layouts only
   * change how the catalog is arranged, never the identity. */
  modern_typography=1;
+ motion_update(u);
+ {HidDiagnostics d;input_hid_diagnostics(&d);hint_device=d.last_device;}
  accent=accents[c->theme%6];
  int graphite=c->theme==3,oled=c->theme==4,classic=c->theme==5;
  base=oled?0xff050607u:classic?0xff101a1eu:graphite?0xff0a1114u:0xff06140au;
@@ -1470,8 +1700,8 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   label(66,250,"APERTE A OU B PARA VOLTAR",0.62f,accent);
   break;
  }
- footer(u,c);
  page_transition(u);
+ footer(u,c);
  if(c->layout==2&&(u->page==PAGE_HOME||u->page==PAGE_LIBRARY)){
   xbox_topbar(u,l,c);
  }else if(modern_typography||u->in_system){
@@ -1483,18 +1713,22 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   * MAIZO mark (the old overlay duplicated it on the left). */
  maizo_video_present();
 }
-static s16 ui_sfx_samples[3][1024*2] __attribute__((aligned(32)));
-static const unsigned ui_sfx_frequency[3]={660,990,440};
+static s16 ui_sfx_samples[4][1024*2] __attribute__((aligned(32)));
+static const unsigned ui_sfx_frequency[4]={660,990,440,220};
 static int ui_sfx_ready;
 static int ui_sfx_failed;
 static u32 ui_sfx_last_navigation;
 static void ui_sfx_init(void){
- for(unsigned event=0;event<3;event++){
+ for(unsigned event=0;event<4;event++){
   for(unsigned frame=0;frame<1024;frame++){
    float attack=frame<64?(float)frame/64.0f:1.0f;
    float release=frame>768?(float)(1024-frame)/256.0f:1.0f;
    float envelope=attack<release?attack:release;
-   float phase=6.28318530718f*(float)ui_sfx_frequency[event]*(float)frame/48000.0f;
+   /* Error buzzes downward (220 -> 165 Hz) so it never reads as a
+    * navigation tick; the other events keep a single pitch. */
+   float freq=(float)ui_sfx_frequency[event];
+   if(event==UI_SFX_ERROR&&frame>=512)freq=165.0f;
+   float phase=6.28318530718f*freq*(float)frame/48000.0f;
    s16 sample=(s16)(sinf(phase)*envelope*7800.0f);
    ui_sfx_samples[event][frame*2]=sample;
    ui_sfx_samples[event][frame*2+1]=sample;
@@ -1505,8 +1739,8 @@ static void ui_sfx_init(void){
  ui_sfx_ready=1;
 }
 void ui_sfx_event(const Config*c,UiSfxEvent event){
- if(!c||!c->ui_sounds||ui_sfx_failed||
-    event<UI_SFX_NAVIGATE||event>UI_SFX_BACK)return;
+ if(!c||!c->ui_sounds||!c->ui_sound_volume||ui_sfx_failed||
+    event<UI_SFX_NAVIGATE||event>UI_SFX_ERROR)return;
  if(!ui_sfx_ready)ui_sfx_init();
  u32 now=ASND_GetTime();
  if(event==UI_SFX_NAVIGATE){
@@ -1515,7 +1749,8 @@ void ui_sfx_event(const Config*c,UiSfxEvent event){
  }
  s32 result=ASND_SetVoice(1,VOICE_STEREO_16BIT_BE,48000,0,
                           ui_sfx_samples[event],sizeof(ui_sfx_samples[event]),
-                          48,48,NULL);
+                          (s32)(c->ui_sound_volume*64u/100u),
+                          (s32)(c->ui_sound_volume*64u/100u),NULL);
  if(result!=SND_OK){
   ui_sfx_failed=1;
   fprintf(stderr,"MAIZO: ASND_SetVoice falhou (%ld)\n",(long)result);

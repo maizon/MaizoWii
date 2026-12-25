@@ -92,9 +92,18 @@ class LaunchArgsTests(unittest.TestCase):
         self.assertIsNone(self.build(1, b"sd:/" + b"z" * 254))
 
     def test_ps1_argv_and_invalid_format(self):
-        self.assertEqual(self.build(2, b"usb:/ps1/Crash Bandicoot.cue"),
+        # WiiSXRX (default engine) must receive the same per-game video
+        # options as WiiSX; it previously dropped everything past
+        # SkipFrames, so settings silently did nothing on the default.
+        self.assertEqual(self.build(2, b"usb:/ps1/Crash Bandicoot.cue",
+                                    ps1_native=1, ps1_video=2, ps1_aspect=2,
+                                    ps1_deflicker=1, ps1_dither=2,
+                                    ps1_fps=1, ps1_limit=1),
                          [b"usb:/apps/module/boot.dol", b"usb:/ps1/",
-                          b"Crash Bandicoot.cue", b"Core=1", b"Audio=1", b"SkipFrames=0"])
+                          b"Crash Bandicoot.cue", b"Core=1", b"Audio=1",
+                          b"SkipFrames=0", b"NativeOutput=1", b"VideoMode=2",
+                          b"ScreenMode=2", b"Deflicker=1", b"Dithering=2",
+                          b"FPS=1", b"LimitFrames=1"])
         self.assertIsNone(self.build(2, b"usb:/ps1/test.chd"))
         self.assertIsNone(self.build(2, b"sd:/ps1/test.M3U"))
 

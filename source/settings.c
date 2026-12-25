@@ -85,7 +85,7 @@ const char*settings_label(System s,int row){
  if(row==0)return "TEMA";
  if(row==maizo_standard_row(s))return "PADRAO DE VIDEO / TV";
  if(s==SYSTEM_COUNT&&row==3)return "RENDERIZADOR GRAFICO";
- if(s==SYSTEM_COUNT&&row==4)return "SOM DE NAVEGACAO";
+ if(s==SYSTEM_COUNT&&row==4)return "SOM DA INTERFACE (VOLUME)";
  if(s==SYSTEM_COUNT)switch(row){
  case 6:return "ORDENACAO DA BIBLIOTECA";
  case 7:return "OCULTAR SISTEMAS VAZIOS";
@@ -194,7 +194,9 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
  }
  unsigned v=get(c,s,row);
  if(s==SYSTEM_COUNT&&row==4){
-  snprintf(dest,cap,"%s",v?"LIGADO":"DESLIGADO");return;
+  if(!v||!c->ui_sound_volume)snprintf(dest,cap,"DESLIGADO");
+  else snprintf(dest,cap,"%u%%",c->ui_sound_volume);
+  return;
  }
  if(s==SYSTEM_COUNT&&row==3){
   snprintf(dest,cap,"%s",v?"GX (PADRAO)":"VI SEGURO");
@@ -231,7 +233,7 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
   if(row==10){const char*names[]={"NENHUM","AUTOMATICO","SEMPRE"};snprintf(dest,cap,"%s",names[v%3]);return;}
  }
  if(s==SYSTEM_MEDIA&&row==2){snprintf(dest,cap,"%u%%",v);return;}
- if(s==SYSTEM_MEDIA&&row==3){snprintf(dest,cap,"%s",v?"SEM HID / COMPAT":"WIIMC-SSLC COM HID");return;}
+ if(s==SYSTEM_MEDIA&&row==3){snprintf(dest,cap,"%s",v?"SEM HID / COMPAT (ESTAVEL)":"COM HID (EXPERIMENTAL)");return;}
  if(s==SYSTEM_MEDIA&&row==4){snprintf(dest,cap,"%s",v?"DIRETO":"NAVEGADOR");return;}
  if(s!=SYSTEM_GC&&s!=SYSTEM_PS1){snprintf(dest,cap,"EXTERNO");return;}
  snprintf(dest,cap,"%s",v?"LIGADO":"DESLIGADO");
@@ -245,7 +247,16 @@ int settings_change(Config*c,System s,int row,int dir){
  }
  if(s==SYSTEM_COUNT&&row==2){c->force_vi704=!c->force_vi704;return 1;}
  if(s==SYSTEM_COUNT&&row==3){c->video_backend=(c->video_backend+2+(dir<0?-1:1))%2;return 1;}
- if(s==SYSTEM_COUNT&&row==4){c->ui_sounds=!c->ui_sounds;return 1;}
+ if(s==SYSTEM_COUNT&&row==4){
+  /* One row, five honest levels: off, 25, 50, 75, 100 percent. */
+  static const unsigned levels[]={0,25,50,75,100};
+  unsigned cur=c->ui_sounds?c->ui_sound_volume:0;int idx=0;
+  for(int i=0;i<5;i++)if(levels[i]<=cur)idx=i;
+  idx=(idx+5+(dir<0?-1:1))%5;
+  c->ui_sound_volume=levels[idx];
+  c->ui_sounds=levels[idx]>0;
+  return 1;
+ }
  if(s==SYSTEM_COUNT&&row>=6&&row<=13){
   unsigned *v=NULL,lim=2,lo=0,hi=0;
   switch(row){

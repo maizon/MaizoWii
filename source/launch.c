@@ -70,13 +70,47 @@ static const char*resolve_media_official(void){
   if(file_exists(paths[i]))return paths[i];
  return NULL;
 }
-static const char*resolve_ps1_wiisx(void){
- for(unsigned i=0;i<sizeof(ps1_wiisx_paths)/sizeof(ps1_wiisx_paths[0]);i++)
-  if(file_exists(ps1_wiisx_paths[i]))return ps1_wiisx_paths[i];
+/* Candidate paths are ordered in tiers, each tier a (usb,sd) pair:
+ * apps/<modulo> before maizo/modules/<modulo>, and for GameCube
+ * MaizoGameCube tiers before the legacy Nintendont tiers. Within a tier
+ * prefer the device that owns the game, so a stale official DOL left on
+ * the other device never shadows the bundled/adapted DOL installed next
+ * to the games. Tier order itself never changes: preferring the game
+ * device must not let stock Nintendont on SD beat MaizoGameCube on USB. */
+static const char*resolve_tiered(const char*const*list,int count,int prefer_sd){
+ for(int tier=0;tier*2<count;tier++){
+  int first=tier*2+(prefer_sd?1:0),second=tier*2+(prefer_sd?0:1);
+  if(first<count&&list[first]&&file_exists(list[first]))return list[first];
+  if(second<count&&list[second]&&file_exists(list[second]))return list[second];
+ }
  return NULL;
 }
+static const char*resolve_ps1_wiisx(void){
+ return resolve_tiered(ps1_wiisx_paths,
+  (int)(sizeof(ps1_wiisx_paths)/sizeof(ps1_wiisx_paths[0])),0);
+}
+static const char*resolve_ps1_wiisx_for(const Game*g){
+ return resolve_tiered(ps1_wiisx_paths,
+  (int)(sizeof(ps1_wiisx_paths)/sizeof(ps1_wiisx_paths[0])),
+  g&&!strncmp(g->path,"sd:",3));
+}
 static const char*resolve(System sys){if(sys<0||sys>=SYSTEM_COUNT||sys==SYSTEM_HB)return NULL;
- for(int i=0;i<10;i++)if(paths[sys][i]&&file_exists(paths[sys][i]))return paths[sys][i];return NULL;}
+ return resolve_tiered(paths[sys],10,0);}
+static const char*resolve_for(const Game*g){
+ if(!g||g->system<0||g->system>=SYSTEM_COUNT||g->system==SYSTEM_HB)return NULL;
+ return resolve_tiered(paths[g->system],10,!strncmp(g->path,"sd:",3));
+}
+/* Folder the bundle installs each module into, for an actionable
+ * "module missing" error instead of a dead end. */
+static const char*module_folder(System sys,const Config*c){
+ switch(sys){
+ case SYSTEM_WII:return "usbloader_gx";case SYSTEM_GC:return "MaizoGameCube";
+ case SYSTEM_PS1:return c&&c->ps1_engine?"WiiSX":"WiiSXRX";
+ case SYSTEM_SNES:return "snes9xgx";case SYSTEM_NES:return "fceugx";
+ case SYSTEM_GBA:case SYSTEM_GB:return "vbagx";case SYSTEM_MEDIA:return "WiiMC";
+ default:return "maizo";
+ }
+}
 /* Availability is an explicit snapshot, NOT repeated fopen() operations
  * from every home card on every video frame (FAT/USB can block for ms). */
 static unsigned char modules_present[SYSTEM_COUNT];
@@ -298,7 +332,7 @@ int module_sync_maizogamecube(const Config*c,const Game*g){
  return a||b;
 }
 
-static void save_launch_record(const Game*g,const Config*c) {
+static void save_launch_record(const Game*g,const Config*c,const char*exe) {
  const char *root=(g->path[0]=='s')?"sd:":"usb:";
  char dest[96];snprintf(dest,sizeof(dest),"%s/maizo",root);
  char mounted[12];snprintf(mounted,sizeof(mounted),"%s/",root);
@@ -314,6 +348,13 @@ static void save_launch_record(const Game*g,const Config*c) {
  FILE*tf=fopen(tvp,"wb");if(tf){fprintf(tf,"%u\n",tv);fclose(tf);}
  char stale[96];snprintf(stale,sizeof(stale),"%s/maizo/maizo-tv.txt",
                          (g->path[0]=='s')?"usb:":"sd:");
+ remove(stale);
+ /* Same hazard for the launch record itself: adapted modules probe
+  * usb:/maizo/maizo-launch.txt before sd:/..., so a record left by a
+  * previous USB game would silently apply its per-game geometry, TV
+  * standard and HID flags to an SD game (and vice versa). */
+ snprintf(stale,sizeof(stale),"%s/maizo/maizo-launch.txt",
+          (g->path[0]=='s')?"usb:":"sd:");
  remove(stale);
  strncat(dest,"/maizo-launch.txt",sizeof(dest)-strlen(dest)-1);
  FILE*f=fopen(dest,"wb");if(!f)return;
@@ -334,20 +375,25 @@ static void save_launch_record(const Game*g,const Config*c) {
  if(x480< -50)x480=-50;if(x480>50)x480=50;
  if(w240<70)w240=70;if(w240>130)w240=130;
  if(w480<70)w480=70;if(w480>130)w480=130;
- fprintf(f,"MAIZO-LAUNCH/3\nsystem=%d\nfile=%s\nmodule=%s\n"
+ fprintf(f,"MAIZO-LAUNCH/3\nsystem=%d\nfile=%s\nmodule=%s\nmodule_path=%s\n"
  "media_volume=%u\nps1_interpreter=%u\nps1_frameskip=%u\n"
  "ps1_audio=%u\nps1_engine=%u\nps1_native=%u\n"
  "game_x240=%d\ngame_x480=%d\ngame_y240=%d\ngame_y480=%d\n"
  "game_w240=%u\ngame_w480=%u\ngame_h240=%u\ngame_h480=%u\nforce_vi704=%u\ntv_standard=%u\n",
- g->system,g->path,module_name(g->system),
+ g->system,g->path,module_name(g->system),exe?exe:"",
  c->media_volume,c->ps1_interpreter,c->ps1_frameskip,c->ps1_audio,c->ps1_engine,c->ps1_native,
  x240,x480,y,y,w240,w480,h,h,(c->force_vi704&&g->system!=SYSTEM_MEDIA)?1u:0u,
  tv);
  if(g->system==SYSTEM_WII)
   fprintf(f,"wii_ios=%u\nwii_usb_port=%u\n",c->wii_ios,c->wii_usb_port);
  if(g->system==SYSTEM_GC)
-  fprintf(f,"gc_device=%s\ngc_autoboot=1\n",
-    !strncmp(g->path,"usb:",4)?"usb":"sd");
+  /* Honest engine identity: MaizoGameCube is the permanent default;
+   * a stock/legacy Nintendont DOL that only exists as fallback must
+   * never be recorded as if it were MaizoGameCube. */
+  fprintf(f,"gc_device=%s\ngc_autoboot=1\ngc_engine=%s\n",
+    !strncmp(g->path,"usb:",4)?"usb":"sd",
+    exe&&(strstr(exe,"MaizoGameCube")||strstr(exe,"maizogamecube"))?
+      "maizogamecube":"legacy-nintendont");
  if(g->system==SYSTEM_MEDIA&&c->wiimc_apply){
   fprintf(f,"wiimc_apply=1\n");
   for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)
@@ -408,11 +454,19 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  if(!g||!c||!error||!cap)return 0;
  error[0]=0;
  const char*exe=g->system==SYSTEM_HB?g->path:
-                (g->system==SYSTEM_PS1&&c->ps1_engine)?resolve_ps1_wiisx():
+                (g->system==SYSTEM_PS1&&c->ps1_engine)?resolve_ps1_wiisx_for(g):
                 (g->system==SYSTEM_MEDIA&&c->media_player&&
                  !c->media_autoboot&&
                  !maizo_effective_tv_standard(c,SYSTEM_MEDIA))?
-                resolve_media_official():resolve(g->system);if(!exe){snprintf(error,cap,"DOL do %s nao encontrado",module_name(g->system));return 0;}
+                resolve_media_official():resolve_for(g);
+ if(!exe){
+  /* Name the selected engine and where it belongs; never silently
+   * launch the other PS1 engine or a fallback the user did not pick. */
+  snprintf(error,cap,"Modulo ausente: instale apps/%s/boot.dol no SD ou USB%s",
+   module_folder(g->system,c),
+   g->system==SYSTEM_PS1?" (ou troque o nucleo PS1 nas opcoes)":"");
+  return 0;
+ }
  if(g->system==SYSTEM_PS1){
   const char*e=strrchr(g->path,'.');
   if(e&&(!strcasecmp(e,".chd")||!strcasecmp(e,".m3u"))){
@@ -443,7 +497,7 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  if(fread(image,1,(size_t)size,f)!=(size_t)size){fclose(f);snprintf(error,cap,"Falha ao ler DOL");return 0;}fclose(f);
  if(!valid_dol(image,(size_t)size)){snprintf(error,cap,"DOL invalido: cabecalho/secoes");return 0;}
  if(g->system==SYSTEM_GC&&!maizo_nin_supports_args(image,(size_t)size)){
-  snprintf(error,cap,"MaizoGameCube antigo/forwarder sem argsboot: use o boot.dol atual");
+  snprintf(error,cap,"Motor GC sem argsboot (%s): use o boot.dol atual do MaizoGameCube",exe);
   return 0;
  }
  if(g->system==SYSTEM_GC){
@@ -470,7 +524,7 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
   command.data[command.length+sizeof(nin)]=0;
   command.length+=count;command.argc++;
  }
- save_launch_record(g,c);
+ save_launch_record(g,c,exe);
  /* The stand-alone bootstub executes from MEM2 so its memory copy cannot
   * overwrite the frontend while the child DOL is being installed. */
  if(maizo_bootstub_len==0||maizo_bootstub_len>65536u){

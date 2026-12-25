@@ -2,9 +2,9 @@
 
 | Plataforma | Pastas de biblioteca | DOL esperado | Integração ao iniciar |
 | --- | --- | --- | --- |
-| Wii | `wbfs`, `roms/wii` | `apps/usbloader_gx/boot.dol` | ID6 (se detectado), `-bootios`, `-usbport` no USB Loader GX Enhanced |
-| GameCube | `games`, `roms/gamecube` | `apps/Nintendont/boot.dol` | `nincfg.bin` e AUTO_BOOT, GC Video |
-| PS1 | `ps1`, `wiisxrx/isos` | `apps/WiiSXRX/boot.dol` | `argv[1]` diretório, `argv[2]` arquivo; Core, Audio, SkipFrames |
+| Wii | `wbfs`, `roms/wii` | `apps/usbloader_gx/boot.dol` | ID6 obrigatório (sem ID6, erro antes da troca de DOL), `-ios` e `-bootios` iguais, `-usbport`, `-sdmode=1` para jogo em SD |
+| GameCube | `games`, `roms/gamecube` | `apps/MaizoGameCube/boot.dol` (padrão permanente; Nintendont stock só fallback legado no fim da lista) | NIN_CFG binário em argv[1] + `nincfg.bin` AUTO_BOOT, opções GC por jogo |
+| PS1 | `ps1`, `wiisxrx/isos` | `apps/WiiSXRX/boot.dol` (padrão) ou `apps/WiiSX/boot.dol` (4.2.2, opção do usuário) | WiiSXRX: diretório+arquivo; WiiSX: caminho completo; ambos recebem Core, Audio, SkipFrames, NativeOutput, VideoMode, ScreenMode, Deflicker, Dithering, FPS, LimitFrames |
 | SNES | `snes9xgx/roms`, `roms/snes` | `apps/snes9xgx/boot.dol` | autoboot por argv[1] (pasta), argv[2] (arquivo) |
 | NES | `fceugx/roms`, `roms/nes` | `apps/fceugx/boot.dol` | autoboot por argv[1] (pasta), argv[2] (arquivo) |
 | GBA | `vbagx/roms`, `roms/gba` | `apps/vbagx/boot.dol` | autoboot por argv[1] (pasta), argv[2] (arquivo) |
@@ -13,7 +13,21 @@
 
 Todos os caminhos dos DOLs também podem ser `sd:/apps/...` e
 `sd:/maizo/modules/<id>/boot.dol` / `usb:/maizo/modules/<id>/boot.dol`.
-As linhas Wii e GC dependem de dispositivos/IOS preparados corretamente.
+A resolução é por camadas (`apps/` antes de `maizo/modules/`; no GC,
+MaizoGameCube antes do fallback legado) e, dentro da mesma camada,
+prefere o dispositivo do jogo — um DOL oficial velho no outro
+dispositivo não sombreia o adaptado instalado junto aos jogos, e a
+preferência de dispositivo nunca faz o Nintendont stock vencer o
+MaizoGameCube. Módulo ausente gera erro com a pasta esperada
+(`apps/<modulo>/boot.dol` no SD ou USB); no PS1 o erro nomeia o núcleo
+selecionado e sugere trocar a opção, sem lançar o outro núcleo em
+silêncio. As linhas Wii e GC dependem de dispositivos/IOS preparados
+corretamente.
+
+**Retorno ao Maizo**: não há patch de retorno nos módulos. Ao sair, cada
+módulo segue seu próprio caminho (menu do sistema/HBC/Priiloader conforme
+o loader e o jogo); voltar ao Maizo é relançar o frontend. Não prometer
+retorno universal sem o roteiro em hardware (WI-05/GC-07).
 
 ### Fontes dos contratos
 
@@ -23,18 +37,30 @@ As linhas Wii e GC dependem de dispositivos/IOS preparados corretamente.
   lê estrutura `NIN_CFG` versão `0x0B`.
 - WiiSXRX: `Gamecube/GamecubeMain.cpp`, lê argumentos e pares de opções.
 - WiiMC-SSLC: `source/wiimc.cpp` aceita caminho `argv[1]` para autoboot; nomes com `%` são bloqueados por bug de `sprintf` original.
-- Snes9x GX, FCE Ultra GX, VBA GX: menus originais; integração avançada
-  ainda requer verificar e eventualmente modificar seus pontos de entrada.
+- Snes9x GX, FCE Ultra GX, VBA GX: autoboot por argv[1] (pasta) e
+  argv[2] (arquivo) nos pontos de entrada GX; consumo real e retorno
+  ainda requerem validação em hardware.
 
-**HID**: o frontend não transfere seu driver a outro DOL. O ZIP ALL-IN-ONE inclui binários oficiais, enquanto patches HID para cada código-fonte são entregues separadamente e não significam compatibilidade comprovada no Wii. Nintendont tem
-`controller.ini` específico; os outros motores não herdam esse suporte.
-O `maizo-launch.txt` é apenas registro para possíveis patches. Não
-afirmar suporte a HID 0810:0001 ou a XInput sem teste físico.
+**HID**: o frontend não transfere seu driver a outro DOL. Cada módulo
+adaptado carrega seu próprio HID via `tools/patch_upstreams.py` (YAWM via
+`tools/patch_yawm.py`); módulo sem build adaptado no pacote é o binário
+oficial do upstream, sem HID do Maizo. O `MODULE_MANIFEST.json` declara
+`adapted_modules` × `fallback_modules`, SHA final de cada DOL, resumo
+`hid.other_modules` sincronizado com esse inventário e proveniência por
+módulo; `tools/overlay_adapted.py` recusa DOL "adaptado" idêntico ao
+oficial ou copiado de outro módulo/frontend, e
+`tools/verify_bundle.py --require-adapted` é o gate de release que falha
+com qualquer fallback (incl. YAWM não adaptado). A alegação Brainslug no
+manifesto é conferida contra `BRAINSLUG_HID_MANIFEST.json` e o SHA do
+`.mod` empacotado. MaizoGameCube tem `controller.ini` próprio; os outros
+motores não herdam esse suporte. O `maizo-launch.txt` é escrito só no
+dispositivo do jogo (cópia velha no outro dispositivo é removida) e
+registra `module_path=` e, no GC, `gc_engine=maizogamecube|legacy-nintendont`.
+Não afirmar suporte a HID 0810:0001 ou a XInput sem teste físico.
 
 **Vídeo PAL-M**: forçar o modo não garante sinal na TV CRT, e o Wii pode
 ficar com tela preta. Sempre guardar saída AUTO como padrão. CHD/M3U são
-listados, mas são bloqueados no lançamento PS1 original por ausência de
-suporte comprovado.
+ocultos/bloqueados no lançamento PS1 por ausência de suporte comprovado.
 
 ### Contratos executáveis testados no host
 

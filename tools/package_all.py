@@ -260,10 +260,16 @@ def main():
         print("brainslug HID:", manifest_bslug["files"])
     manifest = {"frontend": "MAIZO-WII", "upstream": {}, "hid": {
         "maizo": "Microntek 0079:0006 + configurable HID profiles",
-        "other_modules": "Official unmodified binary; support varies per upstream",
+        # Pre-overlay state; overlay_adapted.py rewrites this summary
+        # from the final adapted/fallback inventory.
+        "other_modules": "official upstream binaries staged; "
+                         "overlay_adapted.py declares adapted vs fallback",
         "brainslug_generic_hid_in_games": (
             "included (NOT TESTED on real Wii)" if args.brainslug_mod
             else "not included: build integrations/brainslug_hid"),
+        "brainslug_manifest": (
+            "maizo/BRAINSLUG_HID_MANIFEST.json" if args.brainslug_mod
+            else None),
     }}
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
@@ -405,7 +411,10 @@ def main():
             json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         (out / "README-INSTALAR.txt").write_text(
             "MAIZO Wii ALL-IN-ONE - extrair na RAIZ do SD ou USB FAT32.\n"
-            "Inclui DOLs oficiais sem patches HID entre modulos.\n"
+            "Modulos: versoes adaptadas com HID quando presentes no pacote;\n"
+            "sem adaptacao, o DOL oficial do upstream e usado (fallback).\n"
+            "O que vale para ESTE pacote esta em maizo/MODULE_MANIFEST.json\n"
+            "(adapted_modules x fallback_modules) e HID-COMPATIBILITY.txt.\n"
             "Os jogos, BIOS e chaves Wii/cIOS NAO estao incluidos.\n"
             "Nem todos os gamepads compativeis com MAIZO funcionam dentro dos emuladores.\n"
             "Consulte docs do repositorio para limitacoes e testes.\n"

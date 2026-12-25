@@ -87,14 +87,10 @@ def patch_wiimc(root: Path):
     # HID discovery is class-filtered to avoid opening mass-storage devices.
     # Still avoid new USB descriptors during active MPlayer playback: an
     # already-attached asynchronous interrupt endpoint keeps reporting.
-    wiimc_hid = root / "source/maizo_hid.inc"
-    wiimc_hid.write_text(wiimc_hid.read_text(encoding="utf-8") +
-        "\nstatic void maizo_hid_tick_attached(void){\n"
-        "  for(int i=0;i<4;i++){\n"
-        "    mh_previous[i]=mh_buttons[i];\n"
-        "    mh_buttons[i]=mh_live[i]?mh_report_buttons[i]:0;\n"
-        "  }\n"
-        "}\n",encoding="utf-8")
+    # maizo_hid_tick_attached() lives in integrations/maizo_hid.inc
+    # itself (host-tested there); do not append a second copy here.
+    # The appended version ignored mh_enabled, so media_hid=0 could
+    # still drive playback from a stale attached report.
     # WiiMC settings are not a universal argv interface. Apply only the
     # numeric options that were validated against SWiiSettings after the
     # original settings.xml was loaded; leave credentials/text fields alone.
@@ -144,6 +140,7 @@ def patch_wiimc(root: Path):
             s, "WPAD_SetVRes(WPAD_CHAN_ALL, screenwidth, screenheight);",
             "WPAD_SetVRes(WPAD_CHAN_ALL, screenwidth, screenheight);\n"
             "\tmaizo_hid_configure_from_launch();\n"
+            "\tmaizo_hid_register_exit_detach(); /* no async HID read survives exit */\n"
             "\t(void)maizo_hid_tick(); /* HID class scan even with USB disk mounted */",
             "WiiMC argv-autoplay HID pre-attach")
         # Never dereference a missing WPAD_Data() with no Wiimote paired.

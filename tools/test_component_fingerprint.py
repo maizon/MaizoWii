@@ -15,7 +15,10 @@ class ComponentFingerprintTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         for path in ("tools/patch_upstreams.py", "integrations/wiimc_syscalls_compat.c",
-                     "integrations/maizo_game_video.inc", "integrations/maizo_tv_standard.inc", *HID_FILES):
+                     "integrations/maizo_game_video.inc", "integrations/maizo_tv_standard.inc",
+                     "integrations/maizo_wiimc_settings.inc",
+                     "integrations/maizo_wii_vi704.inc",
+                     "integrations/maizo_usbloader_menu_vi704.inc", *HID_FILES):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, self.root / path)
 
@@ -61,6 +64,35 @@ class ComponentFingerprintTest(unittest.TestCase):
             self.assertNotEqual(original[name], fingerprint(name, self.root))
         for name in ("WiiMC", "snes9xgx"):
             self.assertEqual(original[name], fingerprint(name, self.root))
+
+    def test_gx_vi704_helper_invalidates_its_callers_only(self):
+        # patch_gx (fceugx/vbagx) and patch_snes call patch_gx_vi704;
+        # a hand-maintained dependency list missed it, so CI reused
+        # stale adapted DOLs after editing that helper.
+        names = ("fceugx", "vbagx", "snes9xgx", "WiiSXRX", "usbloader_gx")
+        original = {name: fingerprint(name, self.root) for name in names}
+        marker = "def patch_gx_vi704(root: Path):"
+        self.patch_source(marker, marker + "\n    _signature_test = 1")
+        for name in names:
+            changed = fingerprint(name, self.root) != original[name]
+            self.assertEqual(changed, name in ("fceugx", "vbagx", "snes9xgx"), name)
+
+    def test_module_specific_integration_files_invalidate_only_owner(self):
+        cases = {
+            "integrations/maizo_wiimc_settings.inc": "WiiMC",
+            "integrations/maizo_wii_vi704.inc": "usbloader_gx",
+            "integrations/maizo_usbloader_menu_vi704.inc": "usbloader_gx",
+        }
+        names = ("WiiMC", "usbloader_gx", "WiiSXRX", "snes9xgx")
+        for rel, owner in cases.items():
+            with self.subTest(rel=rel):
+                original = {name: fingerprint(name, self.root) for name in names}
+                path = self.root / rel
+                path.write_bytes(path.read_bytes() + b"\n/* change */\n")
+                for name in names:
+                    self.assertEqual(fingerprint(name, self.root) != original[name],
+                                     name == owner, name)
+                path.write_bytes(path.read_bytes()[:-len(b"\n/* change */\n")])
 
     def test_changed_dispatch_map_fails_closed(self):
         self.patch_source('"WiiMC": patch_wiimc', '"WiiMC": patch_usbloader')

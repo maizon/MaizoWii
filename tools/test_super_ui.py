@@ -111,9 +111,9 @@ class UiIntegration(unittest.TestCase):
 
     def test_media_detail_explains_direct_and_no_hid_modes(self):
         ui=self.read("source/ui.c")
-        self.assertIn("DIRETO  /  COMPAT SEM HID",ui)
-        self.assertIn("DIRETO  /  HID ATIVO",ui)
-        self.assertIn("MODO NAVEGADOR WIIMC",ui)
+        self.assertIn("DIRETO  /  SEM HID (ESTAVEL)",ui)
+        self.assertIn("DIRETO  /  HID EXPERIMENTAL",ui)
+        self.assertIn("NAVEGADOR  /  HID EXPERIMENTAL",ui)
 
     def test_media_official_and_hid_builds_are_separate(self):
         launch=self.read("source/launch.c")

@@ -108,11 +108,20 @@ int maizo_build_args(const MaizoLaunchSpec *s,MaizoLaunchArgs *out,char*error,si
      s->ps1_aspect>2 || s->ps1_deflicker>1 || s->ps1_dither>2 ||
      s->ps1_fps>1 || s->ps1_limit>1)
    return fail(error,cap,"Opcoes PS1 invalidas");
+  /* Both engines share the WiiSX GamecubeMain named-pair OPTIONS table.
+   * WiiSX 4.2.2 takes the full image as argv[1]; WiiSXRX takes the
+   * directory and file name. The per-game video options exposed in the
+   * frontend settings must reach BOTH engines: previously WiiSXRX (the
+   * default) silently dropped NativeOutput/VideoMode/ScreenMode/
+   * Deflicker/Dithering/FPS/LimitFrames. No invented keys. */
   if(s->ps1_engine){
-   /* WiiSX Beta 4.2.2 accepts the full image as argv[1].
-    * GamecubeMain.cpp reads named config pairs from argv[2..].
-    * No invented geometry flags: only exact upstream OPTIONS keys. */
    if(!append(out,s->path))return fail(error,cap,"Caminho WiiSX excede limite");
+  }else{
+   char dir[512];const char*base=NULL;
+   if(!split_path(s->path,dir,sizeof(dir),&base))return fail(error,cap,"Caminho PS1 invalido");
+   if(!append(out,dir)||!append(out,base))return fail(error,cap,"Caminho PS1 excede limite");
+  }
+  {
    const struct {const char*key;unsigned value;} options[]={
     {"Core",s->ps1_interpreter},{"Audio",s->ps1_audio},
     {"SkipFrames",s->ps1_frameskip},{"NativeOutput",s->ps1_native},
@@ -122,19 +131,9 @@ int maizo_build_args(const MaizoLaunchSpec *s,MaizoLaunchArgs *out,char*error,si
    };
    for(unsigned i=0;i<sizeof(options)/sizeof(options[0]);i++){
     snprintf(option,sizeof(option),"%s=%u",options[i].key,options[i].value);
-    if(!append(out,option))return fail(error,cap,"Argumentos WiiSX excedem limite");
+    if(!append(out,option))return fail(error,cap,"Argumentos PS1 excedem limite");
    }
-   return 1;
   }
-  char dir[512];const char*base=NULL;
-  if(!split_path(s->path,dir,sizeof(dir),&base))return fail(error,cap,"Caminho PS1 invalido");
-  if(!append(out,dir)||!append(out,base))return fail(error,cap,"Caminho PS1 excede limite");
-  snprintf(option,sizeof(option),"Core=%u",s->ps1_interpreter);
-  if(!append(out,option))return fail(error,cap,"Core excede limite");
-  snprintf(option,sizeof(option),"Audio=%u",s->ps1_audio);
-  if(!append(out,option))return fail(error,cap,"Audio excede limite");
-  snprintf(option,sizeof(option),"SkipFrames=%u",s->ps1_frameskip);
-  if(!append(out,option))return fail(error,cap,"Frameskip excede limite");
  }else if(s->system>=MAIZO_ARG_SNES && s->system<=MAIZO_ARG_GB){
   char dir[512];const char*base=NULL;
   if(!split_path(s->path,dir,sizeof(dir),&base))return fail(error,cap,"Caminho ROM invalido");

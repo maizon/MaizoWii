@@ -69,3 +69,32 @@ absoluto no stick direito e shake sintético — conceito dos modelos
 Fakemote (xerpi)/GC2Wiimote/ProMote, que emulam no IOS; aqui é no
 WPAD do processo do jogo. MotionPlus/giroscópio não são emulados.
 Mapeamentos e gesto testados no host; **NOT TESTED** no Wii físico.
+
+## Correções WiiMC+HID (host, sem evidência física nova)
+
+- `media_hid=0` era ignorado quando o filme estava em partição além de
+  `usb1:`/`sd1:` (o preflight reescreve o caminho) e no modo navegador
+  com padrão de TV forçado (DOL adaptado servindo o navegador). O
+  registro de lançamento agora é validado (header exato, `system=7`,
+  arquivo exato em qualquer `usbN:`/`sdN:`) e o frontend apaga o
+  registro obsoleto do outro dispositivo.
+- O snapshot de reprodução (`maizo_hid_tick_attached`, antes gerado por
+  string no patch) ignorava `media_hid=0`; agora vive em
+  `integrations/maizo_hid.inc`, respeita a preferência, zera botões na
+  desconexão e não enumera USB/FAT no loop quente.
+- Varredura de attach na GUI ganhou backoff (120→600 frames): sem
+  controle, ela enumerava dispositivos e sondava `controller.ini` no
+  FAT a cada 120 frames para sempre, ao lado do disco USB montado.
+- Saída do WiiMC adaptado registra detach HID via `atexit` (fecha só o
+  dispositivo HID; não derruba a pilha USB que o disco pode estar
+  usando para gravar settings).
+- Settings do WiiMC vindas do registro são clampadas às faixas da UI;
+  registro truncado/adulterado não empurra `WiiSettings` fora do que a
+  interface produz.
+- Pacote sempre preserva `WiiMC-official` (também em fallback) e
+  `verify_bundle.py --require-adapted` bloqueia release com fallback.
+  CI verde com fallback continua **não** sendo aceite HID.
+- Testes host: `tools/test_wiimc_hid_bugs.py` (lógica C real compilada
+  com stubs USB + overlay/verify reais). **NOT TESTED** no Wii físico:
+  navegar/reproduzir/sair só com HID, coexistência com disco USB e
+  retorno ao frontend continuam pendentes de hardware (IN-15/MD-06).

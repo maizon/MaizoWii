@@ -54,7 +54,7 @@ class BootVideoMediaRegressions(unittest.TestCase):
         self.assertIn("MAIZO_WIIMC_OPTION_COUNT 35",options)
         self.assertIn('wiimc_apply',cfg)
         self.assertIn('wiimc_apply=1',launch)
-        self.assertIn("if(!correct_system||!correct_device||!enabled)continue",bridge)
+        self.assertIn("if(!correct_system||!correct_device||!enabled||duplicate)continue",bridge)
         self.assertNotIn("MaizoForceVI704",bridge)
         self.assertIn("maizo_wiimc_apply_profile();",patches)
         self.assertIn('patch_file(root, "source/settings.cpp", wiimc_settings)',patches)

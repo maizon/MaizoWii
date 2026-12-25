@@ -35,7 +35,7 @@ class PremiumUpdateContracts(unittest.TestCase):
         self.assertIn("static void shelf_dashboard(", ui)
         self.assertIn("#define XB_BIG_S 192.0f", ui)
         self.assertIn("232+slot*96", ui)
-        self.assertIn('xbox_card(g,28,"Y","Meus jogos e apps"', ui)
+        self.assertIn('xbox_card(recent,28,"R","Continuar jogando"', ui)
         self.assertIn("modern_cover_fallback(g,x,y,s,s)", ui)
         self.assertNotIn("x+=shift",ui)
         covers = source("source/covers.c")

@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from overlay_adapted import MODULES, overlay
+from test_bundle import fake_dol
 
 
 class OverlayProvenanceTests(unittest.TestCase):
@@ -22,7 +23,10 @@ class OverlayProvenanceTests(unittest.TestCase):
                          "snes9xgx", "fceugx", "vbagx", "WiiMC"):
                 app = dist / "apps" / name
                 app.mkdir(parents=True)
-                (app / "boot.dol").write_bytes(b"official " + name.encode())
+                # WiiMC must be a real DOL: overlay always preserves it as
+                # WiiMC-official, even in fallback packages.
+                (app / "boot.dol").write_bytes(
+                    fake_dol() if name == "WiiMC" else b"official " + name.encode())
             manifest = {
                 "adapted_sha256": {"WiiMC": "stale-digest"},
                 "module_input_provenance": {"WiiMC": "maizo HID source adapter"},
@@ -36,6 +40,8 @@ class OverlayProvenanceTests(unittest.TestCase):
             self.assertEqual(set(actual["fallback_modules"]), set(MODULES))
             self.assertNotIn("HID source adapter", actual["module_input_provenance"]["WiiMC"])
             self.assertIn("WiiMC", (dist / "HID-COMPATIBILITY.txt").read_text())
+            self.assertEqual(
+                (dist / "apps/WiiMC-official/boot.dol").read_bytes(), fake_dol())
 
 
 if __name__ == "__main__":

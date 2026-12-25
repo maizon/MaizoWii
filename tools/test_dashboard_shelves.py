@@ -22,8 +22,10 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("#define XB_SMALL_S 88.0f", self.ui)
         self.assertIn("232+slot*96", self.ui)
         self.assertTrue(232 + 3 * 96 + 88 <= 640)
-        self.assertIn('xbox_card(g,28,"Y","Meus jogos e apps"', self.ui)
-        self.assertIn('xbox_card(NULL,177,"S","Configuracoes"', self.ui)
+        self.assertIn('xbox_card(recent,28,"R","Continuar jogando"', self.ui)
+        self.assertIn('xbox_card(favorite,177,"F","Favoritos"', self.ui)
+        self.assertIn('xbox_card(g,326,"Y","Meus jogos e apps"', self.ui)
+        self.assertIn('xbox_card(NULL,475,"S","Configuracoes"', self.ui)
         self.assertIn("xbox_backdrop(u,c,g);", self.ui)
         self.assertIn("cover_draw_fill(g,0,0,640,480)", self.ui)
 
@@ -71,8 +73,8 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn('else if(!strcmp(key,"ui_sounds"))c->ui_sounds=!!val;', config)
         self.assertIn("ui_sounds=%u", config)
         self.assertIn("case SYSTEM_COUNT:return 21", settings)
-        self.assertIn("SOM DE NAVEGACAO", settings)
-        self.assertIn("c->ui_sounds=!c->ui_sounds", settings)
+        self.assertIn("SOM DA INTERFACE (VOLUME)", settings)
+        self.assertIn("c->ui_sound_volume=levels[idx]", settings)
         self.assertIn("-lasnd", makefile)
 
     def test_modern_home_uses_proportional_font_and_source_launcher_composition(self):
@@ -81,16 +83,22 @@ class DashboardHomeTests(unittest.TestCase):
         license_text = (ROOT / "assets/fonts/LiberationFonts-COPYRIGHT.txt").read_text(
             encoding="utf-8"
         )
+        # Anti-aliased font: 4-bit coverage packed two pixels per byte.
         regular_font = font.split(
-            "maizo_font_regular[MAIZO_FONT_GLYPHS][MAIZO_FONT_HEIGHT]={", 1
+            "maizo_font_regular[MAIZO_FONT_GLYPHS]"
+            "[MAIZO_FONT_HEIGHT][MAIZO_FONT_ROW_BYTES]={", 1
         )[1].split("};", 1)[0]
-        glyph_rows = re.findall(r"\{([^{}]+)\}", regular_font)
-        capital_a = [int(value.removesuffix("u"), 0) for value in glyph_rows[ord("A") - 32].split(",")]
+        packed = [int(v, 16) for v in re.findall(r"0x([0-9a-f]{2})", regular_font)]
+        glyph_count = len(packed) // (24 * 12)
+        capital_a = packed[(ord("A") - 32) * 288:(ord("A") - 31) * 288]
+        levels = set()
+        for byte in packed:
+            levels.add(byte >> 4); levels.add(byte & 15)
         self.assertIn("modern_typography=1;", self.ui)
         self.assertIn("modern_txt(x,y,s,scale,col,max,0)", self.ui)
         self.assertIn("Nenhum titulo ainda", self.ui)
         self.assertIn("Meus jogos e apps", self.ui)
-        self.assertIn("Central de capas", self.ui)
+        self.assertIn("Continuar jogando", self.ui)
         self.assertIn("disc(43,34,16", self.ui)
         self.assertIn("if(modern_typography){", self.ui)
         self.assertIn("maizo_video_cover_tilt", (ROOT / "source/video_sw.c").read_text())
@@ -98,10 +106,14 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("modern_typography||u->in_system", self.ui)
         self.assertIn("MAIZO_FONT_HEIGHT 24", font)
         self.assertIn("maizo_font_bold", font)
-        self.assertIn("1u<<(FONT_WIDTH-1-x)", generator)
+        self.assertIn("FT_LOAD_TARGET_LIGHT", generator)
+        self.assertNotIn("FT_LOAD_TARGET_MONO", generator)
         self.assertIn("SIL Open Font License", license_text)
-        self.assertEqual(len(glyph_rows), 95)
+        self.assertEqual(glyph_count, 173)
         self.assertTrue(any(capital_a))
+        # Real AA: many intermediate coverage levels, not 1-bit mono.
+        self.assertGreaterEqual(len(levels), 12)
+        self.assertIn("MAIZO_FONT_GLYPHS 173", font)
 
 
 if __name__ == "__main__":

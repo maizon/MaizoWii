@@ -1,15 +1,31 @@
 #!/usr/bin/env python3
-"""Fail-closed audit for the ALL-IN-ONE package."""
+"""Fail-closed audit for the ALL-IN-ONE package.
+
+Default mode verifies integrity and reports fallback modules loudly:
+a green run with fallbacks is NOT HID acceptance (LD-06/IN-15).
+Release candidates must pass --require-adapted, which fails when any
+adaptable module (or the YAWM installer) is an official fallback.
+"""
 import json
 import hashlib
+import os
 from pathlib import Path
 import sys
 
 from package_all import valid_dol
 
+REQUIRE_ADAPTED = ("--require-adapted" in sys.argv[1:]
+                   or os.environ.get("MAIZO_REQUIRE_ADAPTED") == "1")
+
 EXPECTED = ("maizo", "usbloader_gx", "MaizoGameCube", "WiiSXRX", "WiiSX",
             "snes9xgx", "fceugx", "vbagx", "WiiMC")
-root = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
+# --require-adapted is the LD-06 release gate: a release candidate must
+# not ship any module as silent official fallback (no Maizo HID) nor a
+# non-adapted YAWM installer. The default audit stays descriptive so
+# ordinary all-in-one builds with declared fallbacks still verify.
+args = [a for a in sys.argv[1:] if a != "--require-adapted"]
+require_adapted = REQUIRE_ADAPTED
+root = Path(args[0] if args else "dist")
 assert root.is_dir(), root
 for name in EXPECTED:
     dol = root / "apps" / name / "boot.dol"
@@ -39,14 +55,55 @@ for name in adapted:
 for name in ADAPTABLE:
     provenance = manifest.get("module_input_provenance", {}).get(name, "")
     assert ("HID source adapter" in provenance) == (name in adapted), "adapter provenance mismatch: " + name
-# Never distribute an unverified adapted WiiMC without the original
-# working player as an integrity-protected recovery copy.
+    if name in fallback:
+        assert "official" in provenance, "fallback provenance must say official: " + name
+# The readable HID summary must agree with the inventory it summarizes.
+hid = manifest.get("hid", {})
+if "adapted_modules" in hid or "fallback_modules" in hid:
+    assert hid.get("adapted_modules") == adapted, "hid adapted summary mismatch"
+    assert hid.get("fallback_modules") == fallback, "hid fallback summary mismatch"
+if require_adapted:
+    assert not fallback, "release blocked: release gate: fallback modules without Maizo HID: " + ", ".join(fallback)
+# MaizoGameCube is the permanent default GC engine: both installed
+# copies must exist, be identical, and match the declared provenance.
+mgc_copy = root / "maizo/modules/maizogamecube/boot.dol"
+assert mgc_copy.is_file() and valid_dol(mgc_copy.read_bytes()), "missing maizo/modules MaizoGameCube copy"
+assert hashlib.sha256(mgc_copy.read_bytes()).hexdigest() == hashes["MaizoGameCube"], "MaizoGameCube copies diverge"
+mgc_upstream = manifest["upstream"].get("MaizoGameCube", {})
+assert mgc_upstream.get("default_gc_engine") is True, "MaizoGameCube not declared default GC engine"
+assert mgc_upstream.get("dol_sha256") == hashes["MaizoGameCube"], "MaizoGameCube provenance hash mismatch"
+# Brainslug HID-in-games: the claim, its manifest and the packed files
+# must agree. Previously verify_bundle never looked at any of it, so a
+# bundle could advertise Brainslug HID with the .mod missing/corrupt.
+bslug_manifest_path = root / "maizo/BRAINSLUG_HID_MANIFEST.json"
+bslug_claim = str(hid.get("brainslug_generic_hid_in_games", ""))
+if bslug_claim.startswith("included") or bslug_manifest_path.is_file():
+    assert bslug_claim.startswith("included"), "brainslug manifest without inclusion claim"
+    assert bslug_manifest_path.is_file(), "brainslug claimed but manifest missing"
+    bslug = json.loads(bslug_manifest_path.read_text())
+    assert bslug.get("tested_on_real_wii") is False, "unverified brainslug hardware claim"
+    for rel in bslug.get("files", []):
+        assert (root / rel).is_file(), "brainslug file missing: " + rel
+    for rel in bslug.get("files", []):
+        if rel.endswith("maizo-hid.mod"):
+            digest = hashlib.sha256((root / rel).read_bytes()).hexdigest()
+            assert digest == bslug.get("module_sha256"), "brainslug .mod hash mismatch: " + rel
+    if bslug.get("alternative_dols"):
+        for gid in bslug.get("games", []):
+            alt = root / "alternative_dols" / (gid + ".dol")
+            assert alt.is_file() and valid_dol(alt.read_bytes()), "brainslug alternative DOL missing/invalid: " + gid
+# The original working player must always ship as an integrity-
+# protected WiiMC-official copy: it is both the recovery path for an
+# unverified adapted WiiMC and the frontend's stable browser target.
+# (Previously this was checked only when the hash happened to be
+# present, so omitting it silently passed an adapted-only package.)
 backup = manifest.get("wiimc_official_sha256")
-if backup is not None:
-    assert "WiiMC" in adapted, "WiiMC recovery copy without adapted binary"
-    original = root / "apps/WiiMC-official/boot.dol"
-    assert original.is_file() and valid_dol(original.read_bytes()), "Missing WiiMC original"
-    assert hashlib.sha256(original.read_bytes()).hexdigest() == backup, "WiiMC recovery hash mismatch"
+assert backup, "adapted WiiMC without official recovery copy: official recovery hash missing from manifest"
+original = root / "apps/WiiMC-official/boot.dol"
+assert original.is_file() and valid_dol(original.read_bytes()), "Missing WiiMC original"
+assert hashlib.sha256(original.read_bytes()).hexdigest() == backup, "WiiMC recovery hash mismatch"
+if "WiiMC" not in adapted:
+    assert backup == hashes["WiiMC"], "fallback WiiMC differs from official copy"
 # Additional HBC DOL and GPL-licensed manager are independent of the
 # eight core modules. Verify their provenance whenever the final manifest
 # declares them; do not treat a naked DOL as an installable channel WAD.
@@ -92,6 +149,24 @@ if manager:
         else:
             assert "official YAWM" in status, "installer fallback provenance mismatch"
 
+# An installer/forwarder DOL on disk without manifest provenance is an
+# unverified binary in the bundle, even if every declared item is fine.
+if (root / "apps/maizo-installer/boot.dol").is_file():
+    assert manager, "untracked YAWM installer DOL in bundle"
+if (root / "apps/maizo-forwarder/boot.dol").is_file():
+    assert fw, "untracked forwarder DOL in bundle"
+if require_adapted:
+    assert manager and manager.get("hid_adapted") is True, \
+        "release gate: YAWM installer is not HID-adapted"
+
 files = list(root.rglob("*"))
 assert not any(f.is_symlink() for f in files)
+# Honest fallback reporting / release gate (LD-06). CI green with a
+# fallback module must never read as HID acceptance.
+installer_fallback = bool(manager) and not manager.get("hid_adapted")
+if fallback or installer_fallback:
+    names = list(fallback) + (["maizo-installer"] if installer_fallback else [])
+    print("WARNING: official fallback (sem HID adaptado): " + ", ".join(names))
+    assert not REQUIRE_ADAPTED, (
+        "release blocked: fallback modules not HID-adapted: " + ", ".join(names))
 print("PASS: all nine application executables and controller profiles present")
