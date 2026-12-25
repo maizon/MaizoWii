@@ -19,8 +19,8 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertEqual(len(positions), 5)
         self.assertEqual(positions, [238, 310, 382, 454, 526])
         self.assertTrue(all(x >= 0 and x + 68 <= 640 for x in positions))
-        self.assertIn("rounded_alpha(32,124,176,178", self.ui)
-        self.assertIn("rounded_alpha(222,126,384,174", self.ui)
+        self.assertIn("glass(32,124,176,178", self.ui)
+        self.assertIn("glass(220,124,388,178", self.ui)
         self.assertIn("modern_feature_tile(32,318,280,108", self.ui)
         self.assertIn("modern_feature_tile(326,318,282,108", self.ui)
         self.assertIn("static const int rail_delta[5]={-2,-1,0,1,2}", self.ui)
@@ -30,12 +30,16 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("home_selected[SYSTEM_COUNT]", app)
         self.assertIn('library_total(l,u->system,"",0)', self.ui)
         self.assertIn('library_visible(l,u->system,"",0,pos)', self.ui)
-        self.assertIn("cover_draw(g,art_x,art_y,art_w,art_h)", self.ui)
+        self.assertIn("cover_draw_tilted(g,art_x,art_y,art_w,art_h,", self.ui)
         self.assertIn("modern_cover_fallback(g,art_x,art_y,art_w,art_h)", self.ui)
         self.assertIn("if(i->up)change_system(-1)", self.main)
         self.assertIn("if(i->down)change_system(1)", self.main)
-        self.assertIn("if(i->left)change_system(-1)", self.main)
-        self.assertIn("if(i->right)change_system(1)", self.main)
+        # Modern home: LEFT/RIGHT picks the shelf game, UP/DOWN or
+        # L/R switches platform; other layouts keep left/right=system.
+        self.assertIn("state.selected=(state.selected+count-1)%count", self.main)
+        self.assertIn("state.selected=(state.selected+1)%count", self.main)
+        self.assertIn("if(i->tab_prev)change_system(-1)", self.main)
+        self.assertIn("if(i->tab_next)change_system(1)", self.main)
         self.assertIn("play_game(idx,PAGE_HOME)", self.main)
         prefetch = self.main.split("static void prefetch_covers(void)", 1)[1].split(
             "static void clamp_selection", 1)[0]

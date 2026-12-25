@@ -84,17 +84,19 @@ class WiiFrontendBootSafety(unittest.TestCase):
         self.assertIn("maizo_video_fade_out(8)",ui)
         self.assertNotIn("GX_",ui)
 
-    def test_gx_renderer_is_optional_persistent_and_falls_back_to_vi(self):
+    def test_gx_renderer_is_default_persistent_and_falls_back_to_vi(self):
         config=source("source/config.c")
         settings=source("source/settings.c")
         main=source("source/main.c")
         video=source("source/video_sw.c")
         gx=source("source/video_gx.c")
-        self.assertIn("c->video_backend=0",config)
-        self.assertIn('"video_backend"))c->video_backend=val<=1?val:0',config)
+        self.assertIn("c->video_backend=1",config)
+        self.assertIn('"video_backend"))c->video_backend=val<=1?val:1',config)
+        self.assertIn("video_backend_v2",config)
+        self.assertIn("if(!backend_v2)c->video_backend=1;",config)
         self.assertIn('video_backend=%u',config)
         self.assertIn("case SYSTEM_COUNT:return 9",settings)
-        self.assertIn('GX EXPERIMENTAL',settings)
+        self.assertIn('GX (PADRAO)',settings)
         self.assertIn("RENDERIZADOR GRAFICO",settings)
         self.assertIn("maizo_video_backend_select(requested)",main)
         self.assertIn("config.video_backend=0;",main)

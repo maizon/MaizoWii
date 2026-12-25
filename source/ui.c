@@ -127,16 +127,94 @@ static void title_text(float x,float y,const char*s,float z,unsigned col){
 }
 static void panel(float x,float y,float w,float h,unsigned fill){
  if(modern_typography){
-  rounded_alpha(x+2,y+4,w,h,0xff020806u,82);
-  rounded_alpha(x,y,w,h,0xff14251au,157);
-  rounded_alpha(x+1,y+1,w-2,2,0xffd8ffe0u,35);
-  rounded_alpha(x+1,y+2,2,h-4,accent,88);
-  rounded_alpha(x+9,y+h-2,w-18,1,accent,48);
+  rounded_alpha(x+3,y+6,w,h,0xff010403u,104);
+  rounded_alpha(x,y,w,h,0xff0c1a11u,168);
+  rounded_alpha(x+1,y+1,w-2,h-2,fill,34);
+  maizo_video_rect_alpha(x+w*0.58f,y+2,w*0.40f,h-4,accent,13);
+  rounded_alpha(x+10,y+1,w-20,1,0xffeaffeeu,58);
+  rounded_alpha(x+1,y+8,2,h-16,accent,118);
+  rounded_alpha(x+10,y+h-2,w-20,1,accent,44);
   return;
  }
  rounded_alpha(x,y,w,h,fill,226);
  quad(x+10,y,w-20,1,mix_rgb(fill,accent,44),mix_rgb(fill,accent,44));
 }
+
+/* ---- Series X / PS5 style dashboard language (layout MODERNO) ----
+ * Everything below is procedural: layered alpha glass, soft glow,
+ * reflections and particles drawn with the existing rect/cover
+ * primitives, so it renders identically on the hardware renderer
+ * and degrades safely on the software VI fallback. No allocation,
+ * no file I/O, bounded primitive counts per frame. */
+static unsigned focus_pulse(unsigned frame){
+ /* Slow breathing glow, ~2.4 s period at 60 Hz. */
+ float v=0.5f+0.5f*sinf((float)frame*0.043f);
+ return (unsigned)(v*46.0f);
+}
+static void disc_alpha(int cx,int cy,int radius,unsigned color,unsigned alpha){
+ if(radius<=0||!alpha)return;
+ /* 3px bands: same soft look, a third of the primitives, and the
+  * software VI fallback stays within its frame budget. */
+ for(int dy=-radius;dy<=radius;dy+=3){
+  int span=radius;
+  while(span>0&&span*span+dy*dy>radius*radius)span--;
+  maizo_video_rect_alpha((float)(cx-span),(float)(cy+dy),
+                         (float)(span*2+1),3.0f,color,alpha);
+ }
+}
+static void glass(float x,float y,float w,float h,unsigned tint,unsigned alpha){
+ /* Frosted panel: drop shadow, translucent body, top light edge,
+  * accent spine and a faint diagonal sheen. */
+ rounded_alpha(x+3,y+6,w,h,0xff010403u,110);
+ rounded_alpha(x,y,w,h,0xff0a1710u,alpha);
+ rounded_alpha(x+1,y+1,w-2,h-2,tint,26);
+ maizo_video_rect_alpha(x+w*0.58f,y+2,w*0.40f,h-4,tint,16);
+ rounded_alpha(x+10,y+1,w-20,1,0xffeaffeeu,64);
+ rounded_alpha(x+1,y+8,2,h-16,accent,120);
+ rounded_alpha(x+10,y+h-2,w-20,1,accent,42);
+}
+static void glow_frame(float x,float y,float w,float h,unsigned color,
+                       unsigned frame){
+ unsigned pulse=focus_pulse(frame);
+ rounded_alpha(x-7,y-7,w+14,h+14,color,18+pulse/3);
+ rounded_alpha(x-4,y-4,w+8,h+8,color,34+pulse/2);
+ rounded_alpha(x-2,y-2,w+4,h+4,color,150+pulse);
+}
+static void cover_reflection(const Game*g,float x,float y,float w){
+ /* Mirrored sheen under a focused cover: the cover again, drowned
+  * in a dark gradient so only a glossy hint survives. */
+ if(!g)return;
+ if(!cover_draw(g,x,y,w,16))return;
+ for(int row=0;row<16;row++)
+  maizo_video_rect_alpha(x,y+(float)row,w,1,0xff04100au,
+                         150u+(unsigned)row*6u);
+ maizo_video_rect_alpha(x,y,w,1,accent,90);
+}
+static void backdrop_orbs(unsigned frame,unsigned tint){
+ /* Big soft colour orbs + rising dust particles: the dynamic
+  * wallpaper feel of current-gen dashboards, at Wii cost. */
+ int drift=(int)(sinf((float)frame*0.006f)*18.0f);
+ disc_alpha(548+drift,86,118,mix_rgb(tint,accent,60),20);
+ disc_alpha(548+drift,86,74,mix_rgb(tint,accent,90),22);
+ disc_alpha(66-drift,404,96,mix_rgb(tint,0xff0a2e1au,70),18);
+ disc_alpha(66-drift,404,56,accent,14);
+ for(unsigned i=0;i<26;i++){
+  unsigned seed=i*2654435761u;
+  float px=(float)((seed>>8)%620u)+10.0f+
+           sinf((float)frame*0.01f+(float)i)*6.0f;
+  unsigned rise=(frame*(1u+(i%3u))/2u+(seed>>16)%480u)%480u;
+  float py=478.0f-(float)rise;
+  unsigned a=py<70.0f?8u:26u+(i%4u)*10u;
+  maizo_video_rect_alpha(px,py,i%5u?2.0f:3.0f,i%5u?2.0f:3.0f,
+                         i%4u?0xffd9ffe0u:accent,a);
+ }
+ /* Slow diagonal light sweep across the whole scene. */
+ float sweep=(float)((frame*2u)%980u)-240.0f;
+ for(int band=0;band<5;band++)
+  maizo_video_rect_alpha(sweep+(float)band*14.0f,64,7,376,
+                         0xffeaffeeu,band==2?13u:6u);
+}
+
 static const char *sys_short[SYSTEM_COUNT]={
  "WII","GC","PS1","SNES","NES","GBA","GBC","VID","HB"
 };
@@ -316,6 +394,7 @@ static void brand_overlay(void){
 static void ambient_background(const State*u,const Config*c,unsigned hue){
  unsigned frame=(unsigned)u->frame;
  if(c->layout==2){
+  backdrop_orbs(frame,hue);
   float phase=(float)frame*0.010f;
   for(int band=0;band<3;band++){
    unsigned color=mix_rgb(0xff13833bu,accent,(unsigned)(band*18+18));
@@ -408,9 +487,11 @@ static void modern_feature_tile(float x,float y,float w,float h,
                                 unsigned fill,unsigned tint,
                                 const char*title,const char*detail,
                                 const char*key){
- rounded_alpha(x+2,y+5,w,h,0xff020806u,102);
- rounded_alpha(x,y,w,h,fill,188);
- rounded_alpha(x+2,y+2,w-4,h-4,tint,20);
+ rounded_alpha(x+3,y+7,w,h,0xff010403u,116);
+ rounded_alpha(x-2,y-2,w+4,h+4,tint,36);
+ rounded_alpha(x,y,w,h,fill,196);
+ rounded_alpha(x+2,y+2,w-4,h-4,tint,24);
+ disc_alpha((int)(x+w-34),(int)(y+26),30,tint,20);
  maizo_video_rect_alpha(x+w*0.55f,y+3,w*0.43f,h-6,tint,34);
  rounded_alpha(x+12,y+5,w-24,1,0xffe7ffeau,50);
  rounded_alpha(x+14,y+24,48,48,tint,42);
@@ -430,13 +511,14 @@ static void footer(const State*u,const Config*c){
    modern_hint(25,"A","INICIAR",21);
    modern_hint(139,"Y","BIBLIOTECA",21);
    modern_hint(286,"UP/DN","CATEGORIAS",39);
-  modern_hint(449,"LEFT/RIGHT","CATEGORIAS",85);
+  modern_hint(449,"LEFT/RIGHT","JOGOS",85);
   }else if(u->page==PAGE_LIBRARY){
    modern_hint(25,"A","ABRIR",21);
-   modern_hint(122,"Y","DETALHES",21);
-   modern_hint(254,"B","HOME",21);
-   modern_hint(365,"START","OPCOES",37);
-   modern_hint(507,"Z","BUSCA",21);
+   modern_hint(116,"Y","DETALHES",21);
+   modern_hint(232,"X","BUSCA",21);
+   modern_hint(330,"Z","HOME",21);
+   modern_hint(424,"START","OPCOES",37);
+   modern_hint(540,"L/R","SISTEMA",33);
   }else if(u->page==PAGE_SETTINGS){
    modern_hint(25,"UP/DN","SELECIONAR",39);
    modern_hint(176,"LEFT/RIGHT","ALTERAR",79);
@@ -475,7 +557,7 @@ static void footer(const State*u,const Config*c){
  quad(19,445,602,1,mix_rgb(surface,accent,70),mix_rgb(surface,accent,70));
  const char *msg="A ABRIR  B VOLTAR  L/R SISTEMA  START GERAIS";
  if(u->page==PAGE_LIBRARY)
-  msg="A ABRIR  Y DETALHES  B INICIO  START SISTEMA  Z BUSCA";
+  msg="A ABRIR  Y DETALHES  X BUSCA  Z HOME  START SISTEMA";
  else if(u->page==PAGE_HOME)
   msg=c->layout==2?
    "A INICIAR  Y TODOS OS JOGOS  CIMA/BAIXO CATEGORIAS  ESQ/DIR JOGOS":
@@ -678,8 +760,12 @@ static void dashboard(const State*u,const Library*l){
   }
   focus_color=0xff000000u|rgb;
  }
- rounded_alpha(28,128,584,194,modern_typography?0xff122219u:0xff101820u,
-               modern_typography?158:238);
+ if(modern_typography)glass(28,128,584,194,accent,164);
+ else rounded_alpha(28,128,584,194,0xff101820u,238);
+ if(modern_typography&&g){
+  unsigned tint=cover_tint(g);
+  if(tint)disc_alpha(520,180,92,tint,26);
+ }
  quad(29,128,582,2,mix_rgb(modern_typography?0xff122219u:0xff101820u,
                             accent,138),
       mix_rgb(modern_typography?0xff122219u:0xff101820u,accent,40));
@@ -719,8 +805,10 @@ static void dashboard(const State*u,const Library*l){
  rounded_alpha(hero_x-5,hero_y-5,hero_w+10,hero_h+10,accent,62);
  rounded(hero_x-2,hero_y-2,hero_w+4,hero_h+4,focus_color);
  if(g&&modern_typography){
-  if(!cover_draw(g,hero_x,hero_y,hero_w,hero_h))
-   art(u,l,0,focused,hero_x,hero_y,hero_w,hero_h);
+  glow_frame(hero_x,hero_y,hero_w,hero_h,focus_color,(unsigned)u->frame);
+  if(!cover_draw_tilted(g,hero_x,hero_y,hero_w,hero_h,-4.0f))
+   modern_cover_fallback(g,hero_x,hero_y,hero_w,hero_h);
+  cover_reflection(g,hero_x,hero_y+hero_h+4,hero_w);
  }else art(u,l,0,focused,hero_x,hero_y,hero_w,hero_h);
  maizo_video_rect_alpha(hero_x,hero_y+hero_h-18,hero_w,18,0xff081017u,74);
 
@@ -739,8 +827,7 @@ static void dashboard(const State*u,const Library*l){
   if(selected){x-=3;y-=6;w+=6;h+=12;}
   rounded(x+3,y+5,w,h,0xff080c12u);
   if(selected){
-   rounded_alpha(x-6,y-6,w+12,h+12,focus_color,
-                 24u+(unsigned)focus_frames*4u);
+   glow_frame(x,y,w,h,focus_color,(unsigned)u->frame);
    rounded(x-2,y-2,w+4,h+4,focus_color);
   }
   rounded(x,y,w,h,selected?0xff263a43u:card);
@@ -770,10 +857,9 @@ static void shelf_dashboard(const State*u,const Library*l){
 
  /* Selected platform: stable console-style hero, inspired by the ORIGINAL
   * platform selector but rebuilt with a quieter, minimal frame. */
- rounded_alpha(34,126,172,178,0xff020604u,112);
- rounded_alpha(32,124,176,178,0xff10231au,206);
- rounded_alpha(34,126,172,3,0xffe8ffeau,74);
- rounded_alpha(34,126,3,174,accent,118);
+ glass(32,124,176,178,accent,196);
+ disc_alpha(168,152,44,accent,22);
+ glow_frame(54,142,132,112,accent,(unsigned)u->frame);
  art(u,l,1,system,54,142,132,112);
  title_text(47,258,sys_names[system],0.66f,ink);
  char platform_meta[32];
@@ -785,9 +871,7 @@ static void shelf_dashboard(const State*u,const Library*l){
  clipped(132,284,ready?"NUCLEO PRONTO":"NUCLEO AUSENTE",
          0.48f,ready?0xff9ae9bau:0xffe0ab99u,19);
 
- rounded_alpha(220,124,388,178,0xff020604u,82);
- rounded_alpha(222,126,384,174,0xff101b14u,178);
- rounded_alpha(224,128,380,2,0xffefffeeu,34);
+ glass(220,124,388,178,accent,172);
  clipped(238,139,"JOGOS RECENTES",0.58f,muted,20);
 
  if(count<=0){
@@ -813,15 +897,16 @@ static void shelf_dashboard(const State*u,const Library*l){
    float y=is_first?164.0f:174.0f;
    float w=is_first?82.0f:68.0f,h=is_first?118.0f:108.0f;
    if(is_first){
-    rounded_alpha(x-5,y-5,w+10,h+10,accent,82);
-    rounded_alpha(x-2,y-2,w+4,h+4,0xffeaffeeu,108);
+    glow_frame(x,y,w,h,accent,(unsigned)u->frame);
    }else{
     rounded_alpha(x+2,y+3,w,h,0xff020604u,96);
    }
    rounded_alpha(x,y,w,h,0xff102018u,220);
    float art_x=x+4,art_y=y+4,art_w=w-8,art_h=h-22;
-   if(!cover_draw(g,art_x,art_y,art_w,art_h))
+   if(!cover_draw_tilted(g,art_x,art_y,art_w,art_h,
+                         (float)rail_delta[slot]*3.0f))
     modern_cover_fallback(g,art_x,art_y,art_w,art_h);
+   if(is_first)cover_reflection(g,art_x,y+h+3,art_w);
    rounded_alpha(x+3,y+h-17,w-6,14,0xff061109u,192);
    clipped(x+5,y+h-12,g->name,is_first?0.40f:0.36f,
            is_first?ink:muted,is_first?12:10);
@@ -883,8 +968,10 @@ static void detail(const State*u,const Library*l,const Config*c){
  clipped(78,258,sys_short[g->system],1.66f,ink,8);
  /* Cover must always belong to the actual selected detail game. */
  if(modern_typography){
-  if(!cover_draw(g,47,141,176,236))
-   art(u,l,0,u->selected,47,141,176,236);
+  glow_frame(47,141,176,236,accent,(unsigned)u->frame);
+  if(!cover_draw_tilted(g,47,141,176,236,-3.0f))
+   modern_cover_fallback(g,47,141,176,236);
+  cover_reflection(g,47,379,176);
  }else cover_draw(g,47,141,176,236);
  panel(248,126,360,288,0xff1a262du);
  clipped(266,146,g->name,1.42f,ink,28);
@@ -1149,11 +1236,19 @@ void ui_boot_message(const char*stage){
   * top-left location while the loading message changes. */
  quad(0,0,640,480,0xff000000u,0xff000000u);
  /* Subtle edge bands keep the classic black boot splash but add depth. */
- quad(0,0,640,5,0xff10202au,0xff1a3038u);
- quad(0,475,640,5,0xff10202au,0xff1a3038u);
- rounded(88,176,464,138,0xff121b22u);
- rounded(89,177,462,136,0xff1a252eu);
- quad(89,177,462,4,0xff5f9ea8u,0xff2d5963u);
+ quad(0,0,640,480,0xff04100au,0xff0a1f12u);
+ disc_alpha(520,80,120,0xff1d7a46u,26);
+ disc_alpha(90,410,100,0xff14532du,22);
+ for(unsigned i=0;i<22;i++){
+  unsigned seed=i*2654435761u;
+  maizo_video_rect_alpha((float)((seed>>8)%620u)+10.0f,
+                         (float)((seed>>16)%440u)+16.0f,
+                         2,2,0xffd9ffe0u,20u+(i%4u)*12u);
+ }
+ glass(88,176,464,138,0xff53d878u,190);
+ disc_alpha(320,150,26,0xff53d878u,60);
+ disc(320,150,17,0xff14532du);
+ label(314,143,"M",0.72f,0xfff7f8fau);
  title_text(128,214,"PREPARANDO SEU WII",1.56f,0xfff7f8fau);
  if(stage)clipped(130,258,stage,0.90f,0xffc2d3d9u,52);
  brand_overlay();

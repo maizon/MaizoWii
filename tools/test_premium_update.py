@@ -55,11 +55,12 @@ class PremiumUpdateContracts(unittest.TestCase):
             "if(state.page==PAGE_SETTINGS){", 1)[0]
         self.assertIn("if(i->up)change_system(-1)", home)
         self.assertIn("if(i->down)change_system(1)", home)
-        self.assertIn("if(i->left)change_system(-1)", home)
-        self.assertIn("if(i->right)change_system(1)", home)
+        self.assertIn("state.selected=(state.selected+count-1)%count", home)
+        self.assertIn("state.selected=(state.selected+1)%count", home)
+        self.assertIn("if(i->tab_prev)change_system(-1)", home)
         self.assertIn('library_total(l,u->system,"",0)', ui)
         self.assertIn('library_visible(l,u->system,"",0,pos)', ui)
-        self.assertIn("cover_draw(g,art_x,art_y,art_w,art_h)", ui)
+        self.assertIn("cover_draw_tilted(g,art_x,art_y,art_w,art_h,", ui)
         self.assertIn("play_game(idx,PAGE_HOME)", main)
         self.assertIn('modern_hint(139,"Y","BIBLIOTECA",21)', ui)
 

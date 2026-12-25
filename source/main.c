@@ -468,11 +468,18 @@ static void handle(const Input*i){
    }
    return;
   }
-  if(i->left)change_system(-1);
-  if(i->right)change_system(1);
+  /* Modern home: LEFT/RIGHT picks the game on the shelf,
+   * UP/DOWN (or L/R) switches platform. */
+  int count=library_total(&library_state,state.system,"",0);
+  if(i->left&&count>0)
+   state.selected=(state.selected+count-1)%count;
+  if(i->right&&count>0)
+   state.selected=(state.selected+1)%count;
+  if(i->tab_prev)change_system(-1);
+  if(i->tab_next)change_system(1);
   if(i->up)change_system(-1);
   if(i->down)change_system(1);
-  int count=library_total(&library_state,state.system,"",0);
+  count=library_total(&library_state,state.system,"",0);
   state.home_selected[state.system]=state.selected;
   if(i->favorite||(!count&&(i->accept))){
    state.page=PAGE_LIBRARY;state.in_system=1;
@@ -617,15 +624,14 @@ int main(int argc,char**argv){
   (storage_usb?"USB MONTADO - CARREGANDO DADOS":"SD MONTADO - CARREGANDO DADOS"):
   "ERRO USB E SD - REINSIRA, START/SELECT REVER");
  config_load(&config);
- /* Dolphin and cold boot can expose stale GX/FAT state. Start the frontend
-  * in the proven-safe VI backend; GX remains available from Settings and
-  * must pass its own initialization fallback. */
- config.video_backend=0;
+ /* GX is the default renderer. Boot stages above already ran on the safe
+  * VI framebuffer, so a GX init failure here falls back to VI cleanly and
+  * persists that choice instead of retrying a broken GX every boot. */
  maizo_video_force_vi704(config.force_vi704);
  maizo_video_frontend_tv_select(config.tv_global);
  maizo_video_frontend_select(config.frontend_video_mode);
  maizo_video_set_calibration((int)config.video_x-50,(int)config.video_y-50,config.video_w,config.video_h);
- int gx_fallback=0;
+ int gx_fallback=config.video_backend&&!maizo_video_backend_select(1);
  if(gx_fallback){
   config.video_backend=0;
   config_save(&config);

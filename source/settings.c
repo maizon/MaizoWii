@@ -140,7 +140,7 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
   snprintf(dest,cap,"%s",v?"LIGADO":"DESLIGADO");return;
  }
  if(s==SYSTEM_COUNT&&row==3){
-  snprintf(dest,cap,"%s",v?"GX EXPERIMENTAL":"VI SEGURO");
+  snprintf(dest,cap,"%s",v?"GX (PADRAO)":"VI SEGURO");
   return;
  }
  if(s==SYSTEM_PS1&&row>2)row--;
