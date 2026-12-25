@@ -147,10 +147,15 @@ static int mzr_bits(const uint8_t*buf,size_t len,unsigned bit,
  *out=v;return 1;
 }
 static int8_t mzr_scale(int32_t value,int32_t lo,int32_t hi){
+ /* 32-bit only: campos HID tem no maximo 16 bits, e o modulo Brainslug
+  * (freestanding, sem libgcc) nao pode chamar __divdi3. Span absurdo de
+  * descritor quebrado e reduzido proporcionalmente antes de multiplicar. */
  if(hi<=lo)return 0;
  if(value<lo)value=lo;
  if(value>hi)value=hi;
- int64_t s=((int64_t)(value-lo)*192)/(hi-lo)-96;
+ uint32_t span=(uint32_t)(hi-lo),pos=(uint32_t)(value-lo);
+ while(span>0x3fffffu){span>>=1;pos>>=1;}
+ int32_t s=(int32_t)((pos*192u)/span)-96;
  return s<-96?-96:s>96?96:(int8_t)s;
 }
 static int mzr_decode(const MzrMap*m,const uint8_t*data,size_t len,

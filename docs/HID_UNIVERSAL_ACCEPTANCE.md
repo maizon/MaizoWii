@@ -49,3 +49,14 @@ proprietário ou XInput passem a ser reconhecidos sem driver.
 **Report IDs USB HID:** o interpretador de descritores aceita IDs de 1 a 255, conforme o campo de 8 bits do padrão HID, em vez de bloquear incorretamente valores acima de 15. O teste C exercita ID 0xFE e rejeita ID 0xFF quando ele não está no descritor. Isso melhora cobertura de dispositivos genéricos, mas não emula XInput.
 
 **USB vendor-class fallback:** o driver consulta primeiro a interface USB HID e, em segunda tentativa, somente interfaces vendor-class de dispositivos com `controller.ini` coincidente. Isso pode ajudar adaptadores que expõem relatórios HID por endpoints de interrupt mesmo com classe de interface 0xFF, mas não emula comandos de inicialização XInput/proprietários. Largura wMaxPacketSize é validada antes da conversão para u8.
+
+## HID dentro dos jogos de Wii (Brainslug)
+
+`integrations/brainslug_hid/` implementa o caminho do wup-028-bslug
+(Chadderz, MIT) generalizado: hooks PAD por símbolos + `/dev/usb/hid`
+v4/v5 + parser de descritor do projeto, até 4 gamepads como portas
+GameCube, lançado pelo USB Loader GX via alternative DOL. Detalhes,
+limites e roteiro: `docs/HID_BRAINSLUG_JOGOS.md`. Estado: mapeamento
+e empacotamento testados no host; **NOT TESTED** no Wii físico, `.mod`
+ainda não compilado (sem toolchain PPC na rodada). Não fecha IN-15
+(módulos adaptados) nem prova compatibilidade física.

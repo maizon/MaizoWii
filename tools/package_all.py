@@ -215,6 +215,13 @@ def main():
     parser.add_argument("--forwarder", type=Path,
                         help="HBC-testable SD/USB forwarder DOL from CI")
     parser.add_argument("--out", type=Path, default=Path("dist"))
+    parser.add_argument("--brainslug-mod", type=Path,
+                        help="maizo-hid.mod compilado (HID generico nos jogos)")
+    parser.add_argument("--brainslug-dol", type=Path,
+                        help="boot.dol do Brainslug p/ alternative_dols/")
+    parser.add_argument("--brainslug-game", action="append", default=[],
+                        metavar="GAMEID6",
+                        help="game ID p/ alternative DOL (repetivel)")
     args = parser.parse_args()
     assert valid_dol(args.frontend.read_bytes()), "Frontend DOL is invalid"
     out = args.out
@@ -242,9 +249,18 @@ def main():
     for helper in ("cover_sync.py", "build_cover_cache.py", "import_nointro_dat.py"):
         shutil.copy2(Path("tools") / helper, out / "maizo/tools" / helper)
 
+    if args.brainslug_mod is not None:
+        import brainslug_pack
+        manifest_bslug = brainslug_pack.pack(
+            out, args.brainslug_mod, args.brainslug_dol,
+            args.brainslug_game)
+        print("brainslug HID:", manifest_bslug["files"])
     manifest = {"frontend": "MAIZO-WII", "upstream": {}, "hid": {
         "maizo": "Microntek 0079:0006 + configurable HID profiles",
         "other_modules": "Official unmodified binary; support varies per upstream",
+        "brainslug_generic_hid_in_games": (
+            "included (NOT TESTED on real Wii)" if args.brainslug_mod
+            else "not included: build integrations/brainslug_hid"),
     }}
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)

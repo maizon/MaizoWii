@@ -20,3 +20,10 @@ No external emulator binaries or game content are bundled in this repository.
   licenciado como GPL-2.0-or-later para integração independente nas
   aplicações GPLv2 e GPLv3. Para os forks modificados, preservar avisos,
   atribuição e licenças dos repositórios upstream.
+
+- BrainSlug Wii e wup-028-bslug (https://github.com/Chadderz121/brainslug-wii
+  e https://github.com/Chadderz121/wup-028-bslug), MIT, Copyright (C) 2014/2017
+  Alex Chadwick: arquitetura de hooks PAD + /dev/usb/hid e headers/linker
+  scripts/simbolos vendorizados em integrations/brainslug_hid/ com avisos
+  preservados (LICENSE-CHADDERZ.txt). O modulo HID generico do MaizoWii e
+  codigo novo GPL-2.0-or-later baseado nessa arquitetura.
