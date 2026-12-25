@@ -105,6 +105,13 @@ def apply(source: Path) -> None:
             "-Wl,--defsym,_SDA_BASE_=maizo_sda_anchor+0x7e00 "
             "-Wl,--defsym,_SDA2_BASE_=maizo_sda2_anchor+0x7e00",
             "YAWM correct PPC SDA base for libogc")
+        make_src = once(
+            make_src,
+            "LIBS\t:= -lmxml -ltinysmb -lpng -lfat -lwiikeyboard "
+            "-lwiidrc -lwiiuse -lbte -logc -lm -lz -lwiilight",
+            "LIBS\t:= -logc -lwiikeyboard -lwiiuse -lbte -lmxml "
+            "-ltinysmb -lpng -lfat -lwiidrc -lm -lz -lwiilight",
+            "YAWM cluster libogc SDA sections near anchor")
         makefile.write_text(make_src)
     menu.write_text(text)
     # The pre-devkitPro libogc bootstrap called a private exception cleanup

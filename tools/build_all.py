@@ -150,6 +150,7 @@ def install_wiisxrx_libs(env):
     for module in ("libwupc", "libwiidrc"):
         src = materialize(module)
         if module != "libwupc" and (src / "Makefile").is_file():
+            (src / "lib").mkdir(parents=True, exist_ok=True)
             run(["make", "-j2"], cwd=src, env=env)
         for root in (devkitpro / "portlibs/wii",
                      devkitpro / "portlibs/ppc"):
@@ -426,4 +427,16 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except BaseException:
+        import traceback
+        tb = traceback.format_exc()
+        sys.stderr.write(tb)
+        if os.environ.get("GITHUB_ACTIONS"):
+            esc = (tb[-3000:].replace("%", "%25").replace("\r", "%0D")
+                   .replace("\n", "%0A"))
+            print(f"::error title=build_all exception::{esc}")
+        sys.exit(1)

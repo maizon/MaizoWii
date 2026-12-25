@@ -1051,8 +1051,8 @@
    "upstream": "wiidev/usbloadergx",
    "ref": "e25c4f3501ed957b7db73f79c51fdf00715ab2e2",
    "license": "GPL-3.0",
-   "files": 957,
-   "bytes": 16687873,
+   "files": 958,
+   "bytes": 16693949,
    "binary_files": {
     "HBC/icon.png": {
      "sha256": "bff3eba7e8774fdacbe12a76870d63c8bc50adcdde0ede1eeb54af1e2c11c9a2",
@@ -1949,6 +1949,10 @@
     "source/libs/libntfs/libcustomntfs.a": {
      "sha256": "dce832b38125305f83e3aabf866c1d67784f4b0a47324e23d715376804cf1299",
      "bytes": 588548
+    },
+    "data/magic_patcher.o": {
+     "sha256": "7b563ccee3b9cae4c406e76e4957b0c0d81fc87a29e94c1f03bde2f0ee697177",
+     "bytes": 6076
     }
    },
    "shared_files": {},
@@ -1957,7 +1961,6 @@
     ".github/FUNDING.yml",
     ".github/workflows/main.yml",
     ".gitignore",
-    "data/magic_patcher.o",
     "gettext-bin/libexpat.dll",
     "gettext-bin/libgettextlib.dll",
     "gettext-bin/libgettextpo.dll",

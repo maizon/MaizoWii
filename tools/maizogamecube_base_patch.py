@@ -477,4 +477,13 @@ s=s[:a]+r'''        if (redraw)
         }
 '''+s[b:]
 p.write_text(s)
+# GCC 15 treats unprototyped () as (void): give app_entry's main
+# parameter its real prototype (multidol/apploader.c).
+app = root / "multidol/apploader.c"
+if app.is_file():
+    t = app.read_text()
+    old = "int (**main)()"
+    if old in t:
+        app.write_text(t.replace(
+            old, "int (**main)(char **dst, u32 *size, u32 *offset)"))
 print("Maizo UI patch applied successfully")

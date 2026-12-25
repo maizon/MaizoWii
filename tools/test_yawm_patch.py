@@ -31,7 +31,9 @@ class InstallerHidPatchTest(unittest.TestCase):
         self.menu.write_text(self.original)
         (self.root / "Makefile").write_text(
             "CFLAGS\t= -Os -Wall $(MACHDEP) $(INCLUDE)\n"
-            "LDFLAGS\t= $(MACHDEP) -Wl,-Map,$(notdir $@).map\n")
+            "LDFLAGS\t= $(MACHDEP) -Wl,-Map,$(notdir $@).map\n"
+            "LIBS\t:= -lmxml -ltinysmb -lpng -lfat -lwiikeyboard "
+            "-lwiidrc -lwiiuse -lbte -logc -lm -lz -lwiilight\n")
 
     def test_hid_input_and_confirmation_preserved(self):
         apply(self.root)
@@ -53,6 +55,8 @@ class InstallerHidPatchTest(unittest.TestCase):
         self.assertIn("--defsym,_SDA2_BASE_=maizo_sda2_anchor+0x7e00",
                       (self.root/"Makefile").read_text())
         self.assertIn("maizo_sda2_anchor", (self.root/"source/maizo_sda_anchors.c").read_text())
+        self.assertIn("LIBS\t:= -logc -lwiikeyboard",
+                      (self.root/"Makefile").read_text())
 
     def test_legacy_devkitpro_patches_keep_nand_flow(self):
         (self.root/"source/boot/source").mkdir(parents=True)
