@@ -12,6 +12,7 @@
 #include <wiiuse/wpad.h>
 #include <ogc/usb.h>
 #include <string.h>
+#include <math.h>
 #include <stdio.h>
 #define MAIZO_FRONTEND_KEYBOARD 1
 #include "../integrations/maizo_hid.inc"
@@ -141,18 +142,22 @@ void input_poll(Input*out){
   per_device[dev]|=mz_map_wpad(w,expansion==WPAD_EXP_NUNCHUK?1:
                                  expansion==WPAD_EXP_CLASSIC?2:0);
   WPADData *data=WPAD_Data(port);
+  /* wiiuse joysticks report angle (0=up, clockwise) + magnitude 0..1 */
   if(data&&expansion==WPAD_EXP_CLASSIC){
-   int lx=(int)(data->exp.classic.ljs.x*100.0f);
-   int ly=(int)(data->exp.classic.ljs.y*100.0f);
-   int rx=(int)(data->exp.classic.rjs.x*100.0f);
-   int ry=(int)(data->exp.classic.rjs.y*100.0f);
+   float la=data->exp.classic.ljs.ang*0.01745329f;
+   float ra=data->exp.classic.rjs.ang*0.01745329f;
+   int lx=(int)(sinf(la)*data->exp.classic.ljs.mag*100.0f);
+   int ly=(int)(cosf(la)*data->exp.classic.ljs.mag*100.0f);
+   int rx=(int)(sinf(ra)*data->exp.classic.rjs.mag*100.0f);
+   int ry=(int)(cosf(ra)*data->exp.classic.rjs.mag*100.0f);
    per_device[dev]|=mz_axis_dirs(lx,ly,dz);
    per_device[dev]|=mz_cstick_dirs(rx,ry,dz+15);
    if(data->exp.classic.l_shoulder>0.45f)per_device[dev]|=MZ_ACT_TAB_PREV;
    if(data->exp.classic.r_shoulder>0.45f)per_device[dev]|=MZ_ACT_TAB_NEXT;
   }else if(data&&expansion==WPAD_EXP_NUNCHUK){
-   int jx=(int)(data->exp.nunchuk.js.x*100.0f);
-   int jy=(int)(data->exp.nunchuk.js.y*100.0f);
+   float ja=data->exp.nunchuk.js.ang*0.01745329f;
+   int jx=(int)(sinf(ja)*data->exp.nunchuk.js.mag*100.0f);
+   int jy=(int)(cosf(ja)*data->exp.nunchuk.js.mag*100.0f);
    per_device[dev]|=mz_axis_dirs(jx,jy,dz);
   }
   if(maizo_hid_connected(port)){
