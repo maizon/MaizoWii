@@ -27,8 +27,11 @@
 typedef struct { int offset; unsigned mask; } MaizoBit;
 typedef struct {
  int valid, nin, dpad_mode, multiin, multivalue, stickx, sticky, cstickx, csticky;
- MaizoBit buttons[9]; /* A B X Y L R Start Select Z */
+ MaizoBit buttons[9]; /* frontend slots: A B X Y L R Start Select Z */
+ MaizoBit power;      /* Nintendont Power -> frontend HOME */
  MaizoBit dirs[8];    /* U R D L UR DR DL UL */
+ int dpad_mask;
+ int axis_deadzone[4];
 } MaizoProfile;
 
 static MaizoProfile mh_profile;
@@ -45,9 +48,11 @@ static int mh_profile_source=0;
 static unsigned char mh_report[128] ATTRIBUTE_ALIGN(32);
 static volatile u32 mh_report_buttons[4]={0};
 static volatile s8 mh_ax[4]={0},mh_ay[4]={0},mh_rx[4]={0},mh_ry[4]={0};
+static volatile u8 mh_power[4]={0};
 static volatile int mh_live[4]={0};
 static volatile int mh_dead=0,mh_running=0;
 static u32 mh_buttons[4]={0},mh_previous[4]={0},mh_frame=0;
+static int maizo_hid_power_held(int port){return port>=0&&port<4&&mh_power[port];}
 static int mh_enabled=1;
 extern char loadedFile[1024];
 
@@ -116,7 +121,10 @@ static int mh_load_profile(u16 vid,u16 pid) {
  char path[132]; FILE *f=NULL; int nin=0;
  memset(&mh_profile,0,sizeof(mh_profile));
  for(int i=0;i<9;i++)mh_profile.buttons[i].offset=-1;
+ mh_profile.power.offset=-1;
  for(int i=0;i<8;i++)mh_profile.dirs[i].offset=-1;
+ mh_profile.dpad_mask=0x0F;
+ memset(mh_profile.axis_deadzone,0,sizeof(mh_profile.axis_deadzone));
  mh_profile.stickx=mh_profile.sticky=mh_profile.cstickx=mh_profile.csticky=-1;
  for(int r=0;r<2&&!f;r++) {
   const char *dev=r?"sd":"usb";
@@ -132,6 +140,7 @@ static int mh_load_profile(u16 vid,u16 pid) {
   const int offs[]={5,5,5,5,6,6,6,6,6};
   const unsigned masks[]={0x40,0x80,0x20,0x10,1,2,0x20,0x10,0x08};
   for(int i=0;i<9;i++){mh_profile.buttons[i].offset=offs[i];mh_profile.buttons[i].mask=masks[i];}
+  mh_profile.power.offset=6;mh_profile.power.mask=0x10;
   const unsigned hat[]={0,2,4,6,1,3,5,7};
   for(int i=0;i<8;i++){mh_profile.dirs[i].offset=5;mh_profile.dirs[i].mask=hat[i];}
   mh_profile.stickx=0;mh_profile.sticky=1;mh_profile.cstickx=3;mh_profile.csticky=4;
@@ -140,7 +149,7 @@ static int mh_load_profile(u16 vid,u16 pid) {
  if(!f)return 0;
  mh_profile.nin=nin;mh_profile.dpad_mode=0; /* Nintendont DPAD default: individual button flags */
  char line[148];int got=0,badid=0,gotvid=0,gotpid=0;
- const char*button_keys[]={"A","B","X","Y","L","R","S","Power","Z"};
+ const char*button_keys[]={"A","B","X","Y","ZL","Z","L","R","S"};
  const char*dir_keys[]={"Up","Right","Down","Left","RightUp","DownRight","DownLeft","UpLeft"};
  while(fgets(line,sizeof(line),f)){
   char *p=line;while(*p==' '||*p=='\t')p++;
@@ -160,6 +169,7 @@ static int mh_load_profile(u16 vid,u16 pid) {
    continue;
   }
   if(!strcmp(p,"DPAD")){mh_profile.dpad_mode=atoi(eq);continue;}
+  if(nin&&!strcmp(p,"Power")){char *comma=strchr(eq,',');if(comma){*comma++=0;int off=(int)strtoul(eq,NULL,16);unsigned long mask=strtoul(comma,NULL,16);if(off>=0&&off<64&&mask<=255){mh_profile.power.offset=off;mh_profile.power.mask=(unsigned)mask;got++;}}continue;}
   if(!nin){
    /* MAIZO profile syntax: a_offset=5, a_mask=0x40, ... */
    const char *keys[]={"a","b","x_button","y_button","l","r","start","select","z",
@@ -191,9 +201,21 @@ static int mh_load_profile(u16 vid,u16 pid) {
   else if(!strcmp(p,"StickY"))axis=&mh_profile.sticky;
   else if(!strcmp(p,"CStickX"))axis=&mh_profile.cstickx;
   else if(!strcmp(p,"CStickY"))axis=&mh_profile.csticky;
-  if(axis){*axis=atoi(eq);continue;}
+  if(axis){
+   int index=axis==&mh_profile.stickx?0:axis==&mh_profile.sticky?1:
+             axis==&mh_profile.cstickx?2:3;
+   char *comma=strchr(eq,',');
+   if(comma){*comma++=0;char *comma2=strchr(comma,',');
+    if(comma2){*comma2++=0;mh_profile.axis_deadzone[index]=(int)strtoul(comma,NULL,16);}
+   }
+   *axis=(int)strtoul(eq,NULL,16);continue;
+  }
   MaizoBit *b=NULL;
-  for(int i=0;i<9;i++)if(!strcmp(p,button_keys[i])){b=&mh_profile.buttons[i];break;}
+  for(int i=0;i<9;i++)if(!strcmp(p,button_keys[i])){
+   static const int slot[]={0,1,2,3,-1,8,4,5,6};
+   if(slot[i]>=0)b=&mh_profile.buttons[slot[i]];
+   break;
+  }
   for(int i=0;i<8;i++)if(!strcmp(p,dir_keys[i])){b=&mh_profile.dirs[i];break;}
   if(!b)continue;
   char *comma=strchr(eq,',');if(!comma)continue;*comma++=0;
@@ -202,6 +224,16 @@ static int mh_load_profile(u16 vid,u16 pid) {
  }
  fclose(f);
  if(nin&&((gotvid&&gotpid)==0||badid))return 0;
+ if(mh_profile.dpad_mode==1){
+  int same=mh_profile.dirs[0].offset>=0;unsigned used=0;
+  for(int i=0;i<8;i++){
+   if(mh_profile.dirs[i].offset<0||mh_profile.dirs[i].offset!=mh_profile.dirs[0].offset)same=0;
+   used|=mh_profile.dirs[i].mask;
+  }
+  mh_profile.dpad_mask=same?used:0xFFFF;
+  if(same&&(mh_profile.dpad_mask&0xF0)==0)mh_profile.dpad_mask=0x0F;
+  if(same&&(mh_profile.dpad_mask&0x0F)==0)mh_profile.dpad_mask=0xF0;
+ }
  if(got<4)return 0;
  mh_profile.valid=1;return 1;
 }
@@ -209,10 +241,14 @@ static int mh_byte(int pos){return pos>=0&&pos<(int)mh_decode_size;}
 static int mh_active(MaizoBit b,const unsigned char*d){
  return mh_byte(b.offset)&&((d[b.offset]&b.mask)==b.mask)&&b.mask!=0;
 }
-static s8 mh_axis(const unsigned char*d,int i) {
+static s8 mh_axis(const unsigned char*d,int i,int deadzone) {
  if(!mh_byte(i))return 0;
- int v=((int)d[i]-128)*96/127;
- return v<-96?-96:v>96?96:(s8)v;
+ if(deadzone<0)deadzone=0;if(deadzone>96)deadzone=96;
+ int delta=(int)d[i]-128,magnitude=delta<0?-delta:delta;
+ if(magnitude<=deadzone)return 0;
+ int v=(magnitude-deadzone)*96/(128-deadzone);
+ if(v>96)v=96;
+ return (s8)(delta<0?-v:v);
 }
 static void mh_decode(const unsigned char*d,int chan,int size){
  mh_decode_size=size; /* logical slice length, never the advertised endpoint size */
@@ -220,7 +256,7 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   MzrState st;
   if(!mzr_decode(&mh_auto,d,(size_t)size,&st)){
    mh_report_buttons[chan]=0;mh_ax[chan]=mh_ay[chan]=0;
-   mh_rx[chan]=mh_ry[chan]=0;mh_read_errors++;return;
+   mh_rx[chan]=mh_ry[chan]=0;mh_power[chan]=0;mh_read_errors++;return;
   }
   /* Generic order: 1=A 2=B 3=X 4=Y 5=L 6=R 7=Select 8=Start 9=L3 10=R3 */
   const u16 buttons[]={PAD_BUTTON_A,PAD_BUTTON_B,PAD_BUTTON_X,
@@ -240,15 +276,16 @@ static void mh_decode(const unsigned char*d,int chan,int size){
  }
 
  const u16 bits[]={PAD_BUTTON_A,PAD_BUTTON_B,PAD_BUTTON_X,PAD_BUTTON_Y,
-                   PAD_TRIGGER_L,PAD_TRIGGER_R,PAD_BUTTON_START,PAD_TRIGGER_Z,PAD_TRIGGER_Z};
+                   PAD_TRIGGER_L,PAD_TRIGGER_R,PAD_BUTTON_START,0,PAD_TRIGGER_Z};
  u32 mask=0;
+ mh_power[chan]=(u8)mh_active(mh_profile.power,d);
  for(int i=0;i<9;i++)if(mh_active(mh_profile.buttons[i],d))mask|=bits[i];
  if(mh_profile.dpad_mode==1){
   /* Nintendont DPAD=1 uses exact hat value for eight directions, 7=neutral
    * on some devices. Require the offset and compare the complete low nibble. */
   for(int i=0;i<8;i++){
    MaizoBit b=mh_profile.dirs[i];
-   if(mh_byte(b.offset)&&((d[b.offset]&15)==(b.mask&15))){
+   if(mh_byte(b.offset)&&((d[b.offset]&mh_profile.dpad_mask)==(b.mask&mh_profile.dpad_mask))){
     if(i==0||i==4||i==7)mask|=PAD_BUTTON_UP;
     if(i==1||i==4||i==5)mask|=PAD_BUTTON_RIGHT;
     if(i==2||i==5||i==6)mask|=PAD_BUTTON_DOWN;
@@ -259,10 +296,10 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   const u16 dir[]={PAD_BUTTON_UP,PAD_BUTTON_RIGHT,PAD_BUTTON_DOWN,PAD_BUTTON_LEFT};
   for(int i=0;i<4;i++)if(mh_active(mh_profile.dirs[i],d))mask|=dir[i];
  }
- mh_ax[chan]=mh_axis(d,mh_profile.stickx);
- mh_ay[chan]=-mh_axis(d,mh_profile.sticky);
- mh_rx[chan]=mh_axis(d,mh_profile.cstickx);
- mh_ry[chan]=-mh_axis(d,mh_profile.csticky);
+ mh_ax[chan]=mh_axis(d,mh_profile.stickx,mh_profile.axis_deadzone[0]);
+ mh_ay[chan]=-mh_axis(d,mh_profile.sticky,mh_profile.axis_deadzone[1]);
+ mh_rx[chan]=mh_axis(d,mh_profile.cstickx,mh_profile.axis_deadzone[2]);
+ mh_ry[chan]=-mh_axis(d,mh_profile.csticky,mh_profile.axis_deadzone[3]);
  if(mh_ax[chan]>60)mask|=PAD_BUTTON_RIGHT;
  if(mh_ax[chan]< -60)mask|=PAD_BUTTON_LEFT;
  if(mh_ay[chan]>60)mask|=PAD_BUTTON_UP;
@@ -287,7 +324,7 @@ static s32 mh_report_cb(s32 result,void *unused){
   if(received>mh_len)received=mh_len;
   if(!maizo_route_reports(mh_profile.multiin,mh_profile.multivalue,
                           mh_report,received,&routes)){
-   for(int i=0;i<4;i++)mh_report_buttons[i]=0; /* never stuck buttons */
+   for(int i=0;i<4;i++){mh_report_buttons[i]=0;mh_power[i]=0;} /* never stuck buttons */
    mh_read_errors++;
   }else{
    for(unsigned i=0;i<routes.count;i++){
@@ -302,7 +339,7 @@ static s32 mh_report_cb(s32 result,void *unused){
    mh_read_errors++;mh_dead=1;
   }
  }else{
-  for(int i=0;i<4;i++){mh_live[i]=0;mh_report_buttons[i]=0;}
+  for(int i=0;i<4;i++){mh_live[i]=0;mh_report_buttons[i]=0;mh_power[i]=0;}
   mh_dead=1;mh_read_errors++;
  }
  return 0;
@@ -374,7 +411,7 @@ static void mh_attach(void){
   if(!ok){mh_auto_active=0;USB_CloseDevice(&fd);continue;}
   mh_fd=fd;mh_device_id=list[i].device_id;mh_vid=list[i].vid;mh_pid=list[i].pid;mh_dead=0;
   mh_profile_source=known?1:(mh_auto_active?2:0);
-  for(int j=0;j<4;j++){mh_live[j]=0;mh_report_buttons[j]=0;
+  for(int j=0;j<4;j++){mh_live[j]=0;mh_report_buttons[j]=0;mh_power[j]=0;
    mh_buttons[j]=0;mh_previous[j]=0;}
   if(USB_ReadIntrMsgAsync(fd,mh_ep,mh_len,mh_report,mh_report_cb,NULL)<0){
    mh_read_errors++;mh_fd=-1;mh_auto_active=0;USB_CloseDevice(&fd);
