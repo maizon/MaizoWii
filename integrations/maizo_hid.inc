@@ -287,6 +287,8 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   if(d[3]&0x20)mask|=PAD_BUTTON_B;
   if(d[3]&0x40)mask|=PAD_BUTTON_X;
   if(d[3]&0x80)mask|=PAD_BUTTON_Y;
+  if(d[4]>=30)mask|=PAD_TRIGGER_L; /* LT -> frontend L */
+  if(d[5]>=30)mask|=PAD_TRIGGER_R; /* RT -> frontend R */
   mh_power[chan]=(u8)((d[3]&0x04)!=0); /* Guide -> HOME */
   mh_ax[chan]=(s8)d[7];mh_ay[chan]=-(s8)d[9];
   mh_rx[chan]=(s8)d[11];mh_ry[chan]=-(s8)d[13];
