@@ -14,6 +14,16 @@ import sys
 
 from package_all import valid_dol
 
+def _annotate(exc_type, exc, tb):
+    import re
+    for ln in str(exc).splitlines()[-8:] or [exc_type.__name__]:
+        clean = re.sub(r"[^A-Za-z0-9 _.:/-]", " ", ln)[:400]
+        print(f"::error title=verify_bundle failure::{clean}",
+              flush=True)
+    sys.__excepthook__(exc_type, exc, tb)
+
+sys.excepthook = _annotate
+
 REQUIRE_ADAPTED = ("--require-adapted" in sys.argv[1:]
                    or os.environ.get("MAIZO_REQUIRE_ADAPTED") == "1")
 
