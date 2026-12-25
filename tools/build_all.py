@@ -66,13 +66,19 @@ def run(cmd, cwd=ROOT, env=None):
     sys.stdout.write(result.stdout)
     sys.stdout.flush()
     if result.returncode != 0:
-        # Surface the tail as a GitHub annotation: job logs need admin
-        # rights, annotations are readable and carry the real error.
-        tail = "\n".join(result.stdout.splitlines()[-20:])[-1500:]
-        if True:
-            esc = ("".join(c if 32 <= ord(c) < 127 or c == "\n" else "?" for c in tail).replace("%", "%25").replace("\r", "%0D")
-                   .replace("\n", "%0A"))
-            print(f"::error title=build_all failure::{esc}")
+        # Surface error lines as GitHub annotations: job logs need
+        # admin rights, annotations are readable. Keep the payload
+        # strictly alphanumeric-ish; richer text gets rejected.
+        import re as _re
+        lines = [ln for ln in result.stdout.splitlines()
+                 if _re.search(r"error|Error|undefined|No such|"
+                               r"cannot|failed", ln)]
+        if not lines:
+            lines = result.stdout.splitlines()[-10:]
+        for ln in lines[-8:]:
+            clean = _re.sub(r"[^A-Za-z0-9 _.:/-]", " ", ln)[:400]
+            print(f"::error title=build_all failure::{clean}",
+                  flush=True)
         raise SystemExit(
             f"ERRO: comando falhou ({result.returncode}): "
             f"{' '.join(cmd)}\nVeja a saida acima; nada foi baixado "
