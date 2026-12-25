@@ -407,9 +407,16 @@ static void mh_attach(void){
     usb_configurationdesc*cfg=&desc.configurations[c];
     for(int j=0;j<cfg->bNumInterfaces&&!ok;j++){
      usb_interfacedesc*it=&cfg->interfaces[j];
-     if(it->bInterfaceClass!=USB_CLASS_HID &&
-        !(known && it->bInterfaceClass==USB_CLASS_VENDOR_SPEC))
+     int x360=(list[i].vid==0x045E && list[i].pid==0x028E);
+     if(x360){
+      /* Match the captured wired XInput interface, not any vendor interface
+       * on a composite device with the same VID/PID. */
+      if(it->bInterfaceClass!=USB_CLASS_VENDOR_SPEC ||
+         it->bInterfaceSubClass!=0x5D || it->bInterfaceProtocol!=0x01)
        continue;
+     }else if(it->bInterfaceClass!=USB_CLASS_HID &&
+              !(known && it->bInterfaceClass==USB_CLASS_VENDOR_SPEC))
+      continue;
      /* Do not mistake a keyboard/mouse for a controller. For devices
       * without a controller.ini, require an actual gamepad HID descriptor. */
      if(!known){
@@ -433,6 +440,7 @@ static void mh_attach(void){
       if((e->bEndpointAddress&0x80)&&(e->bmAttributes&3)==3){
        unsigned packet=e->wMaxPacketSize&0x07ffu;
        if(!packet||packet>sizeof(mh_report))continue;
+       if(x360&&(packet<20||packet>64))continue;
        mh_ep=e->bEndpointAddress;mh_len=(u8)packet;
        if(known&&mh_len<7)continue;
        ok=1;break;
