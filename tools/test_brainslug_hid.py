@@ -114,6 +114,169 @@ int main(void) {
 """
 
 
+WPAD_HARNESS = r"""
+#include <stdint.h>
+#include <stdbool.h>
+#include <string.h>
+#include <assert.h>
+#include <stddef.h>
+#include "rvl/WPAD.h"
+#include "maizo_wpad_map.h"
+
+/* Layout identico ao WPADData_t vendorizado (core/nunchuk/classic). */
+_Static_assert(sizeof(MzWpadCore) == 0x2a, "core 42");
+_Static_assert(sizeof(MzWpadNunchuk) == 0x32, "nunchuk 50");
+_Static_assert(sizeof(MzWpadClassic) == 0x36, "classic 54");
+_Static_assert(offsetof(MzWpadCore, buttons) ==
+               offsetof(WPADData_t, buttons), "buttons");
+_Static_assert(offsetof(MzWpadCore, accelX) ==
+               offsetof(WPADData_t, acceleration), "accel");
+_Static_assert(offsetof(MzWpadCore, ir) == offsetof(WPADData_t, ir), "ir");
+_Static_assert(offsetof(MzWpadCore, ext) ==
+               offsetof(WPADData_t, extension), "ext");
+_Static_assert(offsetof(MzWpadCore, err) ==
+               offsetof(WPADData_t, status), "err");
+_Static_assert(offsetof(MzWpadNunchuk, ncAccX) ==
+               offsetof(WPADData_t, extension_data), "nc ext");
+_Static_assert(MZ_WPAD_EXT_NUNCHUK == WPAD_EXTENSION_NUNCHUCK, "ext nc");
+_Static_assert(MZ_WPAD_EXT_CLASSIC == WPAD_EXTENSION_CLASSIC, "ext cl");
+/* mz_wpad_format_size conferido em runtime no main (nao e constante) */
+
+static MzrState state_with(uint16_t buttons) {
+  MzrState s; memset(&s, 0, sizeof(s)); s.buttons = buttons; return s;
+}
+
+int main(void) {
+  assert(mz_wpad_format_size(0) == 42);
+  assert(mz_wpad_format_size(5) == 50);
+  assert(mz_wpad_format_size(8) == 54);
+  assert(mz_wpad_format_size(-1) == 54);
+  /* --- gesto Select: toque nao troca, segurar troca uma vez --- */
+  MzModeState m; mz_mode_init(&m);
+  assert(m.mode == MZ_MODE_GC);
+  assert(!mz_mode_feed_select(&m, 1, 1000));       /* apertou */
+  assert(!mz_mode_feed_select(&m, 1, 1500));       /* 500 ms: nada */
+  assert(!mz_mode_select_suppressed(&m));          /* Z/Minus valendo */
+  assert(!mz_mode_feed_select(&m, 0, 1600));       /* soltou: toque */
+  assert(m.mode == MZ_MODE_GC);
+  assert(!mz_mode_feed_select(&m, 1, 2000));
+  assert(!mz_mode_feed_select(&m, 1, 2799));       /* 799 ms */
+  assert(mz_mode_feed_select(&m, 1, 2800));        /* 800 ms: troca */
+  assert(m.mode == MZ_MODE_NUNCHUK);
+  assert(mz_mode_select_suppressed(&m));           /* suprime ate soltar */
+  assert(!mz_mode_feed_select(&m, 1, 5000));       /* segurar nao cicla */
+  assert(m.mode == MZ_MODE_NUNCHUK);
+  assert(!mz_mode_feed_select(&m, 0, 5100));
+  assert(!mz_mode_select_suppressed(&m));
+  /* ciclo completo: Nunchuk -> Classic -> GC */
+  mz_mode_feed_select(&m, 1, 6000);
+  assert(mz_mode_feed_select(&m, 1, 6800) && m.mode == MZ_MODE_CLASSIC);
+  mz_mode_feed_select(&m, 0, 6900);
+  mz_mode_feed_select(&m, 1, 7000);
+  assert(mz_mode_feed_select(&m, 1, 7800) && m.mode == MZ_MODE_GC);
+  mz_mode_feed_select(&m, 0, 7900);
+  /* relogio com wrap de 32 bits nao quebra o gesto */
+  mz_mode_feed_select(&m, 1, 0xfffff000u);
+  assert(mz_mode_feed_select(&m, 1, 0xfffff000u + 800u));
+
+  /* --- modo Nunchuk: A+B+1+2, L=C, R=Z, Select=Minus, Start=Plus --- */
+  MzrState s = state_with(0x3ff); /* todos os 10 botoes */
+  s.up = 1; s.right = 1; s.x = 96; s.y = -96; s.rx = 96; s.ry = 96;
+  MzWpadNunchuk nc;
+  mz_wpad_nunchuk_from_state(&s, 0, 0, &nc);
+  assert(nc.core.ext == MZ_WPAD_EXT_NUNCHUK && nc.core.err == 0);
+  assert(nc.core.buttons & MZ_WPAD_A);
+  assert(nc.core.buttons & MZ_WPAD_B);
+  assert(nc.core.buttons & MZ_WPAD_1);
+  assert(nc.core.buttons & MZ_WPAD_2);
+  assert(nc.core.buttons & MZ_WPAD_C);
+  assert(nc.core.buttons & MZ_WPAD_Z);
+  assert(nc.core.buttons & MZ_WPAD_UP);
+  assert(nc.core.buttons & MZ_WPAD_RIGHT);
+  /* Select+Start = HOME, sem Minus/Plus vazando */
+  assert(nc.core.buttons & MZ_WPAD_HOME);
+  assert(!(nc.core.buttons & MZ_WPAD_MINUS));
+  assert(!(nc.core.buttons & MZ_WPAD_PLUS));
+  assert(nc.ncStickX == 255);       /* full direita */
+  assert(nc.ncStickY == 255);       /* HID cima -> Nunchuk cima */
+  /* IR absoluto: stick direito full dir/baixo -> pontos a direita */
+  assert(nc.core.ir[0].x == 512 + 384 - 64);
+  assert(nc.core.ir[1].x == 512 + 384 + 64);
+  assert(nc.core.ir[0].y == 384 + 288);
+  assert(nc.core.ir[2].x == 1023 && nc.core.ir[2].size == 0);
+  /* shake: R3 (botao 10) e L3 (botao 9) fora do repouso, alternando */
+  assert(nc.core.accelX != MZ_ACCEL_REST);
+  assert(nc.ncAccX != MZ_ACCEL_REST);
+  MzWpadNunchuk nc2;
+  mz_wpad_nunchuk_from_state(&s, 0, 60, &nc2);
+  assert(nc2.core.accelX != nc.core.accelX);
+
+  /* neutro: centro, repouso, sem botoes, IR no centro */
+  MzrState neutral = state_with(0);
+  mz_wpad_nunchuk_from_state(&neutral, 0, 0, &nc);
+  assert(nc.core.buttons == 0);
+  assert(nc.ncStickX == 128 && nc.ncStickY == 128);
+  assert(nc.core.accelX == MZ_ACCEL_REST);
+  assert(nc.core.ir[0].x == 512 - 64 && nc.core.ir[0].y == 384);
+
+  /* toque Select sozinho = Minus; suprimido = nada */
+  MzrState sel = state_with(1u << 6);
+  mz_wpad_nunchuk_from_state(&sel, 0, 0, &nc);
+  assert(nc.core.buttons == MZ_WPAD_MINUS);
+  mz_wpad_nunchuk_from_state(&sel, 1, 0, &nc);
+  assert(nc.core.buttons == 0);
+
+  /* --- modo Classic --- */
+  MzWpadClassic cl;
+  mz_wpad_classic_from_state(&s, 0, 0, &cl);
+  assert(cl.core.ext == MZ_WPAD_EXT_CLASSIC);
+  assert(cl.clButton & MZ_CL_A);
+  assert(cl.clButton & MZ_CL_B);
+  assert(cl.clButton & MZ_CL_X);
+  assert(cl.clButton & MZ_CL_Y);
+  assert(cl.clButton & MZ_CL_FULL_L);
+  assert(cl.clButton & MZ_CL_FULL_R);
+  assert(cl.clButton & MZ_CL_ZL);   /* L3 */
+  assert(cl.clButton & MZ_CL_ZR);   /* R3 */
+  assert(cl.clButton & MZ_CL_HOME); /* Select+Start */
+  assert(cl.clButton & MZ_CL_UP);
+  assert(cl.clButton & MZ_CL_RIGHT);
+  assert(cl.clTriggerL == 255 && cl.clTriggerR == 255);
+  assert(cl.clLStickX == 512 && cl.clLStickY == 512);
+  assert(cl.clRStickX == 512 && cl.clRStickY == -512);
+  mz_wpad_classic_from_state(&neutral, 0, 0, &cl);
+  assert(cl.clButton == 0 && cl.clLStickX == 0 && cl.clTriggerL == 0);
+  mz_wpad_classic_from_state(&sel, 0, 0, &cl);
+  assert(cl.clButton == MZ_CL_MINUS);
+  assert(cl.core.buttons == MZ_WPAD_MINUS);
+
+  /* --- Microntek -> estado generico -> WPAD --- */
+  /* A + Select + Start, hat NE, sticks nos extremos */
+  uint8_t micro[] = {255, 0, 128, 0, 255, 0x41, 0x30};
+  MzrState ms;
+  assert(mz_state_from_microntek(micro, sizeof(micro), &ms));
+  assert(ms.buttons & (1u << 0));   /* A */
+  assert(ms.buttons & (1u << 6));   /* Select */
+  assert(ms.buttons & (1u << 7));   /* Start */
+  assert(ms.up && ms.right);
+  mz_wpad_nunchuk_from_state(&ms, 0, 0, &nc);
+  assert(nc.core.buttons & MZ_WPAD_A);
+  assert(nc.core.buttons & MZ_WPAD_HOME);
+  assert(nc.ncStickX == 255 && nc.ncStickY == 255);
+  assert(!mz_state_from_microntek(micro, 6, &ms));
+
+  assert(mz_wpad_mode_size(MZ_MODE_GC) == 0);
+  assert(mz_wpad_mode_size(MZ_MODE_NUNCHUK) == 50);
+  assert(mz_wpad_mode_size(MZ_MODE_CLASSIC) == 54);
+  assert(mz_wpad_mode_ext(MZ_MODE_CLASSIC) == MZ_WPAD_EXT_CLASSIC);
+  (void)mz_pad_from_report; (void)mz_pad_from_microntek; (void)mzr_parse;
+  MzPadData pad; mz_pad_disconnected(&pad);
+  assert(pad.error == MZ_PAD_NO_CONNECTION);
+  return 0;
+}
+"""
+
+
 class BrainslugHidContracts(unittest.TestCase):
     def compile_and_run(self, harness, extra_includes=()):
         gcc = shutil.which("cc")
@@ -136,6 +299,9 @@ class BrainslugHidContracts(unittest.TestCase):
 
     def test_report_to_pad_mapping(self):
         self.compile_and_run(HARNESS)
+
+    def test_wpad_modes_and_select_gesture(self):
+        self.compile_and_run(WPAD_HARNESS)
 
     def test_module_main_syntax(self):
         gcc = shutil.which("cc")
@@ -167,6 +333,8 @@ class BrainslugHidContracts(unittest.TestCase):
                 "brainslug/modules/RMCE/maizo-hid.mod",
                 "brainslug/modules/RSBE/maizo-hid.mod",
                 "brainslug/symbols/pad.xml",
+                "brainslug/symbols/wpad.xml",
+                "bslug/symbols/wpad.xml",
                 "bslug/modules/maizo-hid.mod",
                 "bslug/symbols/pad.xml",
                 "alternative_dols/RMCE01.dol",

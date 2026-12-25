@@ -12,6 +12,14 @@ para `PADData` com `maizo_pad_map.h`. Microntek 0079:0006 usa o perfil
 embutido. O `PADRead` nativo continua sendo chamado; o HID só
 sobrescreve as portas que ocupa.
 
+**Modos (v1.1):** segurar **Select ≥800 ms** alterna o gamepad entre
+**GC → Wiimote+Nunchuk → Classic → GC** (toque curto = Z/Minus do
+modo). Os modos WPAD hookam `WPADRead`/`WPADProbe`/`WPADSetDataFormat`
+opcionalmente (`symbols/wpad.xml`, netslug MIT), com pointer IR
+absoluto no analógico direito e shake sintético em L3/R3 — conceito
+do Fakemote/ProMote, reimplementado no WPAD do jogo
+(`maizo_wpad_map.h`). Sem MotionPlus: motion real não é emulado.
+
 ## Build
 
 ```sh
@@ -29,6 +37,5 @@ Use `tools/brainslug_pack.py` para gerar o layout (pastas `brainslug/`
 e `bslug/`, `alternative_dols/<GAMEID>.dol`). Guia completo, limites e
 roteiro de teste: `docs/HID_BRAINSLUG_JOGOS.md`.
 
-**Estado: NÃO TESTADO em Wii físico.** Só jogos com suporte a controle
-GameCube enxergam o gamepad; XInput/proprietário não funciona; sem
-rumble genérico.
+**Estado: NÃO TESTADO em Wii físico.** XInput/proprietário não
+funciona; sem rumble genérico nem feedback de modo (LED).

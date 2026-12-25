@@ -60,3 +60,12 @@ limites e roteiro: `docs/HID_BRAINSLUG_JOGOS.md`. Estado: mapeamento
 e empacotamento testados no host; **NOT TESTED** no Wii físico, `.mod`
 ainda não compilado (sem toolchain PPC na rodada). Não fecha IN-15
 (módulos adaptados) nem prova compatibilidade física.
+
+**Modos WPAD emulados (v1.1, IN-18):** o mesmo módulo alterna por
+gamepad entre GC, Wiimote+Nunchuk e Classic segurando o Select
+(≥800 ms), hookando `WPADRead`/`WPADProbe`/`WPADSetDataFormat` do
+SDK como substituições opcionais (símbolos do netslug MIT), com IR
+absoluto no stick direito e shake sintético — conceito dos modelos
+Fakemote (xerpi)/GC2Wiimote/ProMote, que emulam no IOS; aqui é no
+WPAD do processo do jogo. MotionPlus/giroscópio não são emulados.
+Mapeamentos e gesto testados no host; **NOT TESTED** no Wii físico.

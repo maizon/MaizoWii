@@ -27,3 +27,13 @@ No external emulator binaries or game content are bundled in this repository.
   scripts/simbolos vendorizados em integrations/brainslug_hid/ com avisos
   preservados (LICENSE-CHADDERZ.txt). O modulo HID generico do MaizoWii e
   codigo novo GPL-2.0-or-later baseado nessa arquitetura.
+
+- netslug-wii (https://github.com/MrBean35000vr/netslug-wii), fork do
+  Brainslug (MIT, Alex Chadwick): simbolos WPAD (`symbols/wpad.xml`) e
+  header `include/rvl/WPAD.h` vendorizados em
+  `integrations/brainslug_hid/` com avisos preservados.
+- Fakemote (https://github.com/xerpi/fakemote), GPL-2.0, GC2Wiimote/
+  RVLoader (Aurelio) e ProMote: apenas referencia de arquitetura e
+  mapeamento (troca de extensao em runtime, IR absoluto no stick
+  direito, shake sintetico); nenhum codigo copiado — a emulacao WPAD
+  do MaizoWii e codigo novo GPL-2.0-or-later.

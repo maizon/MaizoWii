@@ -4,7 +4,7 @@
 Layout gerado (raiz do SD/USB):
   brainslug/modules/maizo-hid.mod            (builds novas do Brainslug)
   brainslug/modules/<ID4>/maizo-hid.mod      (por jogo, se --game)
-  brainslug/symbols/pad.xml
+  brainslug/symbols/pad.xml + wpad.xml (PAD GC + WPAD emulado)
   bslug/modules/... e bslug/symbols/pad.xml  (Brainslug upstream usa bslug/)
   alternative_dols/<GAMEID6>.dol             (copia do boot.dol do
                                               Brainslug, se --brainslug-dol)
@@ -26,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SYMBOLS = ROOT / "integrations/brainslug_hid/symbols/pad.xml"
+WPAD_SYMBOLS = ROOT / "integrations/brainslug_hid/symbols/wpad.xml"
 GAME_ID = re.compile(r"^[A-Za-z0-9]{6}$")
 
 
@@ -36,6 +37,8 @@ def pack(out: Path, mod: Path, brainslug_dol: Path | None,
                          "(compile integrations/brainslug_hid com devkitPPC)")
     if not symbols.is_file():
         raise ValueError(f"simbolos PAD ausentes: {symbols}")
+    if not WPAD_SYMBOLS.is_file():
+        raise ValueError(f"simbolos WPAD ausentes: {WPAD_SYMBOLS}")
     if brainslug_dol is not None and not brainslug_dol.is_file():
         raise ValueError(f"boot.dol do Brainslug ausente: {brainslug_dol}")
     ids = []
@@ -56,6 +59,7 @@ def pack(out: Path, mod: Path, brainslug_dol: Path | None,
     for tree in ("brainslug", "bslug"):
         copy(mod, f"{tree}/modules/maizo-hid.mod")
         copy(symbols, f"{tree}/symbols/pad.xml")
+        copy(WPAD_SYMBOLS, f"{tree}/symbols/wpad.xml")
         for gid in ids:
             copy(mod, f"{tree}/modules/{gid[:4]}/maizo-hid.mod")
     if brainslug_dol is not None:

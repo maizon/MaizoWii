@@ -13,20 +13,34 @@
  * continua sendo chamado e o HID so sobrescreve as portas que ocupa,
  * entao controle GameCube de verdade coexiste nas outras portas.
  *
- * Limites honestos: so jogos que leem PAD (suporte a GC) enxergam o
- * gamepad; XInput/proprietario sem interface HID nao funciona; rumble
- * generico nao e enviado (sem output report padrao); NAO TESTADO em
- * Wii fisico ainda (ver docs/HID_BRAINSLUG_JOGOS.md).
+ * Modos por gamepad (Select SEGURADO >=800 ms alterna, toque curto
+ * mantem a funcao do modo): GC (PAD, padrao) -> Wiimote+Nunchuk ->
+ * Classic -> GC. Os modos WPAD hookam WPADRead/WPADProbe/
+ * WPADSetDataFormat do SDK (simbolos em symbols/wpad.xml, vindos do
+ * netslug MIT) como substituicoes OPCIONAIS: jogo sem esses simbolos
+ * boota igual e so o modo GC funciona. Conceito de troca de extensao
+ * em runtime + pointer IR absoluto no stick direito inspirado no
+ * Fakemote (xerpi) e no ProMote, que emulam no nivel IOS/Bluetooth;
+ * aqui a emulacao e no WPAD do processo do jogo.
+ *
+ * Limites honestos: XInput/proprietario sem interface HID nao
+ * funciona; rumble generico nao e enviado (sem output report
+ * padrao); sem MotionPlus/giroscopio, accel e repouso + shake
+ * sintetico e o IR e aproximacao (jogo de motion real nao fecha
+ * 100%); NAO TESTADO em Wii fisico ainda
+ * (ver docs/HID_BRAINSLUG_JOGOS.md).
  */
 #include <bslug.h>
 #include <rvl/cache.h>
 #include <rvl/ipc.h>
 #include <rvl/Pad.h>
-#include "maizo_pad_map.h"
+#include <stdbool.h> /* WPAD.h vendorizado usa bool */
+#include <rvl/WPAD.h>
+#include "maizo_wpad_map.h"
 
 BSLUG_MODULE_GAME("????");
 BSLUG_MODULE_NAME("MaizoWii Generic USB HID Gamepads");
-BSLUG_MODULE_VERSION("v1.0");
+BSLUG_MODULE_VERSION("v1.1");
 BSLUG_MODULE_AUTHOR("MaizoWii");
 BSLUG_MODULE_LICENSE("GPL-2.0-or-later");
 
@@ -89,6 +103,7 @@ typedef struct {
   uint8_t polling;
   uint32_t generation;    /* invalida callbacks de ocupacao anterior */
   uint32_t written;       /* timebase do ultimo relatorio valido */
+  MzModeState emu;        /* modo GC/Nunchuk/Classic + gesto Select */
   MzrMap map;
 } MzSlot;
 
@@ -102,6 +117,8 @@ typedef struct {
 
 static MzSlot slots[MZ_SLOTS];
 static PADData_t pad_data[MZ_SLOTS];
+static MzWpadClassic wpad_data[MZ_SLOTS]; /* maior status WPAD */
+static int wpad_format[MZ_SLOTS];         /* WPADDataFormat_t do jogo */
 static MzCandidate candidates[8];
 static int candidate_count, candidate_index;
 static ios_fd_t hid_fd = -1;
@@ -157,6 +174,8 @@ static void my_start(void) {
   for (int i = 0; i < MZ_SLOTS; i++) {
     slots[i].device_id = -1;
     pad_data[i].error = PADData_ERROR_NO_CONNECTION;
+    mz_mode_init(&slots[i].emu);
+    wpad_format[i] = -1; /* jogo ainda nao chamou WPADSetDataFormat */
   }
   _start();
 }
@@ -167,27 +186,85 @@ BSLUG_MUST_REPLACE(_start, my_start);
 /* ------------------------------------------------------------------ */
 static void on_dev_open(ios_fd_t fd, usr_t unused);
 
+/* Comeca a enumeracao USB na primeira leitura de qualquer API: jogo
+ * so-Wiimote pode nunca chamar PADRead. Chamar com ISR desabilitada. */
+static void ensure_started(void) {
+  if (!started) {
+    started = 1;
+    IOS_OpenAsync(DEV_USB_HID_PATH, 0, on_dev_open, NULL);
+  }
+}
+
+static int slot_fresh(int i, uint32_t now) {
+  return slots[i].device_id >= 0 && slots[i].polling &&
+         now - slots[i].written <= (uint32_t)(MZ_TIMEOUT_MS ms);
+}
+
 static void myPADInit(void) { PADInit(); }
 
 static void myPADRead(PADData_t result[MZ_SLOTS]) {
   PADRead(result); /* nativo primeiro: GC de verdade continua valendo */
   uint32_t isr = isr_disable();
-  if (!started) {
-    started = 1;
-    IOS_OpenAsync(DEV_USB_HID_PATH, 0, on_dev_open, NULL);
-  }
+  ensure_started();
   uint32_t now = mftb();
   for (int i = 0; i < MZ_SLOTS; i++) {
     if (slots[i].device_id < 0 || !slots[i].polling) continue;
-    if (now - slots[i].written > (uint32_t)(MZ_TIMEOUT_MS ms)) {
+    if (!slot_fresh(i, now)) {
       pad_data[i].error = PADData_ERROR_NO_CONNECTION;
       continue;
     }
+    if (slots[i].emu.mode != MZ_MODE_GC) continue; /* virou Wiimote */
     result[i] = pad_data[i];
     if (pad_data[i].error == 0) pad_data[i].error = PADData_ERROR_2;
   }
   isr_restore(isr);
 }
+
+/* ------------------------------------------------------------------ */
+/* WPAD emulado (Wiimote+Nunchuk / Classic)                            */
+/* Substituicoes OPCIONAIS: sem simbolo no jogo, o loader nao instala */
+/* o hook e as chamadas ao original abaixo nunca acontecem (o stub   */
+/* de simbolo ausente so seria alcancado de dentro do hook).         */
+/* ------------------------------------------------------------------ */
+static void myWPADRead(int chan, WPADData_t *data) {
+  WPADRead(chan, data); /* nativo primeiro: Wiimote real coexiste */
+  if (chan < 0 || chan >= MZ_SLOTS || !data) return;
+  uint32_t isr = isr_disable();
+  ensure_started();
+  if (slot_fresh(chan, mftb()) && slots[chan].emu.mode != MZ_MODE_GC) {
+    unsigned mode_size = mz_wpad_mode_size(slots[chan].emu.mode);
+    unsigned fmt_size = mz_wpad_format_size(wpad_format[chan]);
+    unsigned n = mode_size < fmt_size ? mode_size : fmt_size;
+    /* Respeita o buffer do formato que o jogo pediu: nunca escreve
+     * alem dele, mesmo se o modo emulado for maior. */
+    memcpy(data, &wpad_data[chan], n);
+  }
+  isr_restore(isr);
+}
+
+static WPADStatus_t myWPADProbe(int chan, WPADExtension_t *extension) {
+  WPADStatus_t ret = WPADProbe(chan, extension);
+  if (chan < 0 || chan >= MZ_SLOTS) return ret;
+  uint32_t isr = isr_disable();
+  ensure_started();
+  if (slot_fresh(chan, mftb()) && slots[chan].emu.mode != MZ_MODE_GC) {
+    if (extension)
+      *extension = (WPADExtension_t)mz_wpad_mode_ext(slots[chan].emu.mode);
+    ret = WPAD_STATUS_OK;
+  }
+  isr_restore(isr);
+  return ret;
+}
+
+static int myWPADSetDataFormat(int chan, WPADDataFormat_t format) {
+  int ret = WPADSetDataFormat(chan, format);
+  if (chan >= 0 && chan < MZ_SLOTS) wpad_format[chan] = (int)format;
+  return ret;
+}
+
+BSLUG_REPLACE(WPADRead, myWPADRead);
+BSLUG_REPLACE(WPADProbe, myWPADProbe);
+BSLUG_REPLACE(WPADSetDataFormat, myWPADSetDataFormat);
 
 static void myPADControlMotor(int pad, int control) {
   /* Rumble so no controle nativo; gamepad HID generico nao tem output
@@ -237,6 +314,7 @@ static void free_slot(int slot) {
   slots[slot].device_id = -1;
   slots[slot].polling = 0;
   slots[slot].generation++;
+  mz_mode_init(&slots[slot].emu); /* replug volta ao modo GC */
   pad_data[slot].error = PADData_ERROR_NO_CONNECTION;
   isr_restore(isr);
 }
@@ -250,14 +328,31 @@ static void on_poll(ios_ret_t ret, usr_t usr) {
   if (ret < 0) { free_slot(slot); return; }
   unsigned len = ret > 0 ? (unsigned)ret : s->report_len;
   if (len > s->report_len) len = s->report_len;
-  MzPadData decoded;
+  const uint8_t *report = slot_report + slot * MZ_REPORT_MAX;
+  MzrState state;
   int ok = s->kind == 2
-      ? mz_pad_from_microntek(slot_report + slot * MZ_REPORT_MAX, len, &decoded)
-      : mz_pad_from_report(&s->map, slot_report + slot * MZ_REPORT_MAX, len,
-                           &decoded);
+      ? mz_state_from_microntek(report, len, &state)
+      : mzr_decode(&s->map, report, len, &state);
   if (ok) {
+    uint32_t now_ms = mftb() / (uint32_t)(1 ms);
+    int select = (state.buttons & (1u << 6)) != 0; /* botao 7 */
     uint32_t isr = isr_disable();
-    memcpy(&pad_data[slot], &decoded, sizeof(decoded));
+    mz_mode_feed_select(&s->emu, select, now_ms);
+    int suppressed = mz_mode_select_suppressed(&s->emu);
+    if (s->emu.mode == MZ_MODE_GC) {
+      MzPadData decoded;
+      mz_pad_from_state(&state, &decoded);
+      if (suppressed) decoded.buttons &= (uint16_t)~MZ_PAD_Z;
+      memcpy(&pad_data[slot], &decoded, sizeof(decoded));
+    } else if (s->emu.mode == MZ_MODE_NUNCHUK) {
+      mz_wpad_nunchuk_from_state(&state, suppressed, now_ms,
+                                 (MzWpadNunchuk *)&wpad_data[slot]);
+      pad_data[slot].error = PADData_ERROR_NO_CONNECTION;
+    } else {
+      mz_wpad_classic_from_state(&state, suppressed, now_ms,
+                                 &wpad_data[slot]);
+      pad_data[slot].error = PADData_ERROR_NO_CONNECTION;
+    }
     s->written = mftb();
     isr_restore(isr);
   }
@@ -277,6 +372,7 @@ static int claim_slot(const MzCandidate *c, int kind, const MzrMap *map) {
     s->generation++;
     s->written = mftb() - (uint32_t)(MZ_TIMEOUT_MS ms); /* ate 1o relatorio */
     if (map) memcpy(&s->map, map, sizeof(*map));
+    mz_mode_init(&s->emu);
     pad_data[i].error = PADData_ERROR_NO_CONNECTION;
     s->polling = 1;
     if (send_poll(i)) { free_slot(i); return 0; }
