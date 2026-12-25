@@ -114,14 +114,16 @@ Também vendorizados:
    CI do overlay MaizoGameCube usava a imagem histórica
    `devkitpro/devkitppc:20210619`; compilar com toolchain atual
    ainda precisa de prova no Wii físico.)
-2. **CI**: os workflows (`.github/workflows/`) ainda clonam os
-   upstreams e o job ALL-IN-ONE chamava o empacotador esperando
-   download de DOLs. O empacotador agora **não baixa nada** e falha
-   claro se os módulos compilados não estiverem presentes; apontar
-   os workflows para `vendor/` + `tools/build_all.py` exige editar
-   workflow, que o conector não permite — precisa ser feito pelo
-   Maicon no GitHub ou com permissão de workflow. O critério atual
-   dele continua: job `frontend` verde.
+2. **CI**: os workflows (`.github/workflows/`) foram apontados para
+   `vendor/` + `tools/build_all.py` em 2026-12-25 (aprovação
+   permanente do Maicon): nenhum job clona upstream nem baixa DOL;
+   módulo que não compila falha o job, sem fallback silencioso, e o
+   ALL-IN-ONE roda `verify_bundle.py --require-adapted`. Atenção: os
+   runs de 2026-12-25 pararam em `startup_failure` com a anotação
+   "Please verify your email address to run GitHub Actions
+   workflows" — é verificação de e-mail da conta
+   (https://github.com/settings/emails), não erro de workflow; sem
+   verificar, nenhum run inicia.
 
 ## Atualizar um pin (mantenedor)
 
