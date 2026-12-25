@@ -19,17 +19,17 @@ def replace_once(text, old, new, label):
 def apply(root: Path):
     header = root / "kernel/HID_controllers.h"
     h_raw = header.read_text()
-    h_eol = "\\r\\n" if "\\r\\n" in h_raw else "\\n"
-    h = h_raw.replace("\\r\\n", "\\n")
+    h_eol = "\r\n" if "\r\n" in h_raw else "\n"
+    h = h_raw.replace("\r\n", "\n")
     if "0x045e, 0x028e" not in h:
         anchor = "\n};\n\nu8 RumbleDataOn_0079_0006"
         h = replace_once(h, anchor, "\n" + ENTRY + "};\n\nu8 RumbleDataOn_0079_0006", "DefControllers")
-        header.write_text(h.replace("\\n", h_eol))
+        header.write_text(h.replace("\n", h_eol))
  
     pad = root / "loader/source/ppc/PADReadGC/source/PADReadGC.c"
     p_raw = pad.read_text()
-    p_eol = "\\r\\n" if "\\r\\n" in p_raw else "\\n"
-    p = p_raw.replace("\\r\\n", "\\n")
+    p_eol = "\r\n" if "\r\n" in p_raw else "\n"
+    p = p_raw.replace("\r\n", "\n")
     if "Xbox 360 XInput sends short status packets" in p:
         return
     p = replace_once(
@@ -83,7 +83,7 @@ def apply(root: Path):
         "\t\telse if ((HID_CTRL->VID == 0x044F) && (HID_CTRL->PID == 0xB303))\t//Logitech Thrustmaster Firestorm Dual Analog 2",
         "XInput signed axes",
     )
-    pad.write_text(p.replace("\\n", p_eol))
+    pad.write_text(p.replace("\n", p_eol))
 
 def main():
     if len(sys.argv) != 2:
