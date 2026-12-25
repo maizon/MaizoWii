@@ -35,24 +35,52 @@ import vendor_materialize  # noqa: E402
 BUILD = ROOT / "build"
 MODULES_OUT = BUILD / "modules"
 
-# Same build commands the CI adapted-modules matrix uses, now against
-# the vendored trees instead of a fresh clone.
-MODULE_BUILD = {
-    "snes9xgx": [["make", "-f", "Makefile.wii", "-j2"]],
-    "fceugx": [["make", "-f", "Makefile.wii", "-j2"]],
-    "vbagx": [["make", "-f", "Makefile.wii", "-j2"]],
-    "usbloader_gx": [["make", "release", "-j2"]],
-    "WiiSXRX": [["make", "-C", "Gamecube", "-f", "Makefile_Wii", "-j2"]],
-    "WiiSX": [["cmake", "-S", ".", "-B", "build_wii",
-               "-DCMAKE_BUILD_TYPE=None", "-DWIISX_TARGET=NintendoWii",
-               "-DGPU_PLUGIN=Peops"],
-              ["cmake", "--build", "build_wii", "-j2"]],
-    # WiiMC is built by build_wiimc() below (pruned vendored tree,
-    # original codec archives, ABI-paired historical deps).
+# Per-module build recipes (2026-12-25 standardization): each
+# vendored module has its own Makefile structure and its own DOL
+# name/path; the recipe declares both explicitly and every module
+# lands uniformly at build/modules/apps/<module>/boot.dol.
+# Nothing is cloned or downloaded: recipes run against vendor/.
+MODULE_RECIPES = {
+    "snes9xgx": {
+        "commands": [["make", "-f", "Makefile.wii", "-j2"]],
+        "dol": ["executables/snes9xgx-wii.dol", "boot.dol"],
+        "deps": ["libsmb2"],
+    },
+    "fceugx": {
+        "commands": [["make", "-f", "Makefile.wii", "-j2"]],
+        "dol": ["executables/fceugx-wii.dol", "boot.dol"],
+        "deps": ["libsmb2"],
+    },
+    "vbagx": {
+        "commands": [["make", "-f", "Makefile.wii", "-j2"]],
+        "dol": ["executables/vbagx-wii.dol", "boot.dol"],
+        "deps": ["libsmb2"],
+    },
+    "usbloader_gx": {
+        "commands": [["make", "release", "-j2"]],
+        "dol": ["boot.dol"],
+        "deps": [],
+    },
+    "WiiSXRX": {
+        "commands": [["make", "-C", "Gamecube", "-f", "Makefile_Wii",
+                      "-j2"]],
+        "dol": ["Gamecube/WiiSXRX.dol", "boot.dol"],
+        "deps": ["wiisxrx-libs"],
+    },
+    "WiiSX": {
+        "commands": [["cmake", "-S", ".", "-B", "build_wii",
+                      "-DCMAKE_BUILD_TYPE=None",
+                      "-DWIISX_TARGET=NintendoWii",
+                      "-DGPU_PLUGIN=Peops"],
+                     ["cmake", "--build", "build_wii", "-j2"]],
+        "dol": ["build_wii/WiiSX.dol", "boot.dol"],
+        "deps": [],
+    },
+    # WiiMC/yawm/MaizoGameCube/brainslug have dedicated builders
+    # below; their output path is the same uniform boot.dol.
 }
-MODULE_DOL_CANDIDATES = {
-    "WiiSX": ["build_wii/WiiSX.dol", "boot.dol"],
-}
+MODULE_BUILD = {name: r["commands"]
+                for name, r in MODULE_RECIPES.items()}
 ALL_TARGETS = ["frontend", "forwarder", *MODULE_BUILD, "WiiMC", "yawm",
                "MaizoGameCube", "brainslug", "package"]
 
@@ -171,21 +199,25 @@ def install_wiisxrx_libs(env):
 
 def build_module(name: str, env):
     print(f"::notice title=build_all start::{name}", flush=True)
-    if name in ("snes9xgx", "fceugx", "vbagx"):
-        install_libsmb2(env)
-    if name == "WiiSXRX":
-        install_wiisxrx_libs(env)
+    recipe = MODULE_RECIPES[name]
+    for dep in recipe["deps"]:
+        if dep == "libsmb2":
+            install_libsmb2(env)
+        elif dep == "wiisxrx-libs":
+            install_wiisxrx_libs(env)
     src = materialize(name)
     run([sys.executable, str(ROOT / "tools/patch_upstreams.py"),
          name, str(src)], env=env)
-    for cmd in MODULE_BUILD[name]:
+    for cmd in recipe["commands"]:
         run(cmd, cwd=src, env=env)
-    candidates = MODULE_DOL_CANDIDATES.get(name, ["boot.dol"])
-    dol = next((src / c for c in candidates if (src / c).is_file()), None)
+    candidates = recipe["dol"]
+    dol = next((src / c for c in candidates if (src / c).is_file()),
+               None)
     if dol is None:
         found = [str(p.relative_to(src)) for p in src.rglob("*.dol")]
-        raise SystemExit(f"ERRO: {name} compilou mas nenhum DOL esperado "
-                         f"({candidates}); encontrados: {found}")
+        raise SystemExit(f"ERRO: {name} compilou mas nenhum DOL "
+                         f"esperado ({candidates}); "
+                         f"encontrados: {found}")
     dest = MODULES_OUT / "apps" / name
     dest.mkdir(parents=True, exist_ok=True)
     shutil.copy2(dol, dest / "boot.dol")
@@ -448,7 +480,12 @@ def main(argv=None):
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except SystemExit:
+    except SystemExit as exc:
+        import re as _re
+        for ln in str(exc).splitlines()[-8:]:
+            clean = _re.sub(r"[^A-Za-z0-9 _.:/-]", " ", ln)[:400]
+            print(f"::error title=build_all failure::{clean}",
+                  flush=True)
         raise
     except BaseException:
         import traceback
