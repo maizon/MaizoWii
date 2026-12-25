@@ -125,7 +125,12 @@ class FinalIconsAndStates(unittest.TestCase):
     def test_local_icons_render_at_tile_and_topbar_sizes(self):
         import sys
         sys.path.insert(0, str(ROOT / "tools"))
-        import prepare_system_icons as icons
+        try:
+            import prepare_system_icons as icons
+        except ImportError:
+            # Pillow is installed only in the packaging job; the
+            # frontend validate step runs in the bare devkitPPC image.
+            self.skipTest("Pillow absent in this CI image")
         for code in icons.LOCAL_ICONS:
             for transparent in (False, True):
                 data = icons.render_icon(code, transparent)
