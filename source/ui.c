@@ -244,6 +244,7 @@ static const char*item_name(const State*u,const Library*l,int home,int pos){
 static int item_marked(const State*u,int home,int pos){
  return home?(int)u->system==pos:u->selected==pos;
 }
+static void modern_cover_fallback(const Game*,float,float,float,float);
 static void art(const State*u,const Library*l,int home,int pos,
                 float x,float y,float w,float h){
  int sys=system_at(u,home,pos);
@@ -260,6 +261,7 @@ static void art(const State*u,const Library*l,int home,int pos,
  }
  rounded(x,y,w,h,0xff344550u);
  if(g&&cover_draw(g,x+2,y+2,w-4,h-4))return;
+ if(g&&!home){modern_cover_fallback(g,x,y,w,h);return;}
  /* Genre-color visual placeholder for unloaded artwork. */
  static const unsigned palette[SYSTEM_COUNT]={
  0xff386c78u,0xff5a617eu,0xff656183u,0xff6c7763u,
@@ -393,47 +395,35 @@ static void brand_overlay(void){
 }
 static void ambient_background(const State*u,const Config*c,unsigned hue){
  unsigned frame=(unsigned)u->frame;
- if(c->layout==2){
-  backdrop_orbs(frame,hue);
-  float phase=(float)frame*0.010f;
-  for(int band=0;band<3;band++){
-   unsigned color=mix_rgb(0xff13833bu,accent,(unsigned)(band*18+18));
-   for(int x=0;x<640;x+=10){
-    float t=(float)x/640.0f;
-    float angle=t*6.28318530718f;
-    float curve=sinf(angle*0.74f+phase+(float)band*1.10f)*48.0f+
-                sinf(angle*1.55f-phase*0.47f+(float)band*0.66f)*23.0f;
-    float y=121.0f+(float)band*74.0f+curve;
-    maizo_video_rect_alpha((float)x,y,10.0f,42.0f,color,
-                           (unsigned)(40+band*3));
-    maizo_video_rect_alpha((float)x,y+4.0f,10.0f,2.0f,
-                           mix_rgb(0xff65df7au,accent,25),
-                           (unsigned)(53+band*3));
-   }
+ (void)c; /* Same dynamic wallpaper in every layout and page. */
+ backdrop_orbs(frame,hue);
+ float phase=(float)frame*0.010f;
+ for(int band=0;band<3;band++){
+  unsigned color=mix_rgb(0xff13833bu,accent,(unsigned)(band*18+18));
+  for(int x=0;x<640;x+=10){
+   float t=(float)x/640.0f;
+   float angle=t*6.28318530718f;
+   float curve=sinf(angle*0.74f+phase+(float)band*1.10f)*48.0f+
+               sinf(angle*1.55f-phase*0.47f+(float)band*0.66f)*23.0f;
+   float y=121.0f+(float)band*74.0f+curve;
+   maizo_video_rect_alpha((float)x,y,10.0f,42.0f,color,
+                          (unsigned)(40+band*3));
+   maizo_video_rect_alpha((float)x,y+4.0f,10.0f,2.0f,
+                          mix_rgb(0xff65df7au,accent,25),
+                          (unsigned)(53+band*3));
   }
-  /* A restrained perspective floor adds depth without a second framebuffer. */
-  for(int row=0;row<7;row++){
-   float y=320.0f+(float)(row*row)*3.3f;
-   maizo_video_rect_alpha(0,y,640,1.0f,
-                          mix_rgb(0xff15562bu,accent,28),16u+(unsigned)row);
-  }
-  return;
  }
- for(int i=0;i<9;i++){
-  unsigned speed=(unsigned)(i%3+1);
-  int x=(int)((frame*speed/2u+(unsigned)i*137u)%820u)-90;
-  int y=116+(i*37+(int)((frame/3u+(unsigned)i*11u)%36u))%300;
-  unsigned alpha=10u+(unsigned)(i%3)*4u;
-  maizo_video_rect_alpha((float)x,(float)y,
-                         88.0f+(float)(i%3)*42.0f,1.0f+(float)(i%2),
-                         accent,alpha);
+ /* Perspective floor adds depth without a second framebuffer. */
+ for(int row=0;row<7;row++){
+  float y=320.0f+(float)(row*row)*3.3f;
+  maizo_video_rect_alpha(0,y,640,1.0f,
+                         mix_rgb(0xff15562bu,accent,28),16u+(unsigned)row);
  }
- (void)hue;
 }
 static void dashboard_badge(float x,float y,float w,const char*text,unsigned color){
  rounded_alpha(x,y,w,23,color,32);
  quad(x,y,2,23,color,color);
- clipped(x+8,y+8,text,0.78f,color,24);
+ clipped(x+8,y+7,text,0.56f,color,24);
 }
 static void game_metadata(const Game*,float);
 static void page_transition(const State*u){
@@ -507,11 +497,16 @@ static void footer(const State*u,const Config*c){
   rounded_alpha(14,440,612,32,0xff020806u,104);
   rounded_alpha(15,439,610,31,0xff102018u,186);
   rounded_alpha(20,440,600,1,0xffdcffe3u,46);
-  if(u->page==PAGE_HOME){
+  if(u->page==PAGE_HOME&&c->layout==2){
    modern_hint(25,"A","INICIAR",21);
    modern_hint(139,"Y","BIBLIOTECA",21);
    modern_hint(286,"UP/DN","CATEGORIAS",39);
-  modern_hint(449,"LEFT/RIGHT","JOGOS",85);
+   modern_hint(449,"LEFT/RIGHT","JOGOS",85);
+  }else if(u->page==PAGE_HOME){
+   modern_hint(25,"A","ENTRAR",21);
+   modern_hint(139,"SETAS","PLATAFORMAS",39);
+   modern_hint(330,"START","AJUSTES",37);
+   modern_hint(470,"Z","REINDEXAR",21);
   }else if(u->page==PAGE_LIBRARY){
    modern_hint(25,"A","ABRIR",21);
    modern_hint(116,"Y","DETALHES",21);
@@ -593,8 +588,10 @@ static void game_metadata(const Game *g,float y){
  const float widths[]={96.0f,145.0f,141.0f,164.0f};
  float x=27;
  for(int k=0;k<4;k++){
-  rounded(x,y,widths[k],25,surface);
-  clipped(x+6,y+9,values[k],0.84f,k==0?accent:muted,26);
+  rounded_alpha(x,y,widths[k],25,k==0?accent:0xffd9ffe0u,k==0?44:20);
+  rounded_alpha(x+1,y+1,widths[k]-2,23,0xff08130cu,150);
+  quad(x+5,y+7,4,11,k==0?accent:muted,k==0?accent:muted);
+  clipped(x+14,y+7,values[k],0.56f,k==0?accent:muted,26);
   x+=widths[k]+6;
  }
 }
@@ -602,36 +599,43 @@ static void section_title(const State*u,const Library*l,const Config*c,int home)
  char s[110];
  int n=count_items(u,l,home);
  int layout=layout_of(c);
- title_text(26,79,home&&layout!=2?"ESCOLHA UMA PLATAFORMA":
+ title_text(26,76,home&&layout!=2?"ESCOLHA UMA PLATAFORMA":
     home?"MAIZO GAME HUB":system_title(u->system),
-    home&&layout==2?1.72f:1.52f,ink);
+    home&&layout==2?1.30f:1.08f,ink);
  snprintf(s,sizeof(s),"%s  -  %d %s  -  %s",
     home&&layout==2?"COLECAO EM FOCO":layout_name[layout],n,
     home?"SISTEMAS":"ITENS",l->scanning?"INDEXANDO...":"PRONTO");
- clipped(28,111,s,0.90f,muted,84);
+ clipped(28,108,s,0.62f,muted,84);
  /* Storage snapshot: zero FAT I/O in this frame. Particularly useful on
   * Priiloader cold autoboot when the USB device arrives late. */
- panel(421,78,195,36,0xff18232au);
- label(432,91,"USB",0.84f,muted);
- label(460,91,u->storage_usb?"OK":"--",0.84f,
+ glass(421,74,195,40,accent,168);
+ disc(436,94,4,u->storage_usb?0xff70ddaau:0xffdf9b83u);
+ label(446,87,"USB",0.56f,muted);
+ label(476,87,u->storage_usb?"OK":"--",0.56f,
        u->storage_usb?0xff77d5a6u:0xffe2a68au);
- label(498,91,"SD",0.84f,muted);
- label(520,91,u->storage_sd?"OK":"--",0.84f,
+ disc(508,94,4,u->storage_sd?0xff70ddaau:0xffdf9b83u);
+ label(518,87,"SD",0.56f,muted);
+ label(540,87,u->storage_sd?"OK":"--",0.56f,
        u->storage_sd?0xff77d5a6u:0xffe2a68au);
  unsigned renderer=c->video_backend?accent:0xff53616au;
  rounded_alpha(566,84,42,23,renderer,c->video_backend?232:190);
  if(c->video_backend)
   rounded(566,84,2,23,accent);
- label(578,92,c->video_backend?"GX":"VI",0.78f,
+ label(576,89,c->video_backend?"GX":"VI",0.54f,
        c->video_backend?0xff10171bu:muted);
 }
 static void grid_tile(const State*u,const Library*l,int home,int pos,
                       float x,float y){
  int selected=item_marked(u,home,pos);
- if(selected)rounded(x-3,y-3,130,151,accent);
- rounded(x,y,124,145,selected?0xff3b4d55u:card);
- art(u,l,home,pos,x+21,y+7,82,114);
- clipped(x+8,y+127,item_name(u,l,home,pos),0.87f,ink,15);
+ if(selected)glow_frame(x,y,124,145,accent,(unsigned)u->frame);
+ glass(x,y,124,145,selected?accent:0xff2a4a36u,selected?196:158);
+ art(u,l,home,pos,x+21,y+6,82,108);
+ if(selected&&!home){
+  const Game*sg=game_at(u,l,0,pos);
+  if(sg)cover_reflection(sg,x+21,y+116,82);
+ }
+ rounded_alpha(x+5,y+122,114,18,0xff04100au,168);
+ clipped(x+10,y+126,item_name(u,l,home,pos),0.52f,selected?ink:muted,20);
  if(home){
   int ready=module_available((System)pos);
   quad(x+112,y+8,6,6,ready?0xff6fdab0u:0xffd88876u,
@@ -657,44 +661,50 @@ static void split_list(const State*u,const Library*l,int home){
  int n=count_items(u,l,home);
  int selected=home?(int)u->system:u->selected;
  int start=home?0:u->scroll;
- rounded(27,132,341,301,surface);
- rounded(377,132,235,301,surface);
+ glass(27,132,341,301,accent,158);
+ glass(377,132,235,301,accent,172);
  for(int i=0;i<8;i++){
   int pos=start+i;
   if(pos>=n)break;
   float y=142+i*35.0f;
   int focused=selected==pos;
-  rounded(35,y,325,32,focused?0xff4e747au:(i&1?0xff253239u:0xff202b32u));
+  if(focused)glow_frame(35,y,325,32,accent,(unsigned)u->frame);
+  rounded_alpha(35,y,325,32,focused?accent:(i&1?0xffd9ffe0u:0xff8fb89au),
+                focused?52:14);
+  rounded_alpha(36,y+1,323,30,0xff08130cu,focused?120:150);
   if(focused)quad(35,y+4,3,24,accent,accent);
-  clipped(47,y+9,item_name(u,l,home,pos),0.95f,ink,38);
+  clipped(47,y+9,item_name(u,l,home,pos),0.62f,focused?ink:muted,38);
  }
  if(n){
+  glow_frame(430,148,130,191,accent,(unsigned)u->frame);
   art(u,l,home,selected,430,148,130,191);
-  clipped(393,354,item_name(u,l,home,selected),1.07f,ink,27);
+  if(!home){
+   const Game*rg=game_at(u,l,0,selected);
+   if(rg)cover_reflection(rg,430,341,130);
+  }
+  clipped(393,362,item_name(u,l,home,selected),0.72f,ink,27);
   if(home){
-   clipped(394,388,module_available((System)selected)?
-       "PRONTO PARA ABRIR":"MODULO NAO ENCONTRADO",0.87f,muted,29);
+   clipped(394,392,module_available((System)selected)?
+       "PRONTO PARA ABRIR":"MODULO NAO ENCONTRADO",0.56f,muted,29);
   }else{
    const Game*g=game_at(u,l,home,selected);
-   if(g)clipped(394,388,g->path,0.74f,muted,32);
+   if(g)clipped(394,392,g->path,0.48f,muted,32);
   }
  }
 }
 static void carousel_deck(const State*u,const Library*l,int home,int focused){
- rounded_alpha(42,367,556,69,0xff101920u,232);
- quad(56,367,528,1,mix_rgb(0xff101920u,accent,96),
-       mix_rgb(0xff101920u,accent,24));
- label(61,375,home?"SISTEMA EM FOCO":"JOGO EM FOCO",0.70f,accent);
+ glass(42,367,556,69,accent,182);
+ label(61,374,home?"SISTEMA EM FOCO":"JOGO EM FOCO",0.52f,accent);
  const char*name=item_name(u,l,home,focused);
  int length=(int)strlen(name);if(length>39)length=39;
- float scale=length>27?1.02f:length>19?1.18f:1.42f;
- clipped(320.0f-length*4.0f*scale,387,name,scale,ink,length);
+ float scale=length>27?0.66f:length>19?0.78f:0.96f;
+ title_text(320.0f-length*3.1f*scale,386,name,scale,ink);
  if(home){
   char games[64];
   snprintf(games,sizeof(games),"%d JOGOS  /  %s",
     library_total(l,(System)focused,"",0),
     module_available((System)focused)?"PRONTO PARA ABRIR":"MODULO AUSENTE");
-  clipped(61,414,games,0.82f,muted,54);
+  clipped(61,414,games,0.56f,muted,54);
  }else{
   const Game*g=game_at(u,l,home,focused);
   if(g)game_metadata(g,407);
@@ -702,7 +712,7 @@ static void carousel_deck(const State*u,const Library*l,int home,int focused){
  int total=count_items(u,l,home);
  char position[16];
  snprintf(position,sizeof(position),"%02d / %02d",focused+1,total);
- label(532,375,position,0.72f,muted);
+ label(532,374,position,0.52f,muted);
 }
 static void carousel(const State*u,const Library*l,int home){
  static const int x[5]={28,116,240,412,532};
@@ -719,13 +729,18 @@ static void carousel(const State*u,const Library*l,int home){
   float tile_x=(float)x[i],tile_y=(float)y[i];
   float tile_w=(float)width[i],tile_h=(float)height[i];
   if(delta==0){tile_x-=10;tile_y-=10;tile_w+=20;tile_h+=20;}
-  rounded(tile_x+4,tile_y+7,tile_w,tile_h,0xff080c12u);
-  if(delta==0){
-   rounded_alpha(tile_x-5,tile_y-5,tile_w+10,tile_h+10,accent,92);
-   rounded(tile_x-2,tile_y-2,tile_w+4,tile_h+4,accent);
-  }
-  rounded(tile_x-3,tile_y-3,tile_w+6,tile_h+6,0xff29343du);
-  art(u,l,home,pos,tile_x,tile_y,tile_w,tile_h);
+  rounded_alpha(tile_x+4,tile_y+8,tile_w,tile_h,0xff010403u,120);
+  if(delta==0)glow_frame(tile_x,tile_y,tile_w,tile_h,accent,
+                         (unsigned)u->frame);
+  glass(tile_x-3,tile_y-3,tile_w+6,tile_h+6,
+        delta==0?accent:0xff2a4a36u,delta==0?150:120);
+  if(!home){
+   const Game*cg=game_at(u,l,0,pos);
+   if(cg&&cover_draw_tilted(cg,tile_x,tile_y,tile_w,tile_h,
+                            (float)delta*5.0f)){
+    if(delta==0)cover_reflection(cg,tile_x,tile_y+tile_h+5,tile_w);
+   }else art(u,l,home,pos,tile_x,tile_y,tile_w,tile_h);
+  }else art(u,l,home,pos,tile_x,tile_y,tile_w,tile_h);
   if(delta==0){
    maizo_video_rect_alpha(tile_x,tile_y,tile_w,17,0xfff4fbffu,18);
    maizo_video_rect_alpha(tile_x,tile_y+tile_h-13,tile_w,13,0xff081017u,48);
@@ -1033,26 +1048,26 @@ static void search_ui(const State*u,const Library*l){
   int col=i%8,row=i/8;
   float x=48+col*70.0f,y=184+row*43.0f;
   int sel=i==u->search_index;
-  if(modern_typography){
-   rounded_alpha(x-2,y-2,60,39,accent,sel?104:24);
-   rounded_alpha(x,y,56,35,sel?mix_rgb(0xff172d1eu,accent,75):surface,
-                 sel?216:176);
-  }else rounded(x,y,56,35,sel?mix_rgb(0xff2b3d45u,accent,90):surface);
+  if(sel)glow_frame(x,y,56,35,accent,(unsigned)u->frame);
+  rounded_alpha(x,y,56,35,sel?mix_rgb(0xff172d1eu,accent,75):surface,
+                sel?216:176);
   if(sel)quad(x,y,56,2,0xfff2fbffu,0xfff2fbffu);
   char t[2]={alphabet[i]==' '?'_':alphabet[i],0};
   txt(x+21,y+11,t,1.25f,sel?0xff0f171bu:ink,1);
  }
 }
 static void welcome(const Config*c){
- title_text(44,108,"BEM-VINDO AO MAIZO",2.10f,ink);
- clipped(47,160,"SEU WII, SUAS CAPAS, SEUS JOGOS E VIDEOS.",1.10f,muted,60);
- panel(42,214,559,174,surface);
- quad(42,214,559,3,accent,accent);
- label(69,248,"100% GAMEPAD",1.30f,ink);
- label(69,284,"PRATELEIRAS POR SISTEMA  |  CAPAS  |  CONTROLE",1.10f,muted);
- label(69,320,"WII  |  GAMECUBE  |  RETRO  |  VIDEO  |  HOMEBREWS",0.88f,muted);
+ disc_alpha(520,110,110,accent,26);
+ title_text(44,96,"BEM-VINDO AO MAIZO",1.42f,ink);
+ clipped(47,140,"SEU WII, SUAS CAPAS, SEUS JOGOS E VIDEOS.",0.68f,muted,60);
+ glass(42,190,559,198,accent,180);
+ label(69,220,"100% GAMEPAD",0.88f,ink);
+ label(69,254,"PRATELEIRAS POR SISTEMA  |  CAPAS  |  CONTROLE",0.66f,muted);
+ label(69,286,"WII  |  GAMECUBE  |  RETRO  |  VIDEO  |  HOMEBREWS",0.60f,muted);
  char s[65];snprintf(s,sizeof(s),"TEMA: %s   <  >",premium_themes[c->theme%6]);
- label(69,352,s,1.05f,accent);
+ rounded_alpha(69,322,240,30,accent,44);
+ rounded_alpha(70,323,238,28,0xff08130cu,150);
+ label(84,330,s,0.66f,accent);
 }
 static void hid_page(const State*u){
  HidDiagnostics d;input_hid_diagnostics(&d);
@@ -1219,10 +1234,13 @@ static void settings_ui(const State*u,const Config*c){
   if(visible>=top+9)break;
   int y=139+(visible++-top)*29;
   int selected=u->settings_row==i;
-  if(modern_typography&&selected){
-   rounded_alpha(40,y-2,560,29,accent,72);
+  if(selected){
+   glow_frame(42,y,556,25,accent,(unsigned)u->frame);
    rounded_alpha(42,y,556,25,mix_rgb(0xff15271au,accent,60),224);
-  }else rounded(42,y,556,25,selected?mix_rgb(0xff243842u,accent,105):0xff1d2a31u);
+  }else{
+   rounded_alpha(42,y,556,25,0xffd9ffe0u,12);
+   rounded_alpha(43,y+1,554,23,0xff08130cu,140);
+  }
   if(selected){quad(42,y,556,1,accent,accent);quad(42,y+24,556,1,accent,accent);quad(42,y+4,3,17,accent,accent);}
   clipped(54,y+8,settings_label(scope,i),0.96f,ink,36);
   char val[56];settings_value(c,scope,i,val,sizeof(val));
@@ -1264,26 +1282,26 @@ void ui_boot_message(const char*stage){
 int ui_init(void){return maizo_video_init();}
 void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  static const unsigned accents[]={0xff7772dbu,0xff37b9a4u,0xffe07c97u,0xff82afb2u,0xffb1b7c6u,0xffbad0d3u};
- modern_typography=c->layout==2;
+ /* One visual language for the whole app: every layout (Grade,
+  * Lista, Moderno, Original) and every page share the modern
+  * typography, glass panels and dynamic backdrop. Layouts only
+  * change how the catalog is arranged, never the identity. */
+ modern_typography=1;
  accent=accents[c->theme%6];
  int graphite=c->theme==3,oled=c->theme==4,classic=c->theme==5;
- base=modern_typography?0xff06140au:
-      oled?0xff08090cu:classic?0xff263039u:graphite?0xff10191eu:0xff141b26u;
- surface=modern_typography?0xff132218u:
-         oled?0xff15181cu:classic?0xff344049u:graphite?0xff202a30u:0xff232b3bu;
- card=modern_typography?0xff1a2b1fu:
-      oled?0xff202328u:classic?0xff40525au:graphite?0xff29363bu:0xff293449u;
- muted=modern_typography?0xffb3c2b5u:
-       classic?0xffd3e2e5u:graphite?0xffb8c9cbu:0xffb3bed5u;
+ base=oled?0xff050607u:classic?0xff101a1eu:graphite?0xff0a1114u:0xff06140au;
+ surface=oled?0xff101214u:classic?0xff1c2a30u:0xff132218u;
+ card=oled?0xff17191cu:classic?0xff24363eu:0xff1a2b1fu;
+ muted=classic?0xffc8d8dc:0xffb3c2b5u;
  maizo_video_clear();
- quad(0,0,640,480,base,modern_typography?0xff102719u:0xff1e2b31u);
+ quad(0,0,640,480,base,mix_rgb(base,accent,26));
  /* Theme colors and cover tints drive a lightweight procedural backdrop. */
  static const unsigned ambience[SYSTEM_COUNT]={
   0xff1c323eu,0xff30294fu,0xff263753u,0xff393044u,
   0xff49352eu,0xff213d4au,0xff2b3445u,0xff2d3b46u,0xff26383eu
  };
- unsigned target=modern_typography?0xff103219u:
-                 ambience[(unsigned)u->system%SYSTEM_COUNT];
+ unsigned target=mix_rgb(0xff103219u,
+                 ambience[(unsigned)u->system%SYSTEM_COUNT],90);
  if(u->page==PAGE_HOME&&c->layout==2){
   const Game*g=game_at(u,l,0,u->selected);
   if(g){unsigned tint=cover_tint(g);if(tint)target=mix_rgb(target,tint,64);}
@@ -1321,11 +1339,15 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  case PAGE_CALIBRATION:calibration_ui(u,c);break;
  case PAGE_WELCOME:welcome(c);break;
  case PAGE_INFO:
-  panel(34,118,572,170,surface);
-  quad(34,118,572,3,accent,accent);
-  title_text(50,142,"AVISO MAIZO",1.72f,ink);
-  clipped(50,196,u->info,0.98f,muted,72);
-  label(50,252,"APERTE A OU B PARA VOLTAR",1.02f,accent);
+  glass(34,118,572,170,accent,186);
+  disc_alpha(84,164,30,accent,44);
+  disc(84,164,19,mix_rgb(0xff0c1a11u,accent,90));
+  label(79,156,"!",0.80f,ink);
+  title_text(118,142,"AVISO MAIZO",1.10f,ink);
+  clipped(50,202,u->info,0.66f,muted,72);
+  rounded_alpha(50,242,252,30,accent,44);
+  rounded_alpha(51,243,250,28,0xff08130cu,150);
+  label(66,250,"APERTE A OU B PARA VOLTAR",0.62f,accent);
   break;
  }
  footer(u,c);

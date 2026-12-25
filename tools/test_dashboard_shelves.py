@@ -61,7 +61,7 @@ class DashboardHomeTests(unittest.TestCase):
         config = (ROOT / "source/config.c").read_text(encoding="utf-8")
         settings = (ROOT / "source/settings.c").read_text(encoding="utf-8")
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        self.assertIn("if(c->layout==2){", self.ui)
+        self.assertIn("backdrop_orbs(frame,hue);", self.ui)
         self.assertIn("sinf(angle*", self.ui)
         self.assertIn("ambient_background(u,c,target);", self.ui)
         self.assertIn("ASND_SetVoice(1,VOICE_STEREO_16BIT_BE", self.ui)
@@ -84,7 +84,7 @@ class DashboardHomeTests(unittest.TestCase):
         )[1].split("};", 1)[0]
         glyph_rows = re.findall(r"\{([^{}]+)\}", regular_font)
         capital_a = [int(value.removesuffix("u"), 0) for value in glyph_rows[ord("A") - 32].split(",")]
-        self.assertIn("modern_typography=c->layout==2", self.ui)
+        self.assertIn("modern_typography=1;", self.ui)
         self.assertIn("modern_txt(x,y,s,scale,col,max,0)", self.ui)
         self.assertIn("Sua biblioteca", self.ui)
         self.assertIn("Meus jogos e apps", self.ui)
