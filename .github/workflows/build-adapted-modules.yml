@@ -1,4 +1,9 @@
 name: MAIZO Wii - compile adapted modules
+# Modelo vendor (2026-12-25, diretiva do Maicon): TODOS os modulos moram
+# como fonte neste repo (vendor/) e compilam offline via
+# tools/build_all.py. Nada e clonado de upstream e nenhum DOL oficial e
+# baixado como reserva: se um modulo nao compilar, o job FALHA (honesto),
+# em vez de mascarar com fallback.
 on:
   workflow_call:
     inputs:
@@ -8,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       full_rebuild:
-        description: Force adapter rebuilds (ignore existing caches)
+        description: Accepted for compatibility; vendor builds always compile
         type: boolean
         default: false
 
@@ -28,32 +33,18 @@ jobs:
       matrix:
         include:
           - module: snes9xgx
-            repo: dborth/snes9xgx
-            ref: b90c17a7e791002d2a191a05f7b830476cbb8734
             container: ghcr.io/extremscorner/libogc2:latest
           - module: fceugx
-            repo: dborth/fceugx
-            ref: 6d8d49dacf5a64877ad61fb742dbb0cff8026fdf
             container: ghcr.io/extremscorner/libogc2:latest
           - module: vbagx
-            repo: dborth/vbagx
-            ref: d162dc62a53279776bda80c66bf18cb93f92b3b2
             container: ghcr.io/extremscorner/libogc2:latest
           - module: usbloader_gx
-            repo: wiidev/usbloadergx
-            ref: e25c4f3501ed957b7db73f79c51fdf00715ab2e2
             container: devkitpro/devkitppc:20250527
           - module: WiiSXRX
-            repo: niuus/WiiSXRX
-            ref: 2244789a65fec2d2bf3e75bd2526e50dc6ee9845
             container: devkitpro/devkitppc:20261102
           - module: WiiSX
-            repo: emukidid/pcsxgc
-            ref: 322d8db0bcc9ae09f6b776b5930452360ea02863
             container: ghcr.io/extremscorner/libogc2:latest
           - module: WiiMC
-            repo: SuperrSonic/WiiMC-SSLC
-            ref: b1f212aeaa0638d654f949b9dc66d89df6d0be31
             container: devkitpro/devkitppc:20261102
     container: ${{ matrix.container }}
     steps:
@@ -61,246 +52,41 @@ jobs:
       - name: Verify WiiMC player remains original (HID-only source changes)
         if: matrix.module == 'WiiMC'
         run: python3 tools/test_wiimc_minimal.py
-      - name: Fingerprint ONLY this module's patch code and shared HID dependencies
-        id: signature
-        run: |
-          echo "digest=$(python3 tools/component_fingerprint.py ${{ matrix.module }})" >> "$GITHUB_OUTPUT"
-      - name: Restore module result (built DOL or recorded fallback)
-        id: cached
-        uses: actions/cache@v4
-        with:
-          path: patched/
-          key: maizo-module-v2-${{ matrix.module }}-${{ matrix.ref }}-${{ steps.signature.outputs.digest }}-${{ matrix.container }}-${{ inputs.full_rebuild && github.run_id || 'regular' }}
-      - name: Fetch fixed upstream snapshot
-        if: steps.cached.outputs.cache-hit != 'true'
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git clone --depth 1 https://github.com/${{ matrix.repo }}.git upstream
-          cd upstream
-          git fetch --depth 1 origin ${{ matrix.ref }}
-          git checkout --detach ${{ matrix.ref }}
-          git config --global --add safe.directory "$PWD"
-      - name: Apply HID source adapter
-        if: steps.cached.outputs.cache-hit != 'true'
-        run: python3 tools/patch_upstreams.py ${{ matrix.module }} upstream
-      - name: Install matching upstream dependencies
-        if: steps.cached.outputs.cache-hit != 'true' && contains(fromJSON('["snes9xgx","fceugx","vbagx"]'), matrix.module)
-        run: |
-          git clone --depth 1 https://github.com/dborth/libsmb2.git /tmp/libsmb2
-          cd /tmp/libsmb2
-          make -f Makefile.platform wii_install
-      - name: Install WiiSXRX legacy USB controller libraries
-        if: steps.cached.outputs.cache-hit != 'true' && matrix.module == 'WiiSXRX'
-        continue-on-error: true
-        run: |
-          for module in libwupc libwiidrc; do
-            git clone --depth 1 "https://github.com/FIX94/$module.git" "/tmp/$module"
-            mkdir -p "/tmp/$module/lib"
-            if [ "$module" != "libwupc" ]; then make -C "/tmp/$module" -j2; fi
-            for root in /opt/devkitpro/portlibs/wii /opt/devkitpro/portlibs/ppc; do
-              mkdir -p "$root/include" "$root/lib"
-              cp -R "/tmp/$module/include/." "$root/include/"
-              cp "/tmp/$module/lib/"*.a "$root/lib/"
-            done
-          done
-      - name: Install FreeType Wii headers for legacy WiiMC
-        if: steps.cached.outputs.cache-hit != 'true' && matrix.module == 'WiiMC'
-        continue-on-error: true
-        run: |
-          if command -v dkp-pacman >/dev/null 2>&1; then
-            dkp-pacman -Sy --noconfirm ppc-freetype || true
-          fi
-      - name: Diagnose WiiMC legacy dependencies
-        if: steps.cached.outputs.cache-hit != 'true' && matrix.module == 'WiiMC'
-        run: |
-          python3 -c "import zipfile,io; p='upstream/other/WiiMC_portlibs_libogc.zip'; z=zipfile.ZipFile(p); print('WIIMC_ARCHIVE_HEAD',z.namelist()[:48]); [(lambda f: print('INNER_ZIP',f,zipfile.ZipFile(io.BytesIO(z.read(f))).namelist()[:24]))(f) for f in z.namelist() if f.endswith('.zip')];"
-          python3 - <<'PY'
-          import io,zipfile
-          from pathlib import Path
-          outer=zipfile.ZipFile('upstream/other/WiiMC_portlibs_libogc.zip')
-          print("WIIMC_PINNED_DEPENDENCIES:",outer.namelist())
-          # WiiMC's stock MPlayer/FFmpeg archives are precompiled against its
-          # paired libogc ABI. A modern libogc plus old MPlayer archives linked
-          # successfully but produced a black screen on actual hardware.
-          # Install BOTH matching upstream bundled dependencies, in isolation
-          # inside the WiiMC job container, before recompiling the GUI/HID.
-          for name in ('portlibs.zip','libogc.zip'):
-              if name not in outer.namelist():
-                  raise RuntimeError("Missing WiiMC historical ABI archive "+name)
-              with zipfile.ZipFile(io.BytesIO(outer.read(name))) as nested:
-                  paths=nested.namelist()
-                  if not paths:
-                      raise RuntimeError("Empty WiiMC dependency "+name)
-                  print("WIIMC_DEPENDENCY",name,"HEAD",paths[:20])
-                  nested.extractall('/opt/devkitpro')
-          # The bundled 2010 libogc header declares a one-argument
-          # nanosleep() that conflicts with devkitPPC 2026's POSIX two-
-          # argument declaration. Keep newlib's standard declaration;
-          # source calling the legacy form is not part of the GUI binary.
-          old_system = Path('/opt/devkitpro/libogc/include/ogcsys.h')
-          original = old_system.read_text(encoding='latin-1')
-          obsolete = 'int nanosleep(struct timespec *tb);'
-          if original.count(obsolete) != 1:
-              raise RuntimeError('Unexpected bundled libogc nanosleep ABI')
-          old_system.write_text(original.replace(obsolete,
-                              '/* libc provides POSIX nanosleep() */'),
-                              encoding='latin-1')
-          for path in (Path('upstream/source/mplayer/config.mak'),
-                       Path('upstream/source/mplayer/Makefile')):
-              if path.is_file():
-                  raw=path.read_bytes()
-                  path.write_bytes(raw.replace(b'-mpaired',b''))
-          PY
-          # Old upstream ft2build.h searches <freetype/config/ftheader.h>
-          # while modern portlibs commonly installs it under freetype2/.
-          for prefix in /opt/devkitpro/portlibs/ppc /opt/devkitpro/portlibs/wii; do
-            if [ -f "$prefix/include/freetype2/freetype/config/ftheader.h" ] &&
-               [ ! -e "$prefix/include/freetype" ]; then
-              ln -s freetype2/freetype "$prefix/include/freetype"
-            fi
-          done
-          find /opt/devkitpro/portlibs -name ftheader.h -print
-          # Upstream WiiMC expects an EHC object that this pinned source
-          # snapshot only carries as its original compiled backup. Use the
-          # upstream binary verbatim; do not fabricate a missing USB module.
-          test -s upstream/source/utils/ehcmodule.elf.o_BAK
-          cp upstream/source/utils/ehcmodule.elf.o_BAK upstream/source/utils/ehcmodule.elf.o
-          find upstream/source/mplayer -name '*.d' -delete
-      - name: Compile Wii DOL
-        if: steps.cached.outputs.cache-hit != 'true'
-        id: compilation
-        continue-on-error: true
-        working-directory: upstream
-        run: |
-          case "${{ matrix.module }}" in
-            snes9xgx|fceugx|vbagx)
-              make -f Makefile.wii -j2
-              ;;
-            usbloader_gx)
-              make release -j2
-              ;;
-            WiiSXRX)
-              make -C Gamecube -f Makefile_Wii -j2
-              ;;
-            WiiSX)
-              # Matches the upstream Beta_4.2.2 CMake build. The
-              # official archive is retained when this compilation fails.
-              cmake -S . -B build_wii -DCMAKE_BUILD_TYPE=None \
-                -DWIISX_TARGET=NintendoWii -DGPU_PLUGIN=Peops
-              cmake --build build_wii -j2
-              test -s build_wii/WiiSX.dol
-              ;;
-            WiiMC)
-              # Keep pinned WiiMC 3.0 original FFmpeg/MPlayer archives:
-              # only the GUI and input integration are recompiled for HID.
-              # A prior modern GCC rebuild broke playback on real Wii.
-              # The pinned tree contains a prebuilt DOL. Previously a
-              # failed MPlayer submake silently shipped that SAME binary
-              # as an allegedly HID-patched module (identical SHA in #166).
-              if test -s wiimc.dol; then
-                sha256sum wiimc.dol | cut -d' ' -f1 > .maizo-pristine-sha
-              fi
-              python3 ../tools/verify_wiimc_engine.py .
-              rm -f wiimc.dol wiimc.elf
-              make -j2
-              test -s wiimc.dol
-              python3 ../tools/verify_wiimc_engine.py .
-              if test -s .maizo-pristine-sha &&
-                 test "$(sha256sum wiimc.dol | cut -d' ' -f1)" = "$(cat .maizo-pristine-sha)"; then
-                echo "ERROR: WiiMC source adaptation did not change the binary" >&2
-                exit 1
-              fi
-              ;;
-          esac
+      - name: Compile ${{ matrix.module }} from vendored source (offline)
+        run: python3 tools/build_all.py --only ${{ matrix.module }}
       - name: Validate compiled WiiMC DOL structure and executable entry
-        if: steps.cached.outputs.cache-hit != 'true' && matrix.module == 'WiiMC' && steps.compilation.outcome == 'success'
-        run: python3 tools/verify_wiimc_dol.py upstream/wiimc.dol
+        if: matrix.module == 'WiiMC'
+        run: python3 tools/verify_wiimc_dol.py build/modules/apps/WiiMC/boot.dol
       - name: Save exact WiiMC PPC ELF, map and symbol table for crash diagnosis
-        if: steps.cached.outputs.cache-hit != 'true' && matrix.module == 'WiiMC' && steps.compilation.outcome == 'success'
+        if: matrix.module == 'WiiMC'
         run: |
-          test -s upstream/wiimc.elf
-          # Fail CI if modern newlib links its stack-limited weak sbrk:
-          # the resulting NULL framebuffer produced the black-screen trace.
-          python3 tools/verify_wiimc_heap.py upstream/wiimc.elf
-          mkdir -p patched/debug/WiiMC
-          cp upstream/wiimc.elf patched/debug/WiiMC/wiimc.elf
-          if test -s /tmp/maizo_wiimc.map; then cp /tmp/maizo_wiimc.map patched/debug/WiiMC/linker.map; fi
+          # WiiMC's stock MPlayer/FFmpeg archives are precompiled against
+          # its paired libogc ABI; build_all.py keeps the ORIGINAL engine
+          # (verify_wiimc_engine.py runs before and after the GUI build)
+          # and links against the historical deps vendored in
+          # vendor/WiiMC/deps. Fail CI if modern newlib links its
+          # stack-limited weak sbrk (black-screen trace on real Wii).
+          test -s build/vendor/WiiMC/wiimc.elf
+          python3 tools/verify_wiimc_heap.py build/vendor/WiiMC/wiimc.elf
+          mkdir -p build/modules/debug/WiiMC
+          cp build/vendor/WiiMC/wiimc.elf build/modules/debug/WiiMC/wiimc.elf
+          if test -s /tmp/maizo_wiimc.map; then cp /tmp/maizo_wiimc.map build/modules/debug/WiiMC/linker.map; fi
           NM=/opt/devkitpro/devkitPPC/powerpc-eabi/bin/nm
           if test -x "$NM"; then
-            "$NM" -n upstream/wiimc.elf > patched/debug/WiiMC/symbols.txt
-            grep -E '(_start|main|__bss_start|__bss_end|_SDA_BASE_|__Arena1Lo|__Arena2Lo)' patched/debug/WiiMC/symbols.txt | tail -40 || true
+            "$NM" -n build/vendor/WiiMC/wiimc.elf > build/modules/debug/WiiMC/symbols.txt
           else
-            echo 'PPC nm unavailable, shipping ELF and linker map for offline addr2line'
-            printf 'PPC nm not installed at %s\\n' "$NM" > patched/debug/WiiMC/symbols.txt
+            printf 'PPC nm not installed at %s\n' "$NM" > build/modules/debug/WiiMC/symbols.txt
           fi
-      - name: Inspect WiiMC exact SDA relocation and entrypoint
-        if: steps.cached.outputs.cache-hit != 'true' && matrix.module == 'WiiMC'
-        run: |
-          if test -f /tmp/maizo_wiimc.map; then
-            grep -n -E 'Unit01|_SDA_BASE_|\\.sdata|\\.sbss' /tmp/maizo_wiimc.map | tail -95 || true
-          fi
-          echo "PPC symbols: local ps_gu assembler and small-data pointers"
-          if test -x /opt/devkitpro/devkitPPC/powerpc-eabi/bin/nm; then
-            /opt/devkitpro/devkitPPC/powerpc-eabi/bin/nm -A /opt/devkitpro/libogc/lib/wii/libogc.a |
-              grep -E 'Unit01|ps_guMtxConcat|_SDA_BASE_' | head -30 || true
-          fi
-      - name: Stage patched DOL
-        if: steps.cached.outputs.cache-hit != 'true' && steps.compilation.outcome == 'success'
-        id: staging
-        continue-on-error: true
-        run: |
-          mkdir -p patched/apps/${{ matrix.module }}
-          case "${{ matrix.module }}" in
-            snes9xgx|fceugx|vbagx)
-              cp upstream/executables/${{ matrix.module }}-wii.dol patched/apps/${{ matrix.module }}/boot.dol
-              ;;
-            usbloader_gx)
-              cp upstream/boot.dol patched/apps/${{ matrix.module }}/boot.dol
-              ;;
-            WiiSXRX)
-              cp upstream/Gamecube/WiiSXRX.dol patched/apps/${{ matrix.module }}/boot.dol
-              ;;
-            WiiSX)
-              cp upstream/build_wii/WiiSX.dol patched/apps/${{ matrix.module }}/boot.dol
-              ;;
-            WiiMC)
-              cp upstream/wiimc.dol patched/apps/${{ matrix.module }}/boot.dol
-              ;;
-          esac
-          test -s patched/apps/${{ matrix.module }}/boot.dol
-      - name: Record adapter result (including known build failures)
-        if: steps.cached.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p patched/.build-results
-          if [ "${{ steps.compilation.outcome }}" = "success" ] && [ "${{ steps.staging.outcome }}" = "success" ]; then
-            echo success > patched/.build-results/${{ matrix.module }}.txt
-          else
-            rm -f patched/apps/${{ matrix.module }}/boot.dol
-            echo fallback > patched/.build-results/${{ matrix.module }}.txt
-          fi
-      - name: Validate cached or freshly compiled result
-        id: result
-        run: |
-          STATUS=patched/.build-results/${{ matrix.module }}.txt
-          test -s "$STATUS"
-          if grep -qx success "$STATUS"; then
-            test -s patched/apps/${{ matrix.module }}/boot.dol
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-            echo "REUSED OR BUILT: ${{ matrix.module }}"
-          else
-            grep -qx fallback "$STATUS"
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "CACHED FALLBACK: ${{ matrix.module }}; keep the official upstream DOL"
-          fi
+      - name: Stage check (source-built DOL only, no official fallback)
+        run: test -s build/modules/apps/${{ matrix.module }}/boot.dol
       - uses: actions/upload-artifact@v4
-        if: steps.result.outputs.publish == 'true'
         with:
           name: MAIZO-ADAPTED-${{ matrix.module }}
-          path: patched/
+          path: build/modules/
           retention-days: 14
       - uses: actions/upload-artifact@v4
-        if: matrix.module == 'WiiMC' && steps.result.outputs.publish == 'true'
+        if: matrix.module == 'WiiMC'
         with:
           name: MAIZO-WIIMC-BOOT-DOL
-          path: patched/apps/WiiMC/boot.dol
+          path: build/modules/apps/WiiMC/boot.dol
           retention-days: 14
