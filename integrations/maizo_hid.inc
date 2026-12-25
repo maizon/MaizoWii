@@ -290,8 +290,10 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   if(d[4]>=30)mask|=PAD_TRIGGER_L; /* LT -> frontend L */
   if(d[5]>=30)mask|=PAD_TRIGGER_R; /* RT -> frontend R */
   mh_power[chan]=(u8)((d[3]&0x04)!=0); /* Guide -> HOME */
-  mh_ax[chan]=(s8)d[7];mh_ay[chan]=-(s8)d[9];
-  mh_rx[chan]=(s8)d[11];mh_ry[chan]=-(s8)d[13];
+  mh_ax[chan]=(s8)d[7];
+  {s8 y=(s8)d[9];mh_ay[chan]=(y==-128)?127:-y;}
+  mh_rx[chan]=(s8)d[11];
+  {s8 y=(s8)d[13];mh_ry[chan]=(y==-128)?127:-y;}
   mh_report_buttons[chan]=mask;
   return;
  }
