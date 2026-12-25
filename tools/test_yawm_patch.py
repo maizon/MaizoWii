@@ -31,7 +31,7 @@ class InstallerHidPatchTest(unittest.TestCase):
         self.menu.write_text(self.original)
         (self.root / "Makefile").write_text(
             "CFLAGS\t= -Os -Wall $(MACHDEP) $(INCLUDE)\n"
-            "LDFLAGS\t= $(MACHDEP) -Wl,-Map,$(notdir $@).map\n"
+            "LDFLAGS\t=\t$(MACHDEP) -Wl,-Map,$(notdir $@).map\n"
             "LIBS\t:= -lmxml -ltinysmb -lpng -lfat -lwiikeyboard "
             "-lwiidrc -lwiiuse -lbte -logc -lm -lz -lwiilight\n")
 

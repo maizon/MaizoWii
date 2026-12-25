@@ -454,8 +454,9 @@ if __name__ == "__main__":
         import traceback
         tb = traceback.format_exc()
         sys.stderr.write(tb)
-        if True:
-            esc = (tb[-3000:].replace("%", "%25").replace("\r", "%0D")
-                   .replace("\n", "%0A"))
-            print(f"::error title=build_all exception::{esc}")
+        import re as _re
+        for ln in tb.splitlines()[-8:]:
+            clean = _re.sub(r"[^A-Za-z0-9 _.:/-]", " ", ln)[:400]
+            print(f"::error title=build_all exception::{clean}",
+                  flush=True)
         sys.exit(1)
