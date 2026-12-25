@@ -18,18 +18,18 @@ class Xbox360GameCubeIntegration(unittest.TestCase):
                 "controller DefControllers[] = {\n};\n\nu8 RumbleDataOn_0079_0006[14];\n"
             )
             (root / "kernel/HID.c").write_text(
-                "else if(!HIDControllerConnected &&\\n"
-                "\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\\n"
-                "\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\\n"
-                "\\t\\t\\t{\\n"
-                "void HIDIRQRead()\\n{\\n\\tu8 controllerNumber;\\n"
+                "else if(!HIDControllerConnected &&\n"
+                "\t\t\t\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\n"
+                "\t\t\t\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\n"
+                "\t\t\t{\n"
+                "void HIDIRQRead()\n{\n\tu8 controllerNumber;\n"
             )
             pad = root / "loader/source/ppc/PADReadGC/source/PADReadGC.c"
             pad.write_text(
-                "\\t\\tif( HID_CTRL->DigitalLR == 1)\\t//digital trigger buttons only\\n"
-                "\\t\\t/* then triggers */\\n\\t\\tif( HID_CTRL->DigitalLR == 1)\\n"
-                "\\t\\tif ((HID_CTRL->VID == 0x044F) && (HID_CTRL->PID == 0xB303))\\t"
-                "//Logitech Thrustmaster Firestorm Dual Analog 2\\n"
+                "\t\tif( HID_CTRL->DigitalLR == 1)\t//digital trigger buttons only\n"
+                "\t\t/* then triggers */\n\t\tif( HID_CTRL->DigitalLR == 1)\n"
+                "\t\tif ((HID_CTRL->VID == 0x044F) && (HID_CTRL->PID == 0xB303))\t"
+                "//Logitech Thrustmaster Firestorm Dual Analog 2\n"
             )
             integrate_x360.apply(root)
             h = (root / "kernel/HID_controllers.h").read_text()
