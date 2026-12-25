@@ -59,8 +59,20 @@ ALL_TARGETS = ["frontend", "forwarder", *MODULE_BUILD, "WiiMC", "yawm",
 
 def run(cmd, cwd=ROOT, env=None):
     print("+", " ".join(cmd), f"(em {cwd})", flush=True)
-    result = subprocess.run(cmd, cwd=cwd, env=env)
+    result = subprocess.run(cmd, cwd=cwd, env=env,
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True,
+                            errors="replace")
+    sys.stdout.write(result.stdout)
+    sys.stdout.flush()
     if result.returncode != 0:
+        # Surface the tail as a GitHub annotation: job logs need admin
+        # rights, annotations are readable and carry the real error.
+        tail = "\n".join(result.stdout.splitlines()[-40:])
+        if os.environ.get("GITHUB_ACTIONS"):
+            esc = (tail.replace("%", "%25").replace("\r", "%0D")
+                   .replace("\n", "%0A"))
+            print(f"::error title=build_all {' '.join(cmd)}::{esc}")
         raise SystemExit(
             f"ERRO: comando falhou ({result.returncode}): "
             f"{' '.join(cmd)}\nVeja a saida acima; nada foi baixado "
