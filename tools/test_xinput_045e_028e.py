@@ -56,6 +56,7 @@ class Xbox360XInputTests(unittest.TestCase):
         self.assertIn("mh_vid==0x045E && mh_pid==0x028E", hid)
         self.assertIn("maizo_hid_power_held(port)", inp)
         self.assertIn("MZ_ACT_HOME", inp)
+        self.assertIn("mh_power[chan]=0", hid)
 
     def test_profile_is_scoped_to_xbox_360_only(self):
         profile = ROOT / "vendor/nintendont-controllers/045E_028E.ini"
