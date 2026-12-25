@@ -43,6 +43,7 @@ class Xbox360GameCubeIntegration(unittest.TestCase):
             self.assertIn("HID_Packet[4] >= 30", p)
             self.assertIn("Pad[chan].triggerLeft = HID_Packet[4]", p)
             self.assertIn("stickX = (s8)HID_Packet[HID_CTRL->StickX.Offset]", p)
+            self.assertIn("== -128) ? 127 :", p)
             self.assertIn("else if( HID_CTRL->DigitalLR == 1)", p)
             hiddrv = (root / "kernel/HID.c").read_text()
             self.assertIn("bInterfaceSubClass != 0x5D", hiddrv)
