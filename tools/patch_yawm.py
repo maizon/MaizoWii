@@ -26,8 +26,6 @@ def apply(source: Path) -> None:
     for name in ("maizo_hid.inc", "maizo_report.h", "maizo_multi.h", "yawm_cache_compat.c"):
         shutil.copyfile(ROOT / "integrations" / name, dest / name)
 
-    shutil.copyfile(ROOT / "integrations" / "yawm_sda_anchors.c",
-                    dest / "maizo_sda_anchors.c")
     menu = dest / "menu.c"
     text = menu.read_text()
     text = once(text, '#include "wpad.h"',

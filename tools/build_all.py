@@ -68,11 +68,11 @@ def run(cmd, cwd=ROOT, env=None):
     if result.returncode != 0:
         # Surface the tail as a GitHub annotation: job logs need admin
         # rights, annotations are readable and carry the real error.
-        tail = "\n".join(result.stdout.splitlines()[-25:])[-2500:]
+        tail = "\n".join(result.stdout.splitlines()[-20:])[-1500:]
         if True:
             esc = ("".join(c if 32 <= ord(c) < 127 or c == "\n" else "?" for c in tail).replace("%", "%25").replace("\r", "%0D")
                    .replace("\n", "%0A"))
-            print(f"::error title=build_all {' '.join(cmd)}::{esc}")
+            print(f"::error title=build_all failure::{esc}")
         raise SystemExit(
             f"ERRO: comando falhou ({result.returncode}): "
             f"{' '.join(cmd)}\nVeja a saida acima; nada foi baixado "

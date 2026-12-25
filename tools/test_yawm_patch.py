@@ -52,7 +52,7 @@ class InstallerHidPatchTest(unittest.TestCase):
         self.assertIn("-G0", (self.root/"Makefile").read_text())
         self.assertNotIn("--defsym,_SDA_BASE_",
                          (self.root/"Makefile").read_text())
-        self.assertIn("maizo_sda2_anchor", (self.root/"source/maizo_sda_anchors.c").read_text())
+        self.assertFalse((self.root/"source/maizo_sda_anchors.c").exists())
         self.assertIn("LIBS\t:= -logc -lwiikeyboard",
                       (self.root/"Makefile").read_text())
 
