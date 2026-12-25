@@ -19,6 +19,7 @@ import argparse
 import base64
 import hashlib
 import json
+import lzma
 from pathlib import Path
 import shutil
 import sys
@@ -57,9 +58,15 @@ def materialize(module: str, out: Path, manifest: dict) -> Path:
         if rel.name == "VENDOR_PROVENANCE.md":
             continue
         if path.suffix == ".b64":
-            original = rel.with_suffix("")
+            # <name>.b64 or <name>.xz.b64 (large archives, xz first)
+            packed = base64.b64decode(path.read_bytes())
+            if rel.name.endswith(".xz.b64"):
+                original = Path(rel.as_posix()[:-len(".xz.b64")])
+                data = lzma.decompress(packed)
+            else:
+                original = rel.with_suffix("")
+                data = packed
             key = original.as_posix()
-            data = base64.b64decode(path.read_bytes())
             expected = binaries.get(key, {}).get("sha256")
             digest = hashlib.sha256(data).hexdigest()
             if expected and digest != expected:
@@ -89,6 +96,29 @@ def materialize(module: str, out: Path, manifest: dict) -> Path:
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+    # Large encoded payloads are split into <name>.xz.b64.partNN by
+    # vendor_import.py (push-channel size limit); concatenate in order.
+    for key in sorted(set(binaries) - seen_binaries):
+        for suffix in (".xz.b64", ".b64"):
+            parts = sorted((src / key).parent.glob(
+                Path(key).name + suffix + ".part*"))
+            if not parts:
+                continue
+            packed = base64.b64decode(
+                b"".join(part.read_bytes() for part in parts))
+            data = (lzma.decompress(packed)
+                    if suffix == ".xz.b64" else packed)
+            expected = binaries[key].get("sha256")
+            if expected and hashlib.sha256(data).hexdigest() != expected:
+                raise SystemExit(
+                    f"ERRO: {module}/{key} (partes) nao bate com o "
+                    "SHA-256 do manifesto. Arquivo vendorizado "
+                    "corrompido; nao compilar.")
+            target = out / key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            seen_binaries.add(key)
+            break
     missing = set(binaries) - seen_binaries
     if missing:
         raise SystemExit(

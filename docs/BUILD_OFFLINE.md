@@ -35,6 +35,7 @@ claro listando o que falta — ele **não baixa** DOL oficial de reserva.
 | snes9xgx | dborth/snes9xgx | b90c17a7 | GPL |
 | fceugx | dborth/fceugx | 6d8d49da | GPL |
 | vbagx | dborth/vbagx | d162dc62 | GPL |
+| WiiMC | SuperrSonic/WiiMC-SSLC | b1f212ae | GPL-3.0 |
 | yawm | modmii/YAWM-ModMii-Edition | 62205f9a | GPL-2.0 |
 | libsmb2 | dborth/libsmb2 | 30b3f7b8 | LGPL-2.1/BSD |
 | libwupc | FIX94/libwupc | 24145b35 | sem licença declarada |
@@ -46,8 +47,26 @@ Refs completas, tamanhos e SHA-256 de cada binário:
 Formato: arquivos de texto são cópia fiel do upstream. Arquivos
 binários (fontes, imagens, `.a` que o próprio upstream distribui)
 ficam como `<nome>.b64` (base64), porque o canal de push deste
-projeto só aceita UTF-8; `tools/vendor_materialize.py` decodifica e
-confere o SHA-256 antes de compilar. As fontes CJK idênticas do trio
+projeto só aceita UTF-8; binários grandes ficam como
+`<nome>.xz.b64` (xz antes do base64, ~4x menor).
+`tools/vendor_materialize.py` decodifica e confere o SHA-256 dos
+bytes originais antes de compilar.
+
+**WiiMC é uma poda cirúrgica** (aprovada pelo Maicon em 2026-12-25),
+não a árvore inteira de 7.590 arquivos / ~124 MiB: moram no repo a
+GUI (`source/` sem `mplayer/`), os headers do MPlayer que a GUI
+inclui, os arquivos que o adaptador HID reescreve, os **cinco
+arquivos `.a` originais do motor** (byte a byte, conferidos por
+`tools/verify_wiimc_engine.py` — recompilar FFmpeg/MPlayer com GCC
+moderno quebrou a reprodução no Wii real) e as dependências
+históricas ABI-pareadas podadas em `vendor/WiiMC/deps/` (headers +
+só as libs Wii que a GUI linka; libogc moderno com o motor antigo
+deu tela preta). Fora da poda: fontes FFmpeg/MPlayer, DOCS, testes,
+WADs, mídia de exemplo, SDL/wiirrlicht, libs de GameCube e
+ferramentas de host — a fonte correspondente completa continua no
+upstream pinado (`b1f212ae`). O alvo `WiiMC` do `build_all.py`
+compila GUI/input com HID contra esse motor e essas deps num
+prefixo privado, sem tocar na toolchain instalada. As fontes CJK idênticas do trio
 GX moram uma vez só em `vendor/shared/gx-fonts/`. Adaptadores HID
 MAIZO são aplicados na compilação (`tools/patch_upstreams.py`,
 `tools/patch_yawm.py`) sobre a cópia materializada — o tree
@@ -69,18 +88,7 @@ Também vendorizados:
 
 ## O que ainda NÃO mora no repo (exato, sem silêncio)
 
-1. **WiiMC** (SuperrSonic/WiiMC-SSLC @ b1f212ae, GPL-3.0): a árvore
-   pinada tem **7.590 arquivos / ~124 MiB** (MPlayer+FFmpeg inteiros,
-   `libavcodec.a` de 31 MiB, zip de portlibs/libogc históricas de
-   21 MiB). Não cabe de forma sensata no canal de push UTF-8
-   (≤2.000 arquivos/16 MiB por snapshot) nem faz sentido inflar o
-   repo com isso sem poda cirúrgica do que o build realmente usa
-   (GUI + headers + `.a` do MPlayer). Enquanto isso, o pacote exige
-   um DOL do WiiMC **compilado da fonte pinada** em
-   `build/modules/apps/WiiMC/boot.dol` — nunca o binário oficial
-   baixado. Próximo passo: vendorizar a poda (GUI + libs) com
-   aprovação do Maicon para processar a árvore upstream.
-2. **MaizoGameCube** (loader do Maicon, repo privado
+1. **MaizoGameCube** (loader do Maicon, repo privado
    maizon/MaizoNintendont): o conector GitHub lê o repo, mas só
    arquivo a arquivo — não há download em massa da árvore para
    importar. O gancho está pronto: `build_all.py
@@ -88,9 +96,9 @@ Também vendorizados:
    empacotador falha fechado sem ele. Para morar no repo de verdade,
    o Maicon pode tornar o MaizoNintendont público ou autorizar uma
    importação arquivo a arquivo do loader.
-3. **Toolchain devkitPPC/libogc e imagens de container do CI**:
+2. **Toolchain devkitPPC/libogc e imagens de container do CI**:
    pré-requisito de instalação, não fonte do projeto.
-4. **CI**: os workflows (`.github/workflows/`) ainda clonam os
+3. **CI**: os workflows (`.github/workflows/`) ainda clonam os
    upstreams e o job ALL-IN-ONE chamava o empacotador esperando
    download de DOLs. O empacotador agora **não baixa nada** e falha
    claro se os módulos compilados não estiverem presentes; apontar

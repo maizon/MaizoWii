@@ -166,10 +166,9 @@ def copy_module(src: Path, dst: Path, name: str):
 ROOT = Path(__file__).resolve().parents[1]
 
 # Modules compiled from vendored source (vendor/<name>) by
-# tools/build_all.py.  WiiMC source integration is still pending (see
-# docs/BUILD_OFFLINE.md); until it lands, a WiiMC DOL built from the
-# pinned upstream source must be supplied the same way -- never an
-# official downloaded binary.
+# tools/build_all.py -- WiiMC included, from the pruned vendored tree
+# in vendor/WiiMC (docs/BUILD_OFFLINE.md).  Never an official
+# downloaded binary.
 MODULES = ("usbloader_gx", "WiiSXRX", "WiiSX", "snes9xgx", "fceugx",
            "vbagx", "WiiMC")
 

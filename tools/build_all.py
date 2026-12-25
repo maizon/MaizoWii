@@ -47,13 +47,13 @@ MODULE_BUILD = {
                "-DCMAKE_BUILD_TYPE=None", "-DWIISX_TARGET=NintendoWii",
                "-DGPU_PLUGIN=Peops"],
               ["cmake", "--build", "build_wii", "-j2"]],
-    # WiiMC: source integration pending (docs/BUILD_OFFLINE.md).  When
-    # vendor/WiiMC lands, its build is the pinned GUI rebuild from CI.
+    # WiiMC is built by build_wiimc() below (pruned vendored tree,
+    # original codec archives, ABI-paired historical deps).
 }
 MODULE_DOL_CANDIDATES = {
     "WiiSX": ["build_wii/WiiSX.dol", "boot.dol"],
 }
-ALL_TARGETS = ["frontend", "forwarder", *MODULE_BUILD, "yawm",
+ALL_TARGETS = ["frontend", "forwarder", *MODULE_BUILD, "WiiMC", "yawm",
                "brainslug", "package"]
 
 
@@ -172,6 +172,65 @@ def build_module(name: str, env):
     print(f"OK {name} -> {dest / 'boot.dol'}")
 
 
+def build_wiimc(env):
+    """WiiMC adaptado da poda vendorizada (vendor/WiiMC).
+
+    GUI/input recompilados com HID contra os arquivos .a ORIGINAIS do
+    motor (byte a byte; tools/verify_wiimc_engine.py confere antes e
+    depois) e as deps historicas ABI-pareadas podadas em deps/ --
+    libogc moderno + motor antigo deu tela preta no Wii real.  As deps
+    ficam num prefixo privado da arvore materializada (variaveis de
+    make LIBOGC_INC/LIBOGC_LIB/PORTLIBS), sem tocar na toolchain.
+    """
+    src = materialize("WiiMC")
+    run([sys.executable, str(ROOT / "tools/verify_wiimc_engine.py"),
+         str(src)], env=env)
+    run([sys.executable, str(ROOT / "tools/patch_upstreams.py"),
+         "WiiMC", str(src)], env=env)
+    # EHC object: upstream carries only the compiled backup.
+    ehc_bak = src / "source/utils/ehcmodule.elf.o_BAK"
+    if not ehc_bak.is_file():
+        raise SystemExit("ERRO: WiiMC sem ehcmodule.elf.o_BAK na poda "
+                         "vendorizada; nao fabricar modulo USB.")
+    shutil.copy2(ehc_bak, src / "source/utils/ehcmodule.elf.o")
+    deps = src / "deps"
+    # 2010 libogc header vs modern newlib nanosleep (same fix as CI).
+    ogcsys = deps / "libogc/include/ogcsys.h"
+    text = ogcsys.read_text(encoding="latin-1")
+    obsolete = "int nanosleep(struct timespec *tb);"
+    if text.count(obsolete) == 1:
+        ogcsys.write_text(text.replace(
+            obsolete, "/* libc provides POSIX nanosleep() */"),
+            encoding="latin-1")
+    # ft2build.h expects <freetype/config/ftheader.h>; the historical
+    # portlibs install it under freetype2/freetype/.
+    freetype_link = deps / "portlibs/ppc/include/freetype"
+    if not freetype_link.exists():
+        freetype_link.symlink_to("freetype2/freetype")
+    for dol in (src / "wiimc.dol", src / "wiimc.elf",
+                src / "build/wiimc.dol", src / "build/wiimc.elf"):
+        dol.unlink(missing_ok=True)
+    run(["make", "-j2",
+         f"LIBOGC_INC={deps}/libogc/include",
+         f"LIBOGC_LIB={deps}/libogc/lib/wii",
+         f"PORTLIBS={deps}/portlibs/ppc"], cwd=src, env=env)
+    run([sys.executable, str(ROOT / "tools/verify_wiimc_engine.py"),
+         str(src)], env=env)
+    dol = next((c for c in (src / "wiimc.dol", src / "build/wiimc.dol")
+                if c.is_file()), None)
+    if dol is None:
+        raise SystemExit("ERRO: WiiMC compilou mas wiimc.dol nao foi "
+                         "gerado; nada foi baixado como reserva.")
+    dest = MODULES_OUT / "apps/WiiMC"
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(dol, dest / "boot.dol")
+    for asset in ("meta.xml", "icon.png"):
+        asset_src = src / "apps/WiiMC" / asset
+        if asset_src.is_file():
+            shutil.copy2(asset_src, dest / asset)
+    print(f"OK WiiMC -> {dest / 'boot.dol'}")
+
+
 def build_yawm(env):
     src = materialize("yawm")
     run([sys.executable, str(ROOT / "tools/patch_yawm.py"), str(src)],
@@ -226,6 +285,8 @@ def main(argv=None):
             build_forwarder(env)
         elif target in MODULE_BUILD:
             build_module(target, env)
+        elif target == "WiiMC":
+            build_wiimc(env)
         elif target == "yawm":
             build_yawm(env)
         elif target == "brainslug":

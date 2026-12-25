@@ -46,7 +46,7 @@ Todos os modulos do pacote moram como CODIGO-FONTE neste repositorio
 com ref/licenca/SHA-256 em vendor/MANIFEST.json e proveniencia em
 vendor/<modulo>/VENDOR_PROVENANCE.md: usbloader_gx (wiidev, GPL-3.0),
 WiiSXRX (niuus, GPL), WiiSX (emukidid/pcsxgc, GPL-2.0), snes9xgx /
-fceugx / vbagx (dborth, GPL), yawm (modmii, GPL-2.0), libsmb2
+fceugx / vbagx (dborth, GPL), WiiMC (SuperrSonic, GPL-3.0, poda), yawm (modmii, GPL-2.0), libsmb2
 (dborth, LGPL-2.1/BSD-2-Clause), libwupc (FIX94, sem licenca
 declarada no upstream), libwiidrc (FIX94, MIT). Arquivos binarios do
 upstream ficam em base64 (<nome>.b64) e sao decodificados com
@@ -54,5 +54,12 @@ verificacao de SHA-256 na compilacao. Perfis de controle em
 vendor/nintendont-controllers/ vem do FIX94/Nintendont (GPL-2.0).
 Pacotes portlib em vendor/wii-curl/ (AndrewPiroli/wii-curl; curl
 MIT-like, mbedTLS Apache-2.0) sao a excecao binaria documentada.
-WiiMC e MaizoGameCube ainda nao moram no repo: motivos exatos em
-docs/BUILD_OFFLINE.md.
+WiiMC (SuperrSonic/WiiMC-SSLC @ b1f212ae, GPL-3.0) mora no repo
+como poda cirurgica aprovada pelo Maicon em 2026-12-25: GUI, headers
+do MPlayer incluidos pela GUI, os cinco arquivos .a originais do
+motor FFmpeg/MPlayer (byte a byte, xz+base64 com SHA-256) e as deps
+historicas portlibs/libogc podadas em vendor/WiiMC/deps/. Fontes
+FFmpeg/MPlayer e o restante da arvore nao entraram na poda; a fonte
+correspondente completa esta no upstream pinado. Detalhes em
+docs/BUILD_OFFLINE.md. MaizoGameCube ainda nao mora no repo: motivo
+exato em docs/BUILD_OFFLINE.md.

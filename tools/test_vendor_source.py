@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 EXPECTED = {"usbloader_gx", "WiiSXRX", "WiiSX", "snes9xgx", "fceugx",
-            "vbagx", "yawm", "libsmb2", "libwupc", "libwiidrc"}
+            "vbagx", "WiiMC", "yawm", "libsmb2", "libwupc", "libwiidrc"}
 
 
 class VendorSource(unittest.TestCase):
@@ -52,6 +52,43 @@ class VendorSource(unittest.TestCase):
             self.assertTrue(
                 (out / "include/wiidrc/wiidrc.h").is_file()
                 or any(out.rglob("wiidrc.h")))
+
+    def test_wiimc_prune_contract(self):
+        entry = self.manifest["modules"]["WiiMC"]
+        self.assertEqual(entry["upstream"], "SuperrSonic/WiiMC-SSLC")
+        self.assertIn("prune", entry)
+        # Pruned: far below the 7,590-file upstream tree, GUI present,
+        # no ready DOL/WAD/sample media smuggled in.
+        self.assertLess(entry["files"], 1000)
+        vendor = ROOT / "vendor/WiiMC"
+        self.assertTrue((vendor / "source/input.cpp").is_file())
+        self.assertTrue((vendor / "deps/libogc/include/ogcsys.h").is_file())
+        self.assertEqual(list(vendor.rglob("*.wad")), [])
+        # The five original codec archives ride xz+b64 with SHA-256.
+        for rel in ("source/mplayer/libmplayerwii.a",
+                    "source/mplayer/ffmpeg/libavcodec/libavcodec.a",
+                    "source/mplayer/ffmpeg/libavformat/libavformat.a",
+                    "source/mplayer/ffmpeg/libswscale/libswscale.a",
+                    "source/mplayer/ffmpeg/libavutil/libavutil.a"):
+            info = entry["binary_files"][rel]
+            self.assertEqual(info["encoding"], "xz+b64", rel)
+            self.assertTrue(
+                (vendor / (rel + ".xz.b64")).is_file()
+                or list((vendor / rel).parent.glob(
+                    Path(rel).name + ".xz.b64.part*")), rel)
+
+    def test_wiimc_materialize_engine_byte_for_byte(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "tools"))
+        import vendor_materialize
+        import verify_wiimc_engine
+        with tempfile.TemporaryDirectory() as tmp:
+            out = vendor_materialize.materialize(
+                "WiiMC", Path(tmp) / "WiiMC", self.manifest)
+            verify_wiimc_engine.check_engine(out)
+            self.assertTrue(
+                (out / "source/utils/ehcmodule.elf.o_BAK").is_file())
+            self.assertEqual(list(out.rglob("*.dol")), [])
 
     def test_controllers_and_wii_curl_vendored(self):
         controllers = list(

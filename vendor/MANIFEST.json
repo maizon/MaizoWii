@@ -2369,6 +2369,859 @@
    "binary_files": {},
    "shared_files": {},
    "pruned": []
+  },
+  "WiiMC": {
+   "path": "WiiMC",
+   "upstream": "SuperrSonic/WiiMC-SSLC",
+   "ref": "b1f212aeaa0638d654f949b9dc66d89df6d0be31",
+   "license": "GPL-3.0",
+   "files": 506,
+   "bytes": 74061789,
+   "binary_files": {
+    "apps/WiiMC/icon.png": {
+     "sha256": "369be6c112f4020c2d4003873620f04ba843efaafa573aaa26ab4bb1792a957f",
+     "bytes": 1239,
+     "encoding": "b64"
+    },
+    "apps/WiiMC/icon_gray.png": {
+     "sha256": "8c11551ffb7d6a515d3fb45410ba52edd858a847a1d8a41836a96709af0d08e5",
+     "bytes": 1208,
+     "encoding": "b64"
+    },
+    "apps/WiiMC/icon_red.png": {
+     "sha256": "e4ea56586fbe4a36e18dab76a91985a52d0a8105417ee3b02db00369c2032999",
+     "bytes": 3033,
+     "encoding": "b64"
+    },
+    "deps/libogc/include/ogc/consol.h": {
+     "sha256": "08b66ee7fcca1b25e5d0fcfc6a0e73dcab230f1b5a7e8916b532fd1885dd95ad",
+     "bytes": 2355,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libaesnd.a": {
+     "sha256": "19ad35b62cdbaf86eb6cd7e21f54a6c74335523a442648534e50bbcfdf4df405",
+     "bytes": 44250,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libasnd.a": {
+     "sha256": "b8da66c2728a40e486a644fb19b9280c74907e2250b4b5488f169bd95b7f62c1",
+     "bytes": 47458,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libbte.a": {
+     "sha256": "e5ce1d5bdedf4d4b2c11552597acbdd2a42d5ec44f8008da7482c697e0d97288",
+     "bytes": 323572,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libdi.a": {
+     "sha256": "e42d18de84bcf70e7e513a03d0961fa367b7f8ea3837459dd4590ebcdb38c998",
+     "bytes": 52208,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libext2fs.a": {
+     "sha256": "32382fc4ff21f26435152a403c886e83ec6aa8687bbcd7a61ff5fd07ab90ee38",
+     "bytes": 468800,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libfat.a": {
+     "sha256": "d2b9c9f04de7e38516f9c72de8b759a6851f05af80b16f50bce2964ce217fd2b",
+     "bytes": 269450,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libiso9660.a": {
+     "sha256": "6ffd24fab1ae4b2b5c8671649eb8f527035c48425fc40700093a615d1cccb7e1",
+     "bytes": 56786,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libmad.a": {
+     "sha256": "b92aa65554c62de8fdebc228ae897b25ca91b96474f729db52f4f6253974be69",
+     "bytes": 469366,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libntfs.a": {
+     "sha256": "0e9c49f897ca1270de6c7b5edfaf61b06fe339e968593ec8261a7211c2952848",
+     "bytes": 491922,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libogc.a": {
+     "sha256": "4129d2dfc0170d33cbf09dc6f72d13178ac9adbb0721dc830eb6a598bf99b2cb",
+     "bytes": 2366328,
+     "encoding": "xz+b64"
+    },
+    "deps/libogc/lib/wii/libtinysmb.a": {
+     "sha256": "e7835895b5600a274c4ed6fcecaf88c90474257f91bc82f41658f8774c8122dc",
+     "bytes": 201826,
+     "encoding": "b64"
+    },
+    "deps/libogc/lib/wii/libwiiuse.a": {
+     "sha256": "a39d7eb7a0456ed0c8bbae206022cecd8fc0aaf9810181d23778442b33521f59",
+     "bytes": 341514,
+     "encoding": "b64"
+    },
+    "deps/portlibs/ppc/lib/libcharset.a": {
+     "sha256": "8adef5bcb4bad39f6ef41d1aaf970e5e1f4f4a80d0bc2027c96ea8a9034b6474",
+     "bytes": 20020,
+     "encoding": "b64"
+    },
+    "deps/portlibs/ppc/lib/libexif.a": {
+     "sha256": "748da357ef0db83acd73b42137e534ff64caa6400bc57c174ff132aabf9e44c9",
+     "bytes": 563044,
+     "encoding": "xz+b64"
+    },
+    "deps/portlibs/ppc/lib/libfreetype.a": {
+     "sha256": "e6c975ddfba6e06b633542128f601a7bdfa96cdcd4f609bd7333369454c4b16c",
+     "bytes": 560404,
+     "encoding": "xz+b64"
+    },
+    "deps/portlibs/ppc/lib/libfribidi.a": {
+     "sha256": "069a0ef9e319d8d27d41006fe51e85f3232c892c6ddf15489a4da6bd25e6b10e",
+     "bytes": 252778,
+     "encoding": "b64"
+    },
+    "deps/portlibs/ppc/lib/libiconv.a": {
+     "sha256": "9b078980f16766da4d671118406b044498cb538bf7c28db8569a8677517c063b",
+     "bytes": 1316406,
+     "encoding": "xz+b64"
+    },
+    "deps/portlibs/ppc/lib/libjpeg.a": {
+     "sha256": "7c887c4ac81e8cdcd64ebce21eb13232f3fc9f4d6c5dde7f132cf019cdbfd721",
+     "bytes": 441894,
+     "encoding": "b64"
+    },
+    "deps/portlibs/ppc/lib/libmxml.a": {
+     "sha256": "f48c6b37e3e7e097561ed40f34da21393ec1dfbe201c32bdd9d0b5c7fddad499",
+     "bytes": 139922,
+     "encoding": "b64"
+    },
+    "deps/portlibs/ppc/lib/libpng.a": {
+     "sha256": "33d294598a17fbf7ed87bce9860527c05a3adc4c062c6eff3644eca46caebe89",
+     "bytes": 306786,
+     "encoding": "b64"
+    },
+    "deps/portlibs/ppc/lib/libvorbisidec.a": {
+     "sha256": "bb010b02e2635d5a3d8e5b98e26580714992e9039d516719cb4f1fc9b980809c",
+     "bytes": 130348,
+     "encoding": "b64"
+    },
+    "deps/portlibs/ppc/lib/libz.a": {
+     "sha256": "10eed6bff2563b82236abc44e9558b3726488d398837da0ae86d9a4df5c6760f",
+     "bytes": 106638,
+     "encoding": "b64"
+    },
+    "source/fonts/font.ttf": {
+     "sha256": "b87c80b2bf166a29a895a82ff2512e9a9f1d3ae58f98518a6918a7a6bd89f8f1",
+     "bytes": 33872,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_backward.png": {
+     "sha256": "6ea3c17ee8e400a4fa3e2ac3509687aa0d702432152cb8afa5e607a94a41f2b2",
+     "bytes": 1385,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_close.png": {
+     "sha256": "a1a417856a1bf3b7c84210c111ad619849c4afc051227f7f366d21fa4763b9b2",
+     "bytes": 908,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_continuous.png": {
+     "sha256": "d06630c9078c652ea851a9aa9d010b75bd6b2fe0d0f617e18c1592f5b375eb2f",
+     "bytes": 1186,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_forward.png": {
+     "sha256": "7af06be4844443f9c4af7994e1b8fc548ab170442b517bc130661dcb0e8459fc",
+     "bytes": 1359,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_left.png": {
+     "sha256": "93f8f6b6d1c63b9704187e6d3ec6a5f5fd3e67492bb44567466240bd4e4eedcf",
+     "bytes": 994,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_loop.png": {
+     "sha256": "78777ead2a1a9b12782b7a3cb8973093ebac5fde6ce1dd6d6b06baf2747a3621",
+     "bytes": 995,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_mid.png": {
+     "sha256": "b8774df63a5a3fd4b09baab671f2dbfae9f4464361c48b0f3aa710d7098c988f",
+     "bytes": 191,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_pause.png": {
+     "sha256": "17a9aeef0deeef5895c8223650d22e5473ff6502a15b4a2bb799e9d654a21118",
+     "bytes": 772,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_play.png": {
+     "sha256": "cf5b09aed612ccb4ebded709c82684dd17f65ebc07fbf8228ee1726da6c47d0a",
+     "bytes": 673,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_playlist.png": {
+     "sha256": "15e8215af6da3cf4393af3446b535139033f8f04a4cf29e2a839f724b40cfde9",
+     "bytes": 816,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_right.png": {
+     "sha256": "721c5109787645af45bfd95a4a8b27ab048045a657d69a6ed49f75acae0fa465",
+     "bytes": 1030,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_shuffle.png": {
+     "sha256": "e308bb5275bc25452346effbe5c92d4d87ff9764affe450ed17f61438a1a78ef",
+     "bytes": 1324,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_single.png": {
+     "sha256": "869945f99f315efbd240308441fbb7bd48048cd3857389702c4bb6438d3659ef",
+     "bytes": 501,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_through.png": {
+     "sha256": "011bd22a54e2bc15dc9d514a233889f24cea480d780425ab4a033a04ea658d97",
+     "bytes": 549,
+     "encoding": "b64"
+    },
+    "source/images/actionbar_volume.png": {
+     "sha256": "8cc5641ec3200187be79935c7be94329ccdd656d0ad1fb1165eef67813bb6422",
+     "bytes": 1310,
+     "encoding": "b64"
+    },
+    "source/images/arrow_down.png": {
+     "sha256": "78d70bcad4e70cacbf4be748d2f8d864fc5a0ac07bebdd24b5a79b016bfd4362",
+     "bytes": 339,
+     "encoding": "b64"
+    },
+    "source/images/arrow_down_over.png": {
+     "sha256": "3c668ebef5b6983d2eb85710c133692bae9b95f8e85bd7b14966b1721fa218c1",
+     "bytes": 877,
+     "encoding": "b64"
+    },
+    "source/images/arrow_left.png": {
+     "sha256": "4628383b0cbeef221f4dcb951ae958fc59be3b92c4849eab3423c8dff72c2ced",
+     "bytes": 353,
+     "encoding": "b64"
+    },
+    "source/images/arrow_left_over.png": {
+     "sha256": "0d4f95faee5a580506c276784a3805b1115e15e7b4a7c181de3fc5d11acc1b28",
+     "bytes": 848,
+     "encoding": "b64"
+    },
+    "source/images/arrow_right.png": {
+     "sha256": "ef6b2aa401093a74860d939cf0e2acdaa2130cd131119ebd0d393257a9d84824",
+     "bytes": 344,
+     "encoding": "b64"
+    },
+    "source/images/arrow_right_over.png": {
+     "sha256": "0f427b2b561373a1cbec7f472ed449f6b0968ab2af948fd9c92a71f1f7291089",
+     "bytes": 874,
+     "encoding": "b64"
+    },
+    "source/images/arrow_right_small.png": {
+     "sha256": "318da12389f46abd616d3fbd6fc432eac4cbdde8daadefdea52a971fbac7fcc9",
+     "bytes": 399,
+     "encoding": "b64"
+    },
+    "source/images/arrow_right_small_blue.png": {
+     "sha256": "900c9710bcd13f3f0d9a1ec296b69a14732e4816a2737d8e14c1285ca6676031",
+     "bytes": 395,
+     "encoding": "b64"
+    },
+    "source/images/arrow_right_small_green.png": {
+     "sha256": "8996e7ad84a840286239d7e82b7a9bcbd95c6fc6ed895d89214abd1e81d06219",
+     "bytes": 387,
+     "encoding": "b64"
+    },
+    "source/images/arrow_right_small_red.png": {
+     "sha256": "c9c30c60e3f05288314d8acb7eb6df89c7779f552c8e175c518eed0df41a0ba3",
+     "bytes": 398,
+     "encoding": "b64"
+    },
+    "source/images/arrow_up.png": {
+     "sha256": "be914735720373dba78e2879a14c85336a16095a8c27fac30cd940097be9d264",
+     "bytes": 328,
+     "encoding": "b64"
+    },
+    "source/images/arrow_up_over.png": {
+     "sha256": "52b3f2044e8b36b3b8b0e7411dd28c1ae8496d543b299f3af590e4101f06e57d",
+     "bytes": 858,
+     "encoding": "b64"
+    },
+    "source/images/bg.jpg": {
+     "sha256": "068e9a80ab3d600cf1b1ecbbc89ac935dc4386ad85f6f12f95b4dc3e4b82f355",
+     "bytes": 18057,
+     "encoding": "b64"
+    },
+    "source/images/bg_blue.jpg": {
+     "sha256": "ce89f36b60c9591b304fdebafc3ecd906efbd9cd4ebe021bcb3b7c05599b6f1a",
+     "bytes": 27790,
+     "encoding": "b64"
+    },
+    "source/images/bg_entry.png": {
+     "sha256": "f0638959e6ad33d5bd6a2620462ed2cbc6f41d5ee92cb25252700d08dcb1c360",
+     "bytes": 151,
+     "encoding": "b64"
+    },
+    "source/images/bg_entry_over.png": {
+     "sha256": "5f27dd46124990367b34663088f912f58196dedef4986e00b3cc0c4ff32c127f",
+     "bytes": 152,
+     "encoding": "b64"
+    },
+    "source/images/bg_green.jpg": {
+     "sha256": "08489ace17a65fff9216b9d4ae339afd11a4bcbd6ab9c392e633c41b953473a2",
+     "bytes": 28833,
+     "encoding": "b64"
+    },
+    "source/images/bg_red.jpg": {
+     "sha256": "2130b4eb02d3c4bc007a4c34b96ccb7c54d2d1b75e37ae574dbd171bae1e2a1d",
+     "bytes": 25231,
+     "encoding": "b64"
+    },
+    "source/images/button.png": {
+     "sha256": "4c8cdd3bf2141b5089cfaf371253e91f0db658498b5c4c73747cec5905b9aa72",
+     "bytes": 2061,
+     "encoding": "b64"
+    },
+    "source/images/button_bottom.png": {
+     "sha256": "6f7f5091e92e924126a697c7c3ac22e684aac562039c995d00e49985061ead67",
+     "bytes": 567,
+     "encoding": "b64"
+    },
+    "source/images/button_bottom_blue.png": {
+     "sha256": "646a3bf43e5aa838cf8b3d97195fdb0d1312822e67075433882d19e91b5a8fd4",
+     "bytes": 575,
+     "encoding": "b64"
+    },
+    "source/images/button_bottom_green.png": {
+     "sha256": "c83add9828a253ff6aa8872e6d8e9c2d294c857b2e31c0e0911add19c50a899e",
+     "bytes": 509,
+     "encoding": "b64"
+    },
+    "source/images/button_bottom_over.png": {
+     "sha256": "be908d18b393b67025fbf44176e6c2190f34ba79dfd5997184f89944208ce3cf",
+     "bytes": 521,
+     "encoding": "b64"
+    },
+    "source/images/button_bottom_over_blue.png": {
+     "sha256": "ecbf525f35aef056b30636e66597fa75aaa4b60c2b68e95f767188bd457e20ee",
+     "bytes": 530,
+     "encoding": "b64"
+    },
+    "source/images/button_bottom_over_green.png": {
+     "sha256": "07c943ed25f57de901adc73c97e541b4ef575e0b46117f6b66544d975cab9d37",
+     "bytes": 507,
+     "encoding": "b64"
+    },
+    "source/images/button_bottom_over_red.png": {
+     "sha256": "7c029097b597d03d272150a5622ff1322de45236a50957f9e906bd9981912b17",
+     "bytes": 494,
+     "encoding": "b64"
+    },
+    "source/images/button_bottom_red.png": {
+     "sha256": "45be7eee28d8e2df6f1b3a20d13767cf6278a2543a902205107d193921b91fad",
+     "bytes": 520,
+     "encoding": "b64"
+    },
+    "source/images/button_over.png": {
+     "sha256": "6dc5c7d3f51a507230668113c1d17cc31cb82f06519b449fd6fddc6fd87814da",
+     "bytes": 2112,
+     "encoding": "b64"
+    },
+    "source/images/dialogue_box.png": {
+     "sha256": "000e91086f6dfd6c2176f0bf07ecc4ebcb7e43dde12fda9128f57fc6559fe4fa",
+     "bytes": 7363,
+     "encoding": "b64"
+    },
+    "source/images/dialogue_box_large.png": {
+     "sha256": "dbb0a303ca89f995f73a6a077afc3e73e6bfc43509360504034493b9a9a5a4e6",
+     "bytes": 8871,
+     "encoding": "b64"
+    },
+    "source/images/grab.png": {
+     "sha256": "0f5fa90743137feac9853069505a2b66ee6f78200c2f8b02968f6936c5486583",
+     "bytes": 152,
+     "encoding": "b64"
+    },
+    "source/images/icon_check.png": {
+     "sha256": "51b95c6c511301b803db1a2f09dbfcf8d948fd08c98b0660943ec12fb796d84a",
+     "bytes": 609,
+     "encoding": "b64"
+    },
+    "source/images/icon_dvd.png": {
+     "sha256": "1c984f9cbc082290502a965bc629d4625e3af4334476e15c91c034c98881af76",
+     "bytes": 779,
+     "encoding": "b64"
+    },
+    "source/images/icon_file.png": {
+     "sha256": "550e2815d7048d1b62348bec1598b3a6558fed07fb1c481f12c8bd81a5974e21",
+     "bytes": 479,
+     "encoding": "b64"
+    },
+    "source/images/icon_file_checked.png": {
+     "sha256": "9eee4206d831b733fa8fbf8160b8c146682078315de6a5fe5ca0cfce62cc36b2",
+     "bytes": 732,
+     "encoding": "b64"
+    },
+    "source/images/icon_folder.png": {
+     "sha256": "cc3c3e59c707c35549b5ae537ebeed025d76c6921dc4df656d87f76749cef93d",
+     "bytes": 481,
+     "encoding": "b64"
+    },
+    "source/images/icon_folder_checked.png": {
+     "sha256": "9d5a8910dcc9ea7afdaf22d178c2f3574c226b587ab53afcf295e5fefae860c1",
+     "bytes": 725,
+     "encoding": "b64"
+    },
+    "source/images/icon_ftp.png": {
+     "sha256": "103dd2f66be24f3cdd3cea9b6fee4ca90a7e585329349ca8f721bad2a2870100",
+     "bytes": 654,
+     "encoding": "b64"
+    },
+    "source/images/icon_play.png": {
+     "sha256": "91bfda64707ab0dbd704c79f29356d63a0b9388821ed67df83b766ddd8749787",
+     "bytes": 556,
+     "encoding": "b64"
+    },
+    "source/images/icon_sd.png": {
+     "sha256": "15ee71c552a7b4ebb5a4b1aa18f0cddff5a69ecc801fd7ba544d4554c88c8149",
+     "bytes": 534,
+     "encoding": "b64"
+    },
+    "source/images/icon_smb.png": {
+     "sha256": "70a89d8326c88bd34ef76ce6cba4e2b0eb5936223e179aeefb92882515006b03",
+     "bytes": 979,
+     "encoding": "b64"
+    },
+    "source/images/icon_usb.png": {
+     "sha256": "df58cd1e47d1df6a066fe740878c508558294c3e4da6a7d4d0c24f50d03aa842",
+     "bytes": 752,
+     "encoding": "b64"
+    },
+    "source/images/keyboard_key.png": {
+     "sha256": "24024511e3261e5adce429c7b0ffa101d10321003e0d521ca357722518b65e8e",
+     "bytes": 1831,
+     "encoding": "b64"
+    },
+    "source/images/keyboard_key_over.png": {
+     "sha256": "43ead832ad1c4e7df22eab10687b1cce248ab7d7b583013858541b08f74a0dfa",
+     "bytes": 1726,
+     "encoding": "b64"
+    },
+    "source/images/keyboard_largekey.png": {
+     "sha256": "f09b9038f283d3d8e9443eac07c60accc0597162b2f819f57e8a590209b50989",
+     "bytes": 6305,
+     "encoding": "b64"
+    },
+    "source/images/keyboard_largekey_over.png": {
+     "sha256": "7325a929906dbd7dc4de42ff41ac79a73fcda57b3e68d6e16a8de1ecc4e0611e",
+     "bytes": 5961,
+     "encoding": "b64"
+    },
+    "source/images/keyboard_mediumkey.png": {
+     "sha256": "9512eca41299e16d50b19ed37002b1d54c36d4005daeb7df313b247410fc9e85",
+     "bytes": 2650,
+     "encoding": "b64"
+    },
+    "source/images/keyboard_mediumkey_over.png": {
+     "sha256": "ebf0fe901bbfe77b6b639554fbfa5fea64550894c7941559141aaeb88c4e67d4",
+     "bytes": 3027,
+     "encoding": "b64"
+    },
+    "source/images/keyboard_textbox.png": {
+     "sha256": "7c8740cf696bd7d8141f4bec0d6edb0c0ee3201eee0ac5f2a397870de480eb5c",
+     "bytes": 11722,
+     "encoding": "b64"
+    },
+    "source/images/logo.png": {
+     "sha256": "bfcac48092136b4c3306cd6c4bf38620cbaef64b47bfd456289826012550151e",
+     "bytes": 1774,
+     "encoding": "b64"
+    },
+    "source/images/logo_large.png": {
+     "sha256": "a572fbbe147ab61f0f29cb3225486f86b354f1a5341ba8a1b2faaa6163607c73",
+     "bytes": 3940,
+     "encoding": "b64"
+    },
+    "source/images/nav_divider.png": {
+     "sha256": "da2a4db0ddcf0f0d74fcaeba1a9fe5a606cc9594aa9a20037847bf2a607705c0",
+     "bytes": 1003,
+     "encoding": "b64"
+    },
+    "source/images/nav_divider_blue.png": {
+     "sha256": "46662644e36253b08341ebbd41b9aff9647696be7d90ee5b5d7c1d2a9d31caf2",
+     "bytes": 1283,
+     "encoding": "b64"
+    },
+    "source/images/nav_divider_green.png": {
+     "sha256": "55bb03215139e7f2bf84d631ddb38711b1b7a3d7332d889f87652281e969d751",
+     "bytes": 1830,
+     "encoding": "b64"
+    },
+    "source/images/nav_divider_red.png": {
+     "sha256": "310b8ee6f9d26a91f0daa6dbddf3e1d249a9f2ee0a6bbf8a2c91e2dbae83ccbb",
+     "bytes": 1339,
+     "encoding": "b64"
+    },
+    "source/images/nav_dvd.png": {
+     "sha256": "795505291ea52ceb45d8bf2676d8db03fde03dbc8fb73c6e7bc4a10c0d2cf71d",
+     "bytes": 1287,
+     "encoding": "b64"
+    },
+    "source/images/nav_dvd_on.png": {
+     "sha256": "215ef8147ec6d0f623ca967476a2dd4536b35f867de7401fe26062994a6bfa5d",
+     "bytes": 2034,
+     "encoding": "b64"
+    },
+    "source/images/nav_dvd_over.png": {
+     "sha256": "f966383a777065e64d579c7bc3739dd0a083c46c58b7dc63198204623f3cccdd",
+     "bytes": 1349,
+     "encoding": "b64"
+    },
+    "source/images/nav_highlight.png": {
+     "sha256": "b8432506cf995f3057e93d69abb289c51d1efb4fb8e63af85f357f3353168b4e",
+     "bytes": 1127,
+     "encoding": "b64"
+    },
+    "source/images/nav_music.png": {
+     "sha256": "05a42b798cf8f6b3355f45d435b0fcd1bd48ea4c729b570b42e29a16dc5f9957",
+     "bytes": 1350,
+     "encoding": "b64"
+    },
+    "source/images/nav_music_on.png": {
+     "sha256": "4e05af570f76780628c454929ca341deae1931734db7d9066af17f547600b10e",
+     "bytes": 2108,
+     "encoding": "b64"
+    },
+    "source/images/nav_music_over.png": {
+     "sha256": "2cda1eaf8a904d26eb63d3417a9eae9495420a7c1fcd770aebbbc7d4da58df44",
+     "bytes": 1413,
+     "encoding": "b64"
+    },
+    "source/images/nav_onlinemedia.png": {
+     "sha256": "3b8ccdcd1996e0c298ed95923139cd47e836c8015baec659221346bdd5023491",
+     "bytes": 2806,
+     "encoding": "b64"
+    },
+    "source/images/nav_onlinemedia_on.png": {
+     "sha256": "ab6fdba820682915d86c4f875809b2793c92d58aab07738da17800bd66b63050",
+     "bytes": 3649,
+     "encoding": "b64"
+    },
+    "source/images/nav_onlinemedia_over.png": {
+     "sha256": "210e33ff8306b66f92f9de7caeaf47fdb10535e9d38a2e7da8f21ba1ed1f8347",
+     "bytes": 2879,
+     "encoding": "b64"
+    },
+    "source/images/nav_settings.png": {
+     "sha256": "bdda0eaf14eacb4ea2ce90e68d5aeb78e5a0c9e36914f44ae72f47821dc86d7e",
+     "bytes": 1813,
+     "encoding": "b64"
+    },
+    "source/images/nav_settings_on.png": {
+     "sha256": "a3ed1c7eef76fc32165062bb6a0bdfdec4b23d099bcbdb61e843be02dd0d2980",
+     "bytes": 3096,
+     "encoding": "b64"
+    },
+    "source/images/nav_settings_over.png": {
+     "sha256": "b4e09b08b045041dc0350a8f105114b2b12f221f67c93988920e76d49a83529d",
+     "bytes": 1911,
+     "encoding": "b64"
+    },
+    "source/images/nav_videos.png": {
+     "sha256": "f00d04fa3cddf234d66c50467d237d1bb1b394b8bfee3675000b88c56ad053d5",
+     "bytes": 2293,
+     "encoding": "b64"
+    },
+    "source/images/nav_videos_on.png": {
+     "sha256": "556170dc0ef5c62dc0b0af1114882d881a82f84b808609ceaa928afa8677b6e4",
+     "bytes": 2359,
+     "encoding": "b64"
+    },
+    "source/images/nav_videos_over.png": {
+     "sha256": "023b7753aa09fed62ce95e0eca0b9af50005d27c20bf6f693609f4e0959811e1",
+     "bytes": 2373,
+     "encoding": "b64"
+    },
+    "source/images/player1_point.png": {
+     "sha256": "8a44540c367d64834989183a2e6d70c2b3a93d6cc02d91225a6b70bb2e4cd54d",
+     "bytes": 6027,
+     "encoding": "b64"
+    },
+    "source/images/player2_point.png": {
+     "sha256": "630fc1d36eb05b6d62eaa614e8d13b24bbe1e7960dca6367b0459fd845000c82",
+     "bytes": 528,
+     "encoding": "b64"
+    },
+    "source/images/player3_point.png": {
+     "sha256": "24e551fb092ddcf382b0d43575f85c120ccef058a15e5d2b3ec2b3a53997d6ca",
+     "bytes": 545,
+     "encoding": "b64"
+    },
+    "source/images/player4_point.png": {
+     "sha256": "f4f6c91663cee1864e2b8e6dd867351df0ea72d5ff282c3778cfc01d3c3f9c43",
+     "bytes": 521,
+     "encoding": "b64"
+    },
+    "source/images/progressbar_empty.png": {
+     "sha256": "8e621414665b504f30a93d48c26331798219668b4e79226704faa668793d1673",
+     "bytes": 617,
+     "encoding": "b64"
+    },
+    "source/images/progressbar_left.png": {
+     "sha256": "4044e3b75e233ea8e6661a2f8ebcb5d8748870c534337da3cc2528a0dbfe171b",
+     "bytes": 378,
+     "encoding": "b64"
+    },
+    "source/images/progressbar_line.png": {
+     "sha256": "4be5913679cb947bf303d6f7c6b6951c534c7da91f552728c001b5247becacb5",
+     "bytes": 132,
+     "encoding": "b64"
+    },
+    "source/images/progressbar_long_empty.png": {
+     "sha256": "49f64f5d12a6aa34887e7b4c9e33c846e98a24d276d476e2328d0fa78b02bd85",
+     "bytes": 638,
+     "encoding": "b64"
+    },
+    "source/images/progressbar_mid.png": {
+     "sha256": "6885df267b11bc73a7050ba4f162ee0a8ec4401cea045cb0472e9b7f5f1ea61e",
+     "bytes": 170,
+     "encoding": "b64"
+    },
+    "source/images/progressbar_right.png": {
+     "sha256": "63fd70c2af46371e8f91827f1915e4c0e73266110ae3c55ec540bda5edcb7c2e",
+     "bytes": 397,
+     "encoding": "b64"
+    },
+    "source/images/progressbar_short_empty.png": {
+     "sha256": "17dcf4071fb375b8c7ed9aaea8166f99b0124a939c3a827d88bc0994c00ab16f",
+     "bytes": 592,
+     "encoding": "b64"
+    },
+    "source/images/screen_position.png": {
+     "sha256": "4873d91252926cc8d4e4075849cd83e05700e283b80e4fd0eb3cd736639e81e7",
+     "bytes": 2048,
+     "encoding": "b64"
+    },
+    "source/images/scrollbar_bottom.png": {
+     "sha256": "fdda3efb74811b3e3da479866c27dc9d058b748aaaff0b0af90cd7f36ebcd19a",
+     "bytes": 346,
+     "encoding": "b64"
+    },
+    "source/images/scrollbar_box.png": {
+     "sha256": "03568ab8392befc7d1db7b75c095c7a57dc1febf77eb662fc583059c15118300",
+     "bytes": 485,
+     "encoding": "b64"
+    },
+    "source/images/scrollbar_box_over.png": {
+     "sha256": "892fa984b051fae7f67352f9fcb0c57be27a3690e4801d029d4bc37c8b75232c",
+     "bytes": 454,
+     "encoding": "b64"
+    },
+    "source/images/scrollbar_mid.png": {
+     "sha256": "0dcf9df50d53ca8c992e1289063054ddcf35085a21efb747b8e969269dab90b1",
+     "bytes": 144,
+     "encoding": "b64"
+    },
+    "source/images/scrollbar_top.png": {
+     "sha256": "979c6a07a036901b3afb11706268fdc08a182bdf4d94b738e8f7e7d12de56092",
+     "bytes": 356,
+     "encoding": "b64"
+    },
+    "source/images/throbber.png": {
+     "sha256": "28c76a111639c45393b00fb09b4101159c759ad18415c123e8ebdc9a8f2df95c",
+     "bytes": 3477,
+     "encoding": "b64"
+    },
+    "source/images/tooltip_left.png": {
+     "sha256": "63ab5281b87bb31993c4b7f9fad65e401b4120b0f3e862d06c0336fbe7eb3f7f",
+     "bytes": 438,
+     "encoding": "b64"
+    },
+    "source/images/tooltip_right.png": {
+     "sha256": "4534e0daf18a77b5c8fea3ba7be39a922b38666094307b6430a944b85884419c",
+     "bytes": 452,
+     "encoding": "b64"
+    },
+    "source/images/tooltip_tile.png": {
+     "sha256": "09615501b9f5c8f1124f7a0e7403a0b54faba729f5bc23021daab050aea5ef8e",
+     "bytes": 137,
+     "encoding": "b64"
+    },
+    "source/images/volume_bottom.png": {
+     "sha256": "42c311d09714c0f0a97f72859e1b05236848e292999017ba56ed98540b28ed75",
+     "bytes": 364,
+     "encoding": "b64"
+    },
+    "source/images/volume_empty.png": {
+     "sha256": "7921e152cf3d5d3aacf24e993d07c67099cc5f5b80f06da91b2197bdd3de7e44",
+     "bytes": 422,
+     "encoding": "b64"
+    },
+    "source/images/volume_line.png": {
+     "sha256": "fe8bf0bf11c4a289cdd83fb69c1a55c78d1a6cc6be8b61510eda750fd5612e7b",
+     "bytes": 131,
+     "encoding": "b64"
+    },
+    "source/images/volume_mid.png": {
+     "sha256": "65c392accb424b3c9765c055998cfff5df2819bf65d90bfadc248b1261a1555f",
+     "bytes": 164,
+     "encoding": "b64"
+    },
+    "source/images/volume_top.png": {
+     "sha256": "43ddeed2f9db9d3f76731f06d48967006f54c03e8c17ae957eefff283c535370",
+     "bytes": 352,
+     "encoding": "b64"
+    },
+    "source/lang/bg.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/da.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/de.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/et.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/fr.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/hu.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/it.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/jp.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/nl.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/pl.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/pt.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/pt_br.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/ro.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/ru.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/sk.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/sv.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/ta.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/zh_cn.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/lang/zh_tw.lang": {
+     "sha256": "d4b0c0a4a8cc6c257aed34d16d39dd3c2d3539ed67fd4badd40aef16c1591715",
+     "bytes": 1,
+     "encoding": "b64"
+    },
+    "source/menu.cpp": {
+     "sha256": "7a9479ce42581b0f2f76636bfe17f5c4de3fc3d8ad18c0d13deb9a251990967c",
+     "bytes": 246099,
+     "encoding": "b64"
+    },
+    "source/mplayer/Copyright": {
+     "sha256": "05bc5fc65e4b0928c08d49788e428754f61c29b2328751e020ea77249acc5a94",
+     "bytes": 6546,
+     "encoding": "b64"
+    },
+    "source/mplayer/ffmpeg/libavcodec/libavcodec.a": {
+     "sha256": "baa4466620f8ccb511b843c7b2c78cb6009dc7b4a127b92dee5e13feff162e71",
+     "bytes": 32380162,
+     "encoding": "xz+b64"
+    },
+    "source/mplayer/ffmpeg/libavformat/libavformat.a": {
+     "sha256": "a61585b63fdb79a5eb41c04c34ddd72a8ccd94c31b4967bb5d81e64558ce9471",
+     "bytes": 10563642,
+     "encoding": "xz+b64"
+    },
+    "source/mplayer/ffmpeg/libavutil/libavutil.a": {
+     "sha256": "7c48e027df6e7d2121f3f09efa87220e1383f6111e0467c59ec9171ffac939f3",
+     "bytes": 822282,
+     "encoding": "xz+b64"
+    },
+    "source/mplayer/ffmpeg/libswscale/libswscale.a": {
+     "sha256": "1cb41433447c1c4335f91c186d2acb1adff4750a650f0b8eacaca395872eedba",
+     "bytes": 1299030,
+     "encoding": "xz+b64"
+    },
+    "source/mplayer/libmplayerwii.a": {
+     "sha256": "1c2d32a2e7a034de68e8d1a57408de99887d0467e391ed6c513a42c837018e73",
+     "bytes": 15312852,
+     "encoding": "xz+b64"
+    },
+    "source/settings.cpp": {
+     "sha256": "9140f4ae7d2ce7b4592d92d8c0dc1ad58b265caf0d16e2c2a763351bf2b6a227",
+     "bytes": 45864,
+     "encoding": "b64"
+    },
+    "source/utils/ehcmodule.elf.o_BAK": {
+     "sha256": "ae4d7fd67c1a78fe6e7b0e966642ad4df3a934e31364d2636ba360cae2d18da3",
+     "bytes": 17876,
+     "encoding": "b64"
+    },
+    "source/utils/ehcmodule_5.o_xplo": {
+     "sha256": "a6a80636b0ed2c40acc5a47ba093fe7e6d3e05d937566cb2b3587a6529f2ba06",
+     "bytes": 28592,
+     "encoding": "b64"
+    }
+   },
+   "shared_files": {},
+   "pruned": [],
+   "prune": "Poda cirurgica aprovada pelo Maicon em 2026-12-25: GUI + headers do MPlayer incluidos pela GUI + 5 arquivos .a originais do motor (byte a byte) + deps historicas portlibs/libogc podadas (libogc.zip: headers + 12 libs; portlibs.zip: headers + 10 libs). Fontes FFmpeg/MPlayer, DOCS, testes, WADs, midia de exemplo, SDL/wiirrlicht e libs de GameCube fora da poda; fonte correspondente completa no upstream pinado."
   }
  }
 }
