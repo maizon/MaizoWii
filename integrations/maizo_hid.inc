@@ -126,6 +126,11 @@ static int mh_load_profile(u16 vid,u16 pid) {
  mh_profile.dpad_mask=0x0F;
  memset(mh_profile.axis_deadzone,0,sizeof(mh_profile.axis_deadzone));
  mh_profile.stickx=mh_profile.sticky=mh_profile.cstickx=mh_profile.csticky=-1;
+ /* Fixed wired XInput profile takes priority over a universal .ini for another pad. */
+ if(vid==0x045E && pid==0x028E){
+  mh_profile.valid=1;mh_profile.nin=1;mh_profile.multiin=0;
+  mh_profile.multivalue=0;return 1;
+ }
  /* Match Nintendont's lookup order: VID/PID-specific controller file,
   * then the universal /controller.ini (including Windows' .ini.ini).
   * USB first, SD second; Maizo-native profiles remain a last fallback. */
@@ -140,11 +145,6 @@ static int mh_load_profile(u16 vid,u16 pid) {
   snprintf(path,sizeof(path),"%s:/maizo/controllers/%04X_%04X.ini",dev,vid,pid);
   f=fopen(path,"rb");if(f){nin=0;break;}
  }
- if(!f && vid==0x045E && pid==0x028E) {
-   /* Microsoft Xbox 360 wired XInput: vendor interface FF/5D/81. */
-   mh_profile.valid=1;mh_profile.nin=1;mh_profile.multiin=0;
-   mh_profile.multivalue=0;return 1;
-  }
   if(!f && vid==0x0079 && pid==0x0006) {
   /* Built-in layout equals the common Nintendont controller config.
    * DPAD = one 3-bit hat in the low nibble of report[5]. */
