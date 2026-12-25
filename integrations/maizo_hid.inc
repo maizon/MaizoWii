@@ -253,6 +253,12 @@ static int mh_byte(int pos){return pos>=0&&pos<(int)mh_decode_size;}
 static int mh_active(MaizoBit b,const unsigned char*d){
  return mh_byte(b.offset)&&((d[b.offset]&b.mask)==b.mask)&&b.mask!=0;
 }
+static s8 mh_x360_axis(unsigned char high) {
+ int v=(s8)high;
+ int scaled=(v*96)/127;
+ if(scaled<-96)scaled=-96;if(scaled>96)scaled=96;
+ return (s8)scaled;
+}
 static s8 mh_axis(const unsigned char*d,int i,int deadzone) {
  if(!mh_byte(i))return 0;
  if(deadzone<0)deadzone=0;if(deadzone>96)deadzone=96;
@@ -290,10 +296,10 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   if(d[4]>=30)mask|=PAD_TRIGGER_L; /* LT -> frontend L */
   if(d[5]>=30)mask|=PAD_TRIGGER_R; /* RT -> frontend R */
   mh_power[chan]=0; /* Guide was not individually validated in the capture. */
-  mh_ax[chan]=(s8)d[7];
-  {s8 y=(s8)d[9];mh_ay[chan]=(y==-128)?127:-y;}
-  mh_rx[chan]=(s8)d[11];
-  {s8 y=(s8)d[13];mh_ry[chan]=(y==-128)?127:-y;}
+  mh_ax[chan]=mh_x360_axis(d[7]);
+  mh_ay[chan]=-mh_x360_axis(d[9]);
+  mh_rx[chan]=mh_x360_axis(d[11]);
+  mh_ry[chan]=-mh_x360_axis(d[13]);}
   mh_report_buttons[chan]=mask;
   return;
  }
