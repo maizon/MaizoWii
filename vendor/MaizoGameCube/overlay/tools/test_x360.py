@@ -47,9 +47,7 @@ class Xbox360GameCubeIntegration(unittest.TestCase):
             self.assertIn("bInterfaceProtocol != 0x01", hiddrv)
 
     def test_xinput_profile_matches_report_offsets(self):
-        profile = (ROOT.parent.parent / "nintendont-controllers/045E_028E.ini")
-        if not profile.exists():
-            profile = ROOT.parents[2] / "nintendont-controllers/045E_028E.ini"
+        profile = ROOT / "assets/controllers/045E_028E.ini"
         data = profile.read_text()
         for item in ("VID=045E", "PID=028E", "Power=0,00", "A=3,10", "B=3,20",
                      "L=3,01", "R=3,02", "StickX=7", "StickY=9",
