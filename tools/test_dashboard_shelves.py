@@ -14,24 +14,26 @@ class DashboardHomeTests(unittest.TestCase):
         cls.main = (ROOT / "source/main.c").read_text(encoding="utf-8")
 
     def test_single_game_carousel_and_action_tiles_fit_the_480_line_dashboard(self):
-        rail_x = re.search(r"rail_x\[5\]=\{([^}]+)\}", self.ui).group(1)
-        positions = [float(value) for value in rail_x.split(",")]
-        self.assertEqual(len(positions), 5)
-        self.assertEqual(positions, [238, 310, 382, 454, 526])
-        self.assertTrue(all(x >= 0 and x + 68 <= 640 for x in positions))
-        self.assertIn("glass(32,124,176,178", self.ui)
-        self.assertIn("glass(220,124,388,178", self.ui)
-        self.assertIn("modern_feature_tile(32,318,280,108", self.ui)
-        self.assertIn("modern_feature_tile(326,318,282,108", self.ui)
-        self.assertIn("static const int rail_delta[5]={-2,-1,0,1,2}", self.ui)
+        # Xbox dashboard geometry: one big square tile, four smaller
+        # square tiles baseline-aligned, wide cards underneath; all
+        # inside the 640x480 canvas with CRT-safe margins.
+        self.assertIn("#define XB_BIG_X 28.0f", self.ui)
+        self.assertIn("#define XB_BIG_S 192.0f", self.ui)
+        self.assertIn("#define XB_SMALL_S 88.0f", self.ui)
+        self.assertIn("232+slot*96", self.ui)
+        self.assertTrue(232 + 3 * 96 + 88 <= 640)
+        self.assertIn('xbox_card(g,28,"Y","Meus jogos e apps"', self.ui)
+        self.assertIn('xbox_card(NULL,177,"S","Configuracoes"', self.ui)
+        self.assertIn("xbox_backdrop(u,c,g);", self.ui)
+        self.assertIn("cover_draw_fill(g,0,0,640,480)", self.ui)
 
     def test_active_system_has_a_carousel_and_remembers_each_selection(self):
         app = (ROOT / "include/app.h").read_text(encoding="utf-8")
         self.assertIn("home_selected[SYSTEM_COUNT]", app)
         self.assertIn('library_total(l,u->system,"",0)', self.ui)
-        self.assertIn('library_visible(l,u->system,"",0,pos)', self.ui)
-        self.assertIn("cover_draw_tilted(g,art_x,art_y,art_w,art_h,", self.ui)
-        self.assertIn("modern_cover_fallback(g,art_x,art_y,art_w,art_h)", self.ui)
+        self.assertIn("xbox_game_tile(u,l,selected,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1)", self.ui)
+        self.assertIn("cover_draw_fill(g,x,y,s,s)", self.ui)
+        self.assertIn("modern_cover_fallback(g,x,y,s,s)", self.ui)
         self.assertIn("if(i->up)change_system(-1)", self.main)
         self.assertIn("if(i->down)change_system(1)", self.main)
         # Modern home: LEFT/RIGHT picks the shelf game, UP/DOWN or
@@ -43,7 +45,7 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("play_game(idx,PAGE_HOME)", self.main)
         prefetch = self.main.split("static void prefetch_covers(void)", 1)[1].split(
             "static void clamp_selection", 1)[0]
-        self.assertIn("static const int offsets[5]={0,-1,1,-2,2}", prefetch)
+        self.assertIn("static const int offsets[5]={0,1,2,3,4}", prefetch)
         self.assertIn("cover_prefetch(&library_state.games[idx])", prefetch)
 
     def test_original_layout_restores_the_legacy_platform_and_game_carousel(self):
@@ -86,10 +88,10 @@ class DashboardHomeTests(unittest.TestCase):
         capital_a = [int(value.removesuffix("u"), 0) for value in glyph_rows[ord("A") - 32].split(",")]
         self.assertIn("modern_typography=1;", self.ui)
         self.assertIn("modern_txt(x,y,s,scale,col,max,0)", self.ui)
-        self.assertIn("Sua biblioteca", self.ui)
+        self.assertIn("Nenhum titulo ainda", self.ui)
         self.assertIn("Meus jogos e apps", self.ui)
-        self.assertIn("Configuracoes do nucleo", self.ui)
-        self.assertIn("disc(516,28+dy,14", self.ui)
+        self.assertIn("Central de capas", self.ui)
+        self.assertIn("disc(43,34,16", self.ui)
         self.assertIn("if(modern_typography){", self.ui)
         self.assertIn("maizo_video_cover_tilt", (ROOT / "source/video_sw.c").read_text())
         self.assertIn("GX_Position2f32(x+tilt,y)", (ROOT / "source/video_gx.c").read_text())

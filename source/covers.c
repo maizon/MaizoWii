@@ -16,7 +16,7 @@ typedef struct { char key[120]; void *pixels; int valid; int system; unsigned la
 static Cache cache[36];static unsigned clock_id=0;
 static int platform_icon(const Game*g){
  static const char*keys[SYSTEM_COUNT]={
-  "IWII","IGC","IPS1","ISNES","INES","IGBA","IGB","IMEDIA","IHB"
+  "IWII","IGC2","IPS1","ISNES","INES","IGBA","IGB","IMEDIA","IHB"
  };
  return g && !g->name[0] && g->system>=0 && g->system<SYSTEM_COUNT &&
         (strcmp(g->id,keys[g->system])==0 || (g->id[0]=='T' && !strcmp(g->id+1,keys[g->system]+1)));
@@ -111,6 +111,26 @@ int cover_draw(const Game*g,float x,float y,float w,float h){
  if(box<wanted){float newh=w/wanted;y+=(h-newh)*0.5f;h=newh;}
  else {float neww=h*wanted;x+=(w-neww)*0.5f;w=neww;}
  maizo_video_cover((const unsigned char*)c->pixels,COV_W,c->height,x,y,w,h);
+ return 1;
+}
+/* Fill the whole box with the cover, cropping the overflow (Xbox tile /
+ * fanart backdrop). Portrait covers in square or wide boxes keep their
+ * centre; nothing is stretched and no letterbox bars appear. */
+int cover_draw_fill(const Game*g,float x,float y,float w,float h){
+ Cache*c=lookup(g,0);
+ if(!c||w<=0||h<=0)return 0;
+ float wanted=(float)COV_W/(float)c->height;
+ float box=w/h;
+ float u0=0,v0=0,u1=1,v1=1;
+ if(box>wanted){
+  float keep=wanted/box;
+  v0=(1.0f-keep)*0.5f;v1=v0+keep;
+ }else if(box<wanted){
+  float keep=box/wanted;
+  u0=(1.0f-keep)*0.5f;u1=u0+keep;
+ }
+ maizo_video_cover_uv((const unsigned char*)c->pixels,COV_W,c->height,
+                      x,y,w,h,u0,v0,u1,v1);
  return 1;
 }
 int cover_draw_tilted(const Game*g,float x,float y,float w,float h,float tilt){

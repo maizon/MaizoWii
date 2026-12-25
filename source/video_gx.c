@@ -140,24 +140,38 @@ static Texture *texture_for(const unsigned char *pixels,unsigned width,
  t->pixels=pixels;t->width=width;t->height=height;t->last=texture_clock;
  return t;
 }
-static void draw_texture(const unsigned char *pixels,unsigned texture_width,
-                        unsigned texture_height,float x,float y,float w,float h){
+static void draw_texture_uv(const unsigned char *pixels,unsigned texture_width,
+                        unsigned texture_height,float x,float y,float w,float h,
+                        float u0,float v0,float u1,float v1){
  if(!initialized||!pixels||w<=0||h<=0)return;
  Texture *t=texture_for(pixels,texture_width,texture_height);
  if(!t)return;
  texture_pipeline();
  GX_LoadTexObj(&t->texture,GX_TEXMAP0);
  GX_Begin(GX_QUADS,GX_VTXFMT0,4);
- GX_Position2f32(x,y);GX_Color4u8(255,255,255,255);GX_TexCoord2f32(0,0);
- GX_Position2f32(x+w,y);GX_Color4u8(255,255,255,255);GX_TexCoord2f32(1,0);
- GX_Position2f32(x+w,y+h);GX_Color4u8(255,255,255,255);GX_TexCoord2f32(1,1);
- GX_Position2f32(x,y+h);GX_Color4u8(255,255,255,255);GX_TexCoord2f32(0,1);
+ GX_Position2f32(x,y);GX_Color4u8(255,255,255,255);GX_TexCoord2f32(u0,v0);
+ GX_Position2f32(x+w,y);GX_Color4u8(255,255,255,255);GX_TexCoord2f32(u1,v0);
+ GX_Position2f32(x+w,y+h);GX_Color4u8(255,255,255,255);GX_TexCoord2f32(u1,v1);
+ GX_Position2f32(x,y+h);GX_Color4u8(255,255,255,255);GX_TexCoord2f32(u0,v1);
  GX_End();
+}
+static void draw_texture(const unsigned char *pixels,unsigned tw,unsigned th,
+                         float x,float y,float w,float h){
+ draw_texture_uv(pixels,tw,th,x,y,w,h,0,0,1,1);
 }
 void maizo_video_gx_cover(const unsigned char *pixels,unsigned tw,unsigned th,
                           float x,float y,float w,float h){
  if(tw!=128||(th!=128&&th!=160&&th!=176))return;
  draw_texture(pixels,tw,th,x,y,w,h);
+}
+/* Cropped cover quad: Xbox-style tiles and the full-screen fanart
+ * backdrop fill their box by cropping the portrait cover, never by
+ * stretching it. UVs are 0..1 fractions of the source texture. */
+void maizo_video_gx_cover_uv(const unsigned char *pixels,unsigned tw,unsigned th,
+                          float x,float y,float w,float h,
+                          float u0,float v0,float u1,float v1){
+ if(tw!=128||(th!=128&&th!=160&&th!=176))return;
+ draw_texture_uv(pixels,tw,th,x,y,w,h,u0,v0,u1,v1);
 }
 void maizo_video_gx_cover_tilt(const unsigned char *pixels,unsigned tw,
                                unsigned th,float x,float y,float w,float h,

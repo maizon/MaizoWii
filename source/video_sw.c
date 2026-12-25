@@ -254,11 +254,13 @@ void maizo_video_rect_alpha(float x,float y,float w,float h,
   }
  }
 }
-void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h,
-                       float x,float y,float w,float h){
+void maizo_video_cover_uv(const unsigned char *source,unsigned tex_w,unsigned tex_h,
+                       float x,float y,float w,float h,
+                       float u0,float v0,float u1,float v1){
  if(gx_active){
   float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
-  maizo_video_gx_cover(source,tex_w,tex_h,x,yy,w,h*cal_h/100.0f);
+  maizo_video_gx_cover_uv(source,tex_w,tex_h,x,yy,w,h*cal_h/100.0f,
+                          u0,v0,u1,v1);
   return;
  }
  if(!mode||!source||tex_w!=128||(tex_h!=128&&tex_h!=160&&tex_h!=176)||w<=0||h<=0)return;
@@ -272,15 +274,18 @@ void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h
  const int width=(int)mode->fbWidth;
  if(width>720)return;
  for(int px=x0;px<x1;px++){
-  int tx=(px-x0)*128/(x1-x0);
-  tex_x[px]=(unsigned char)(tx>127?127:tx);
+  float fu=u0+(u1-u0)*(float)(px-x0)/(float)(x1-x0);
+  int tx=(int)(fu*128.0f);
+  tex_x[px]=(unsigned char)(tx<0?0:tx>127?127:tx);
  }
  if(x0&1)tex_x[x0-1]=0;
  if((x1&1)&&x1<width)tex_x[x1]=127;
  /* MZG1 files store 128x160 (legacy) or 128x176 GX 4x4 tiles.
   * We decode directly to YUYV, so existing saved covers stay compatible. */
  for(int py=y0;py<y1;py++){
-  int ty=(py-y0)*(int)tex_h/(y1-y0);
+  float fv=v0+(v1-v0)*(float)(py-y0)/(float)(y1-y0);
+  int ty=(int)(fv*(float)tex_h);
+  if(ty<0)ty=0;
   if(ty>=(int)tex_h)ty=(int)tex_h-1;
   uint32_t *dest=(uint32_t *)((uint8_t *)buffers[back]+
                              (size_t)py*mode->fbWidth*2u);
@@ -300,6 +305,10 @@ void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h
                       rgb[1][0],rgb[1][1],rgb[1][2]));
   }
  }
+}
+void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h,
+                       float x,float y,float w,float h){
+ maizo_video_cover_uv(source,tex_w,tex_h,x,y,w,h,0,0,1,1);
 }
 void maizo_video_cover_tilt(const unsigned char *source,unsigned tex_w,
                             unsigned tex_h,float x,float y,float w,float h,

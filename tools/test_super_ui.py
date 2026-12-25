@@ -137,7 +137,9 @@ class UiIntegration(unittest.TestCase):
         self.assertIn('label(25,23,"MAIZO",logo_scale',ui)
         self.assertNotIn('label(25,23+dy,"MAIZO"',ui)
         draw=ui.split("void ui_draw(",1)[1].split("void ui_shutdown",1)[0]
-        self.assertGreater(draw.rfind("brand_overlay();"),draw.rfind("topbar(u,l,hid);"))
+        # Single MAIZO mark in the top strip; no duplicate overlay.
+        self.assertNotIn("brand_overlay();",draw)
+        self.assertIn("xbox_topbar(u,l,c);",draw)
         self.assertIn("topbar(u,l,hid);",ui)
         self.assertIn("state.storage_usb=storage_usb",main)
         self.assertIn("state.storage_sd=storage_sd",main)

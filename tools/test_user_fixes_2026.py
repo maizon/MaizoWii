@@ -10,10 +10,10 @@ def read(name):return (ROOT/name).read_text(encoding="utf-8")
 class UserHardwareFixContracts(unittest.TestCase):
  def test_gamecube_is_a_home_console_icon(self):
   icon=read("tools/prepare_system_icons.py")
-  self.assertIn('if name == "IGC":',icon)
-  self.assertIn('for code in ("IWII", "IGC", "IHB", *ICONS):',icon)
-  self.assertNotIn('"IGC": "NGC"',icon)
-  self.assertIn('"IGC"',read("source/main.c"))
+  self.assertIn('if name == "IGC2":',icon)
+  self.assertIn('for code in ("IWII", "IGC2", "IHB", *ICONS):',icon)
+  self.assertNotIn('"IGC2": "NGC"',icon)
+  self.assertIn('"IGC2"',read("source/main.c"))
 
  def test_hotplug_detects_removal_even_with_both_mounted(self):
   main=read("source/main.c")
@@ -55,7 +55,7 @@ class UserHardwareFixContracts(unittest.TestCase):
   ui=read("source/ui.c")
   self.assertIn("for(int row=0;row<r;row++)",ui)
   self.assertIn("dx*dx+dy*dy>r*r",ui)
-  self.assertIn("glow_frame(x,y,w,h,focus_color,",ui)
+  self.assertIn("glow_frame(x,y,s,s,accent,",ui)
 
  def test_tv_mode_ignores_stale_file_on_other_device(self):
   launch=read("source/launch.c")

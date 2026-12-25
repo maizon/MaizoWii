@@ -44,9 +44,12 @@ class FinalCandidateContracts(unittest.TestCase):
         self.assertIn('u->storage_sd?"OK":"--"',ui)
         self.assertIn('void ui_boot_message(',ui)
         self.assertIn('ui_boot_message(stage);',read("source/main.c"))
-        self.assertGreater(draw.rfind('brand_overlay();'),draw.rfind('topbar(u,l,hid);'))
-        self.assertGreater(draw.rfind('brand_overlay();'),draw.rfind('footer(u,c);'))
-        self.assertLess(draw.rfind('brand_overlay();'),draw.rfind('maizo_video_present();'))
+        # Exactly one MAIZO mark: the topbar/xbox_topbar carry it and
+        # ui_draw must not paint the old duplicate brand overlay.
+        self.assertNotIn('brand_overlay();',draw)
+        self.assertIn('xbox_topbar(u,l,c);',draw)
+        self.assertGreater(draw.rfind('topbar(u,l,hid);'),draw.rfind('footer(u,c);'))
+        self.assertLess(draw.rfind('topbar(u,l,hid);'),draw.rfind('maizo_video_present();'))
         self.assertNotIn('label(25,23+dy,"MAIZO"',ui)
 
     def test_wiimc_video_original_not_overridden(self):

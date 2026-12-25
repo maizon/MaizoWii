@@ -84,7 +84,7 @@ class WiiRecoverySourceGuards(unittest.TestCase):
         app=self.source("include/app.h")
         main=self.source("source/main.c")
         self.assertIn('"GRADE","LISTA","MODERNO","ORIGINAL"',ui)
-        self.assertIn("if(home&&layout_of(c)==2){shelf_dashboard(u,l);return;}",ui)
+        self.assertIn("if(home&&layout_of(c)==2){shelf_dashboard(u,l,c);return;}",ui)
         self.assertIn("home_selected[SYSTEM_COUNT]",app)
         self.assertIn("state.system=SYSTEM_WII;",main)
         self.assertIn("case PAGE_HOME:catalog(u,l,c,1)",ui)

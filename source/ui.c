@@ -252,7 +252,7 @@ static void art(const State*u,const Library*l,int home,int pos,
  /* Platform images are prebuilt from retro-game-console-icons; custom Wii fallback. */
  if(home){
   static const char *keys[SYSTEM_COUNT]={
-   "IWII","IGC","IPS1","ISNES","INES","IGBA","IGB","IMEDIA","IHB"
+   "IWII","IGC2","IPS1","ISNES","INES","IGBA","IGB","IMEDIA","IHB"
   };
   Game icon={0};
   icon.system=(System)sys;
@@ -311,7 +311,7 @@ static int topbar_phase=0;
 static void topbar(const State*u,const Library*l,int hid){
  (void)l;(void)hid;
  static const char*codes[SYSTEM_COUNT]={
-  "TWII","TGC","TPS1","TSNES","TNES","TGBA","TGB","TMEDIA","THB"
+  "TWII","TGC2","TPS1","TSNES","TNES","TGBA","TGB","TMEDIA","THB"
  };
  const int dy=(8-topbar_phase)*-6;
  unsigned bar_a=modern_typography?0xff07110au:0xff0a1015u;
@@ -319,35 +319,37 @@ static void topbar(const State*u,const Library*l,int hid){
  quad(0,0,640,(float)(66*topbar_phase)/8,bar_a,bar_b);
  quad(0,(float)(64*topbar_phase)/8,640,2,mix_rgb(bar_b,accent,70),mix_rgb(bar_b,accent,20));
  if(modern_typography){
+  /* One brand only (right side); the system strip gets the whole
+   * width so icons and labels stay readable on a CRT. */
   maizo_video_rect_alpha(0,0,640,64,0xff07140bu,112);
-  label(137,28+dy,"<",0.86f,muted);
   for(int k=0;k<SYSTEM_COUNT;k++){
-   float x=148+k*38;
+   float x=30+k*52;
    int selected=(int)u->system==k;
    if(selected){
-    tab_halo((int)x+17,28+dy);
-    rounded_alpha(x-1,7+dy,36,42,accent,38);
-    rounded_alpha(x+1,8+dy,34,36,mix_rgb(0xff101b12u,accent,48),226);
-    rounded_alpha(x+5,44+dy,26,2,accent,210);
+    tab_halo((int)x+24,27+dy);
+    rounded_alpha(x+1,5+dy,46,46,accent,40);
+    rounded_alpha(x+3,7+dy,42,40,mix_rgb(0xff101b12u,accent,52),226);
+    rounded_alpha(x+9,49+dy,30,3,accent,220);
    }
    Game icon={0};icon.system=(System)k;
    snprintf(icon.id,sizeof(icon.id),"%s",codes[k]);
-   if(!cover_draw_icon(&icon,x+7,10+dy,20,21)){
+   if(!cover_draw_icon(&icon,x+10,7+dy,28,32)){
     const char*name=sys_short[k];int n=(int)strlen(name);
-    clipped(x+(38.0f-n*5.0f)*0.5f,18+dy,name,0.48f,
+    clipped(x+(48.0f-n*6.0f)*0.5f,17+dy,name,0.60f,
             selected?accent:ink,5);
    }
-   clipped(x+2,47+dy,sys_short[k],0.49f,
+   const char*name=sys_short[k];int n=(int)strlen(name);
+   clipped(x+(48.0f-n*5.4f)*0.5f,41+dy,name,0.54f,
            selected?ink:muted,5);
   }
-  disc(516,28+dy,14,mix_rgb(0xff14231au,accent,95));
-  label(512,23+dy,"M",0.62f,ink);
-  clipped(537,17+dy,"MAIZO",0.56f,ink,8);
-  clipped(537,35+dy,u->page==PAGE_HOME?"WII HOME":
+  disc(532,27+dy,15,mix_rgb(0xff14231au,accent,95));
+  label(527,21+dy,"M",0.66f,ink);
+  clipped(554,15+dy,"MAIZO",0.60f,ink,8);
+  clipped(554,34+dy,u->page==PAGE_HOME?"WII HOME":
           u->page==PAGE_LIBRARY?"BIBLIOTECA":
           u->page==PAGE_SETTINGS?"PREFERENCIAS":
-          u->page==PAGE_DETAIL?"DETALHES":"SISTEMA",0.46f,muted,12);
-  rounded_alpha(606,22+dy,7,7,0xff60e890u,210);
+          u->page==PAGE_DETAIL?"DETALHES":"SISTEMA",0.48f,muted,12);
+  rounded_alpha(618,22+dy,8,8,0xff60e890u,210);
   return;
  }
  /* Brand is NOT part of the animated console strip. */
@@ -420,11 +422,6 @@ static void ambient_background(const State*u,const Config*c,unsigned hue){
                          mix_rgb(0xff15562bu,accent,28),16u+(unsigned)row);
  }
 }
-static void dashboard_badge(float x,float y,float w,const char*text,unsigned color){
- rounded_alpha(x,y,w,23,color,32);
- quad(x,y,2,23,color,color);
- clipped(x+8,y+7,text,0.56f,color,24);
-}
 static void game_metadata(const Game*,float);
 static void page_transition(const State*u){
  static int previous_page=-1;
@@ -440,10 +437,23 @@ static void page_transition(const State*u){
  phase++;
 }
 static void modern_hint(float x,const char*key,const char*action,float key_width){
- rounded_alpha(x,449,key_width,19,0xffd9ffe0u,45);
- rounded_alpha(x+1,450,key_width-2,17,0xff102018u,158);
- clipped(x+5,454,key,0.56f,0xffe7ffeau,12);
- clipped(x+key_width+7,454,action,0.62f,ink,18);
+ rounded_alpha(x,448,key_width,22,0xffd9ffe0u,45);
+ rounded_alpha(x+1,449,key_width-2,20,0xff102018u,158);
+ clipped(x+5,453,key,0.62f,0xffe7ffeau,12);
+ clipped(x+key_width+7,453,action,0.68f,ink,18);
+}
+/* Xbox-style hints: one quiet pill at the bottom-right corner,
+ * two actions at most. The full hint bar stays on utility pages. */
+static void xbox_hint_pill(const char*key1,const char*action1,
+                           const char*key2,const char*action2){
+ rounded_alpha(372,438,254,30,0xff020604u,150);
+ rounded_alpha(373,439,252,28,0xff0a1710u,120);
+ disc(390,453,10,mix_rgb(0xff0a1710u,accent,80));
+ clipped(386,447,key1,0.58f,ink,3);
+ clipped(406,447,action1,0.66f,ink,16);
+ disc(512,453,10,mix_rgb(0xff0a1710u,accent,80));
+ clipped(508,447,key2,0.58f,ink,3);
+ clipped(528,447,action2,0.66f,ink,16);
 }
 static void modern_cover_fallback(const Game*g,float x,float y,float w,float h){
  static const unsigned palette[SYSTEM_COUNT]={
@@ -473,26 +483,13 @@ static void modern_cover_fallback(const Game*g,float x,float y,float w,float h){
  if(initial>=32&&initial<=126)mark[0]=(char)initial;
  title_text(x+w*0.39f,y+h*0.31f,mark,1.65f,ink);
 }
-static void modern_feature_tile(float x,float y,float w,float h,
-                                unsigned fill,unsigned tint,
-                                const char*title,const char*detail,
-                                const char*key){
- rounded_alpha(x+3,y+7,w,h,0xff010403u,116);
- rounded_alpha(x-2,y-2,w+4,h+4,tint,36);
- rounded_alpha(x,y,w,h,fill,196);
- rounded_alpha(x+2,y+2,w-4,h-4,tint,24);
- disc_alpha((int)(x+w-34),(int)(y+26),30,tint,20);
- maizo_video_rect_alpha(x+w*0.55f,y+3,w*0.43f,h-6,tint,34);
- rounded_alpha(x+12,y+5,w-24,1,0xffe7ffeau,50);
- rounded_alpha(x+14,y+24,48,48,tint,42);
- rounded_alpha(x+18,y+28,40,40,mix_rgb(fill,tint,90),220);
- label(x+31,y+40,key[0]=='Y'?"Y":"S",0.76f,ink);
- title_text(x+76,y+26,title,0.88f,ink);
- clipped(x+78,y+58,detail,0.56f,muted,34);
- rounded_alpha(x+w-58,y+h-30,47,19,tint,58);
- clipped(x+w-52,y+h-24,key,0.48f,ink,7);
-}
 static void footer(const State*u,const Config*c){
+ if(c->layout==2&&u->page==PAGE_HOME){
+  xbox_hint_pill("A","Iniciar","Y","Biblioteca");return;
+ }
+ if(c->layout==2&&u->page==PAGE_LIBRARY){
+  xbox_hint_pill("A","Abrir","Y","Detalhes");return;
+ }
  if(modern_typography){
   rounded_alpha(14,440,612,32,0xff020806u,104);
   rounded_alpha(15,439,610,31,0xff102018u,186);
@@ -750,188 +747,254 @@ static void carousel(const State*u,const Library*l,int home){
  }
  carousel_deck(u,l,home,focused);
 }
-/* Console-style showcase: one cinematic feature card and a stable cover rail.
- * The selected item stays centered; only artwork and focus state change. */
-static void dashboard(const State*u,const Library*l){
- int n=count_items(u,l,0);
- if(n<=0)return;
- int focused=u->selected;
- const Game*g=game_at(u,l,0,focused);
- static int previous_focus=-1,previous_page=-1,focus_frames=8;
- if(previous_page!=(int)u->page){
-  previous_focus=focused;previous_page=(int)u->page;focus_frames=8;
- }else if(previous_focus!=focused){
-  previous_focus=focused;focus_frames=0;
- }
- if(focus_frames<8)focus_frames++;
- unsigned focus_color=accent;
- if(focus_frames<8){
-  const unsigned dark=0xff37454eu;
-  unsigned rgb=0;
-  for(unsigned shift=0;shift<24;shift+=8){
-   int from=(int)((dark>>shift)&255u),to=(int)((accent>>shift)&255u);
-   int value=from+(to-from)*focus_frames/8;
-   rgb|=((unsigned)value&255u)<<shift;
-  }
-  focus_color=0xff000000u|rgb;
- }
- if(modern_typography)glass(28,128,584,194,accent,164);
- else rounded_alpha(28,128,584,194,0xff101820u,238);
- if(modern_typography&&g){
-  unsigned tint=cover_tint(g);
-  if(tint)disc_alpha(520,180,92,tint,26);
- }
- quad(29,128,582,2,mix_rgb(modern_typography?0xff122219u:0xff101820u,
-                            accent,138),
-      mix_rgb(modern_typography?0xff122219u:0xff101820u,accent,40));
- quad(438,132,170,184,mix_rgb(base,accent,29),
-      mix_rgb(base,accent,8));
- label(51,148,"EM DESTAQUE",0.82f,accent);
- const char*name=g?g->name:"SEM TITULO";
- int length=(int)strlen(name);
- float scale=length>31?1.12f:length>24?1.25f:1.42f;
- title_text(50,174,name,scale,ink);
- char summary[72];
- if(g&&g->year)
-  snprintf(summary,sizeof(summary),"%s  /  LANCAMENTO %u",
-           module_name(u->system),(unsigned)g->year);
- else snprintf(summary,sizeof(summary),"%s  /  SUA COLECAO",
-                module_name(u->system));
- clipped(53,207,summary,0.92f,muted,48);
- dashboard_badge(52,234,92,sys_short[u->system],accent);
- char year[20];snprintf(year,sizeof(year),"ANO %u",g?(unsigned)g->year:0u);
- dashboard_badge(151,234,88,g&&g->year?year:"ANO --",muted);
- dashboard_badge(248,234,134,g&&g->favorite?"FAVORITO":"NA BIBLIOTECA",
-                 g&&g->favorite?accent:muted);
- int ready=module_available(u->system);
- unsigned ready_color=ready?0xff67d8a5u:0xffe58b83u;
- rounded_alpha(52,270,188,34,ready_color,ready?38:32);
- rounded(52,270,3,34,ready_color);
- label(64,282,ready?"A  INICIAR JOGO":"MODULO INDISPONIVEL",0.91f,
-       ready?ink:0xffffd6d2u);
- rounded_alpha(250,270,132,34,surface,225);
- clipped(263,282,"Y  DETALHES",0.84f,ink,20);
- if(g&&g->id[0]){
-  char id[24];snprintf(id,sizeof(id),"ID  %.6s",g->id);
-  clipped(52,310,id,0.72f,muted,20);
- }
- const float hero_x=472,hero_y=140,hero_w=118,hero_h=162;
- rounded(hero_x+4,hero_y+6,hero_w,hero_h,0xff080c12u);
- rounded_alpha(hero_x-5,hero_y-5,hero_w+10,hero_h+10,accent,62);
- rounded(hero_x-2,hero_y-2,hero_w+4,hero_h+4,focus_color);
- if(g&&modern_typography){
-  glow_frame(hero_x,hero_y,hero_w,hero_h,focus_color,(unsigned)u->frame);
-  if(!cover_draw_tilted(g,hero_x,hero_y,hero_w,hero_h,-4.0f))
-   modern_cover_fallback(g,hero_x,hero_y,hero_w,hero_h);
-  cover_reflection(g,hero_x,hero_y+hero_h+4,hero_w);
- }else art(u,l,0,focused,hero_x,hero_y,hero_w,hero_h);
- maizo_video_rect_alpha(hero_x,hero_y+hero_h-18,hero_w,18,0xff081017u,74);
+/* ================= Xbox Series style home / library =================
+ * One big square tile on the left, a baseline-aligned row of smaller
+ * square tiles, a second row of wide cards, a minimal top strip and
+ * a full-screen backdrop. The backdrop is the focused game's cover
+ * blown up and darkened (fake fanart) on the GX renderer; on the VI
+ * software fallback a 640x480 cover plus alpha overlays every frame
+ * would blow the frame budget, so VI keeps the procedural waves and
+ * orbs from ambient_background(). No allocation, no file I/O. */
+#define XB_BIG_X 28.0f
+#define XB_BIG_Y 104.0f
+#define XB_BIG_S 192.0f
+#define XB_SMALL_Y 208.0f
+#define XB_SMALL_S 88.0f
+#define XB_CARD_Y 308.0f
+#define XB_CARD_H 96.0f
 
- label(31,332,"SUA BIBLIOTECA",0.78f,muted);
- static const int order[5]={-2,2,-1,1,0};
- static const float tile_x[5]={28,496,145,379,262};
- for(int i=0;i<5;i++){
-  int delta=order[i];
-  int pos=(focused+delta+n)%n;
-  int duplicate=0;
-  for(int j=0;j<i;j++)
-   if((focused+order[j]+n)%n==pos)duplicate=1;
-  if(duplicate)continue;
-  float x=tile_x[i],y=344,w=110,h=84;
-  int selected=delta==0;
-  if(selected){x-=3;y-=6;w+=6;h+=12;}
-  rounded(x+3,y+5,w,h,0xff080c12u);
-  if(selected){
-   glow_frame(x,y,w,h,focus_color,(unsigned)u->frame);
-   rounded(x-2,y-2,w+4,h+4,focus_color);
-  }
-  rounded(x,y,w,h,selected?0xff263a43u:card);
-  art(u,l,0,pos,x+33,y+5,44,59);
-  clipped(x+5,y+69,item_name(u,l,0,pos),0.75f,
-          selected?ink:muted,16);
-  const Game*tile_game=game_at(u,l,0,pos);
-  if(tile_game&&tile_game->favorite){
-   quad(x+w-9,y+7,4,4,accent,accent);
+static void platform_game(Game*icon,int sys,int top){
+ static const char *keys[SYSTEM_COUNT]={
+  "IWII","IGC2","IPS1","ISNES","INES","IGBA","IGB","IMEDIA","IHB"
+ };
+ static const char *tops[SYSTEM_COUNT]={
+  "TWII","TGC2","TPS1","TSNES","TNES","TGBA","TGB","TMEDIA","THB"
+ };
+ memset(icon,0,sizeof(*icon));
+ icon->system=(System)sys;
+ snprintf(icon->id,sizeof(icon->id),"%s",top?tops[sys]:keys[sys]);
+}
+
+static void xbox_backdrop(const State*u,const Config*c,const Game*g){
+ if(c->video_backend&&g&&cover_draw_fill(g,0,0,640,480)){
+  /* Darken like a dashboard wallpaper: readable tiles, art still
+   * recognisable in the open upper area. */
+  maizo_video_rect_alpha(0,0,640,480,0xff020604u,132);
+  for(int i=0;i<8;i++)
+   maizo_video_rect_alpha(0,480-16*(i+1),640,16,0xff020604u,
+                          (unsigned)(96-i*11));
+  for(int i=0;i<6;i++)
+   maizo_video_rect_alpha(0,16*i,640,16,0xff020604u,
+                          (unsigned)(72-i*11));
+  /* A few dust particles over the art, Xbox-home style. */
+  unsigned frame=(unsigned)u->frame;
+  for(unsigned i=0;i<18;i++){
+   unsigned seed=i*2654435761u;
+   float px=(float)((seed>>8)%620u)+10.0f+
+            sinf((float)frame*0.01f+(float)i)*6.0f;
+   unsigned rise=(frame*(1u+(i%3u))/2u+(seed>>16)%480u)%480u;
+   float py=478.0f-(float)rise;
+   maizo_video_rect_alpha(px,py,2,2,0xffd9ffe0u,py<70.0f?8u:30u);
   }
  }
+ /* VI fallback / no cover: ambient_background() already painted the
+  * layered waves and orbs behind this page. */
 }
-static void shelf_dashboard(const State*u,const Library*l){
- static int motion_system=-1,motion_selection=-1;
+
+/* Minimal Xbox top strip: avatar + name left, system icons centre,
+ * storage/renderer status right. Exactly one MAIZO mark. */
+static void xbox_topbar(const State*u,const Library*l,const Config*c){
+ disc(43,34,16,mix_rgb(0xff0a1710u,accent,85));
+ disc_alpha(43,34,19,accent,36);
+ label(38,27,"M",0.72f,ink);
+ clipped(66,20,"MAIZO",0.72f,ink,8);
+ char sub[48];
+ int count=library_total(l,u->system,"",0);
+ snprintf(sub,sizeof(sub),"%s  ·  %d %s",sys_names[u->system],count,
+          count==1?"jogo":"jogos");
+ clipped(66,40,sub,0.54f,muted,30);
+ for(int k=0;k<SYSTEM_COUNT;k++){
+  float x=238+k*30;
+  int selected=(int)u->system==k;
+  if(selected){
+   disc_alpha((int)x+14,32,17,accent,52);
+   rounded_alpha(x+4,52,20,3,accent,225);
+  }
+  Game icon;platform_game(&icon,k,1);
+  if(!cover_draw_icon(&icon,x+2,18,24,28))
+   clipped(x+3,26,sys_short[k],0.50f,selected?accent:muted,5);
+ }
+ /* Status cluster, right-aligned like the Xbox clock area. */
+ disc(522,32,4,u->storage_usb?0xff70ddaau:0xff5a6a5eu);
+ clipped(530,25,"USB",0.54f,u->storage_usb?ink:muted,4);
+ disc(566,32,4,u->storage_sd?0xff70ddaau:0xff5a6a5eu);
+ clipped(574,25,"SD",0.54f,u->storage_sd?ink:muted,3);
+ rounded_alpha(596,22,30,20,accent,c->video_backend?210:70);
+ clipped(601,26,c->video_backend?"GX":"VI",0.54f,
+         c->video_backend?0xff0a1710u:ink,3);
+}
+
+static void xbox_tile_shadow(float x,float y,float w,float h){
+ rounded_alpha(x+3,y+6,w,h,0xff010403u,120);
+}
+
+/* Square game tile, cover filling the whole tile, name on a dark
+ * strip at the bottom (focused tile only, like Xbox). */
+static void xbox_game_tile(const State*u,const Library*l,int pos,
+                           float x,float y,float s,int focused){
+ const Game*g=game_at(u,l,0,pos);
+ xbox_tile_shadow(x,y,s,s);
+ if(focused)glow_frame(x,y,s,s,accent,(unsigned)u->frame);
+ if(!g||!cover_draw_fill(g,x,y,s,s)){
+  if(g)modern_cover_fallback(g,x,y,s,s);
+  else rounded(x,y,s,s,card);
+ }
+ if(focused){
+  rounded_alpha(x,y+s-34,s,34,0xff020604u,178);
+  clipped(x+10,y+s-26,g?g->name:"SEM TITULO",0.68f,ink,24);
+  rounded_alpha(x,y,s,2,0xffeaffeeu,70);
+ }
+ if(g&&g->favorite)disc((int)(x+s-12),(int)(y+12),4,accent);
+}
+
+/* Square platform tile (empty-library shelf + system shortcuts). */
+static void xbox_platform_tile(int sys,float x,float y,float s,int focused){
+ Game icon;platform_game(&icon,sys,0);
+ xbox_tile_shadow(x,y,s,s);
+ if(focused)glow_frame(x,y,s,s,accent,0);
+ if(!cover_draw_fill(&icon,x,y,s,s)){
+  rounded(x,y,s,s,card);
+  clipped(x+10,y+s*0.42f,sys_short[sys],0.90f,ink,6);
+ }
+ maizo_video_rect_alpha(x,y+s-26,s,26,0xff020604u,150);
+ clipped(x+8,y+s-19,sys_short[sys],0.56f,ink,8);
+}
+
+/* Wide second-row card: art or solid tint, glyph, label bottom-left. */
+static void xbox_card(const Game*art_game,float x,const char*glyph,
+                      const char*title,const char*detail,unsigned tint){
+ float y=XB_CARD_Y,w=140,h=XB_CARD_H;
+ xbox_tile_shadow(x,y,w,h);
+ if(!art_game||!cover_draw_fill(art_game,x,y,w,h)){
+  quad(x,y,w,h,mix_rgb(0xff0a1710u,tint,66),mix_rgb(0xff0a1710u,tint,30));
+  disc_alpha((int)(x+w-36),(int)(y+30),34,tint,26);
+ }
+ maizo_video_rect_alpha(x,y+h-46,w,46,0xff020604u,158);
+ disc_alpha((int)(x+24),(int)(y+26),17,tint,54);
+ clipped(x+17,y+18,glyph,0.66f,ink,4);
+ clipped(x+10,y+h-38,title,0.62f,ink,22);
+ clipped(x+10,y+h-18,detail,0.50f,muted,26);
+}
+
+/* Title block in the open fanart area above the small tiles. */
+static void xbox_title_block(const char*title,const char*line1,
+                             const char*line2){
+ title_text(232,118,title,0.98f,ink);
+ if(line1)clipped(234,150,line1,0.62f,muted,44);
+ if(line2)clipped(234,172,line2,0.62f,accent,44);
+}
+
+/* Home (layout MODERNO): Xbox dashboard. Left/right picks the game,
+ * up/down or L/R changes platform (main.c), A starts, Y library. */
+static void shelf_dashboard(const State*u,const Library*l,const Config*c){
  const int system=(int)u->system;
  int count=library_total(l,u->system,"",0);
  int selected=u->selected;
  if(selected<0)selected=0;
  if(count>0&&selected>=count)selected=count-1;
- if(motion_system!=system){
-  motion_system=system;motion_selection=selected;
- }else if(motion_selection!=selected){
-  motion_selection=selected;
- }
- title_text(34,76,"Sua biblioteca",1.24f,ink);
- clipped(37,103,sys_names[system],0.68f,muted,44);
+ const Game*g=count>0?game_at(u,l,0,selected):NULL;
+ xbox_backdrop(u,c,g);
 
- /* Selected platform: stable console-style hero, inspired by the ORIGINAL
-  * platform selector but rebuilt with a quieter, minimal frame. */
- glass(32,124,176,178,accent,196);
- disc_alpha(168,152,44,accent,22);
- glow_frame(54,142,132,112,accent,(unsigned)u->frame);
- art(u,l,1,system,54,142,132,112);
- title_text(47,258,sys_names[system],0.66f,ink);
- char platform_meta[32];
- snprintf(platform_meta,sizeof(platform_meta),"%02d  /  %02d",
-          system+1,SYSTEM_COUNT);
- clipped(48,280,platform_meta,0.54f,accent,12);
- unsigned ready=module_available((System)system);
- disc(190,286,4,ready?0xff70ddaau:0xffdf9b83u);
- clipped(132,284,ready?"NUCLEO PRONTO":"NUCLEO AUSENTE",
-         0.48f,ready?0xff9ae9bau:0xffe0ab99u,19);
-
- glass(220,124,388,178,accent,172);
- clipped(238,139,"JOGOS RECENTES",0.58f,muted,20);
-
- if(count<=0){
-  rounded_alpha(238,158,350,120,0xff17301eu,150);
-  art(u,l,1,system,258,174,78,104);
-  title_text(352,184,"Nenhum titulo ainda",0.82f,ink);
-  clipped(354,215,"Adicione jogos no USB ou SD.",0.58f,muted,34);
-  clipped(354,236,"A abre esta biblioteca.",0.58f,muted,34);
- }else{
-  static const float rail_x[5]={238,310,382,454,526};
-  static const int rail_delta[5]={-2,-1,0,1,2};
-  for(int slot=0;slot<5;slot++){
-   int pos=(selected+rail_delta[slot]+count)%count;
-   int duplicate=0;
-   for(int prior=0;prior<slot;prior++)
-    if((selected+rail_delta[prior]+count)%count==pos){duplicate=1;break;}
-   if(duplicate)continue;
-   int index=library_visible(l,u->system,"",0,pos);
-   if(index<0||index>=l->count)continue;
-   const Game*g=&l->games[index];
-   int is_first=rail_delta[slot]==0;
-   float x=rail_x[slot];
-   float y=is_first?164.0f:174.0f;
-   float w=is_first?82.0f:68.0f,h=is_first?118.0f:108.0f;
-   if(is_first){
-    glow_frame(x,y,w,h,accent,(unsigned)u->frame);
-   }else{
-    rounded_alpha(x+2,y+3,w,h,0xff020604u,96);
-   }
-   rounded_alpha(x,y,w,h,0xff102018u,220);
-   float art_x=x+4,art_y=y+4,art_w=w-8,art_h=h-22;
-   if(!cover_draw_tilted(g,art_x,art_y,art_w,art_h,
-                         (float)rail_delta[slot]*3.0f))
-    modern_cover_fallback(g,art_x,art_y,art_w,art_h);
-   if(is_first)cover_reflection(g,art_x,y+h+3,art_w);
-   rounded_alpha(x+3,y+h-17,w-6,14,0xff061109u,192);
-   clipped(x+5,y+h-12,g->name,is_first?0.40f:0.36f,
-           is_first?ink:muted,is_first?12:10);
+ if(g){
+  xbox_game_tile(u,l,selected,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1);
+  for(int slot=0;slot<4;slot++){
+   float x=232+slot*96;
+   if(slot<count-1)
+    xbox_game_tile(u,l,(selected+slot+1)%count,x,XB_SMALL_Y,XB_SMALL_S,0);
+   else
+    xbox_platform_tile((system+slot+1)%SYSTEM_COUNT,x,XB_SMALL_Y,XB_SMALL_S,0);
   }
+ }else{
+  /* Empty system: the platform itself is the big Xbox tile. */
+  Game icon;platform_game(&icon,system,0);
+  xbox_tile_shadow(XB_BIG_X,XB_BIG_Y,XB_BIG_S,XB_BIG_S);
+  glow_frame(XB_BIG_X,XB_BIG_Y,XB_BIG_S,XB_BIG_S,accent,(unsigned)u->frame);
+  if(!cover_draw_fill(&icon,XB_BIG_X,XB_BIG_Y,XB_BIG_S,XB_BIG_S))
+   rounded(XB_BIG_X,XB_BIG_Y,XB_BIG_S,XB_BIG_S,card);
+  maizo_video_rect_alpha(XB_BIG_X,XB_BIG_Y+XB_BIG_S-64,XB_BIG_S,64,
+                         0xff020604u,186);
+  clipped(XB_BIG_X+10,XB_BIG_Y+XB_BIG_S-56,"Nenhum titulo ainda",0.66f,ink,24);
+  clipped(XB_BIG_X+10,XB_BIG_Y+XB_BIG_S-34,
+          l->scanning?"Indexando USB/SD...":"Adicione jogos no USB ou SD",
+          0.54f,muted,30);
+  clipped(XB_BIG_X+10,XB_BIG_Y+XB_BIG_S-16,"A abre esta biblioteca",
+          0.54f,accent,26);
+  for(int slot=0;slot<4;slot++)
+   xbox_platform_tile((system+slot+1)%SYSTEM_COUNT,232+slot*96,
+                      XB_SMALL_Y,XB_SMALL_S,0);
  }
- modern_feature_tile(32,318,280,108,0xff12331du,0xff53d878u,
-                     "Meus jogos e apps","Biblioteca completa","Y");
- modern_feature_tile(326,318,282,108,0xff133223u,0xff83c7a0u,
-                     "Configuracoes do nucleo","Opcoes deste console","START");
+
+ char line1[64],line2[64];
+ int ready=module_available((System)system);
+ snprintf(line1,sizeof(line1),"%d %s  ·  %s",count,
+          count==1?"jogo":"jogos",ready?"Nucleo pronto":"Nucleo ausente");
+ snprintf(line2,sizeof(line2),"%02d / %02d  ·  Cima/Baixo troca a plataforma",
+          system+1,SYSTEM_COUNT);
+ xbox_title_block(sys_names[system],line1,line2);
+
+ int next=(system+1)%SYSTEM_COUNT;
+ Game next_icon;platform_game(&next_icon,next,0);
+ xbox_card(g,28,"Y","Meus jogos e apps","Biblioteca completa",accent);
+ xbox_card(NULL,177,"S","Configuracoes","Opcoes deste console",accent);
+ xbox_card(NULL,326,"C","Central de capas","START > Gerenciar capas",accent);
+ xbox_card(&next_icon,475,sys_short[next],sys_names[next],
+           "Proxima plataforma",accent);
 }
+
+/* Library (layout MODERNO): same Xbox dashboard, focused game big,
+ * next games small, actions as wide cards. A opens, Y details,
+ * X search, Z home, START options (main.c). */
+static void dashboard(const State*u,const Library*l,const Config*c){
+ int n=count_items(u,l,0);
+ if(n<=0)return;
+ int focused=u->selected;
+ if(focused<0)focused=0;
+ if(focused>=n)focused=n-1;
+ const Game*g=game_at(u,l,0,focused);
+ xbox_backdrop(u,c,g);
+
+ xbox_game_tile(u,l,focused,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1);
+ for(int slot=0;slot<4;slot++){
+  float x=232+slot*96;
+  if(slot<n-1)
+   xbox_game_tile(u,l,(focused+slot+1)%n,x,XB_SMALL_Y,XB_SMALL_S,0);
+  else
+   xbox_platform_tile(((int)u->system+slot+1)%SYSTEM_COUNT,x,
+                      XB_SMALL_Y,XB_SMALL_S,0);
+ }
+
+ char line1[80],line2[80];
+ int ready=module_available(u->system);
+ if(g&&g->year)
+  snprintf(line1,sizeof(line1),"%s  ·  %u  ·  %s",sys_names[u->system],
+           (unsigned)g->year,g->region[0]?g->region:"--");
+ else
+  snprintf(line1,sizeof(line1),"%s  ·  %d %s",sys_names[u->system],n,
+           n==1?"item":"itens");
+ if(u->search[0])
+  snprintf(line2,sizeof(line2),"Busca: %s  ·  %s",u->search,
+           ready?"Pronto para iniciar":"Modulo ausente");
+ else
+  snprintf(line2,sizeof(line2),"%s%s",ready?"Pronto para iniciar":"Modulo ausente",
+           g&&g->favorite?"  ·  Favorito":"");
+ xbox_title_block(g?g->name:"SEM TITULO",line1,line2);
+
+ xbox_card(g,28,"Y","Detalhes do jogo","Capa, dados e opcoes",accent);
+ xbox_card(NULL,177,"X","Buscar","Procurar na biblioteca",accent);
+ xbox_card(NULL,326,"S","Opcoes do sistema","START > Configuracoes",accent);
+ xbox_card(NULL,475,"B","Voltar","Home do Maizo",accent);
+}
+
 static void no_items(const State*u,const Library*l){
  if(modern_typography){
   panel(38,137,564,266,surface);
@@ -960,13 +1023,14 @@ static void no_items(const State*u,const Library*l){
  if(u->storage_usb)label(75,332,"USB PRONTO. SD TAMBEM E SUPORTADO.",0.92f,0xff9fd7b0u);
 }
 static void catalog(const State*u,const Library*l,const Config*c,int home){
- if(home&&layout_of(c)==2){shelf_dashboard(u,l);return;}
+ if(home&&layout_of(c)==2){shelf_dashboard(u,l,c);return;}
+ if(!home&&layout_of(c)==2&&count_items(u,l,0)>0){dashboard(u,l,c);return;}
  /* Shared title and live storage status on BOTH home and game libraries. */
  section_title(u,l,c,home);
  if(!count_items(u,l,home)){no_items(u,l);return;}
  switch(layout_of(c)){
   case 1:split_list(u,l,home);break;
-  case 2:dashboard(u,l);break;
+  case 2:dashboard(u,l,c);break;
   case 3:carousel(u,l,home);break;
   default:grid(u,l,c,home);break;
  }
@@ -1352,13 +1416,15 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  }
  footer(u,c);
  page_transition(u);
- if(modern_typography||u->in_system){
+ if(c->layout==2&&(u->page==PAGE_HOME||u->page==PAGE_LIBRARY)){
+  xbox_topbar(u,l,c);
+ }else if(modern_typography||u->in_system){
   if(topbar_phase<8)topbar_phase++;
   topbar(u,l,hid);
  }
  else topbar_phase=0;
- /* LAST overlay pass: independent of page, modal and tab animation. */
- brand_overlay();
+ /* No extra brand overlay: the topbar already carries the single
+  * MAIZO mark (the old overlay duplicated it on the left). */
  maizo_video_present();
 }
 static s16 ui_sfx_samples[3][1024*2] __attribute__((aligned(32)));

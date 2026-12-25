@@ -141,13 +141,14 @@ static void inspect_cover_library(void){
  * navigating between covers on real storage. */
 static unsigned cover_cycle=0;
 static const char *icon_codes[SYSTEM_COUNT]={
- "IWII","IGC","IPS1","ISNES","INES","IGBA","IGB","IMEDIA","IHB"
+ "IWII","IGC2","IPS1","ISNES","INES","IGBA","IGB","IMEDIA","IHB"
 };
 static void prefetch_covers(void){
  if(!media_ready)return;
  unsigned round=cover_cycle++;
  if(state.page==PAGE_HOME){
-  static const int offsets[5]={0,-1,1,-2,2};
+  /* Xbox row shows the focused game plus the next four tiles. */
+  static const int offsets[5]={0,1,2,3,4};
   unsigned system=(round/6u)%SYSTEM_COUNT;
   if(round%6u==0){
    Game icon={0};icon.system=(System)system;
@@ -177,9 +178,11 @@ static void prefetch_covers(void){
   }
   int n=total();if(n<=0)return;
   static const int offsets[]={0,-1,1,-2,2,-3,3};
+  static const int xbox_offsets[5]={0,1,2,3,4};
   int pos=state.selected;
   if(config.layout==0)pos=state.scroll+(int)(round%8);
-  else if(config.layout==2||config.layout==3)pos+=offsets[round%5];
+  else if(config.layout==2)pos+=xbox_offsets[round%5];
+  else if(config.layout==3)pos+=offsets[round%5];
   else pos+=offsets[round%7];
   if(pos<0||pos>=n)return;
   int idx=library_visible(&library_state,state.system,state.search,0,pos);

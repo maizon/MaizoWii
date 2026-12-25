@@ -33,8 +33,9 @@ def background():
     return canvas
 
 def portrait(name):
-    if name == "IGC":
+    if name == "IGC2":
         # A native vector drawing of the GAMECUBE home console.
+        # Versioned key: stale IGC.gxt files on user media showed a handheld.
         # The upstream "NGC" image in series_trimui showed a handheld:
         # never download that ambiguous image for the GameCube carousel.
         im = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
@@ -119,7 +120,7 @@ def main():
     p.add_argument("--out", type=Path, required=True, help="Output maizo/covers folder")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    for code in ("IWII", "IGC", "IHB", *ICONS):
+    for code in ("IWII", "IGC2", "IHB", *ICONS):
         for transparent in (False,True):
             asset=("T" if transparent else "I")+code[1:]
             dest = args.out / (asset + ".gxt")
