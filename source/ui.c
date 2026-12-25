@@ -1443,7 +1443,20 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   disc(84,164,19,mix_rgb(0xff0c1a11u,accent,90));
   label(79,156,"!",0.80f,ink);
   title_text(118,142,"AVISO MAIZO",1.10f,ink);
-  clipped(50,202,u->info,0.66f,muted,72);
+  { /* word-wrap the message: long notices must not lose their tail */
+   char buf[160];snprintf(buf,sizeof(buf),"%s",u->info);
+   char *p=buf;
+   for(int line=0;line<3&&*p;line++){
+    if((int)strlen(p)<=68){clipped(50,202+line*22,p,0.66f,muted,72);break;}
+    char *cut=p+68;
+    while(cut>p&&*cut!=' ')cut--;
+    if(cut==p)cut=p+68;
+    char saved=*cut;*cut=0;
+    clipped(50,202+line*22,p,0.66f,muted,72);
+    *cut=saved;p=cut+1;
+    while(*p==' ')p++;
+   }
+  }
   rounded_alpha(50,242,252,30,accent,44);
   rounded_alpha(51,243,250,28,0xff08130cu,150);
   label(66,250,"APERTE A OU B PARA VOLTAR",0.62f,accent);

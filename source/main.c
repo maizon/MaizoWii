@@ -219,6 +219,7 @@ static void change_system(int diff){
  state.settings_row=0;
 }
 static void close_settings(void){
+ state.reset_armed=0;
  if(state.settings_for_game){
   int idx=state.detail;
   int ok=idx>=0 && idx<library_state.count &&
@@ -414,9 +415,11 @@ static void reindex_library(void){
  if(media_ready)library_begin(&library_state);
  else library_end(&library_state);
  state.selected=state.scroll=0;
+ state.search[0]=0;state.favorites=0;state.settings_for_game=0;
 }
 static void open_covers(int global){
  state.settings_global=global;
+ if(global)state.settings_row=15;
  state.covers_row=0;
  state.covers_mask=global?0x7fu:(1u<<state.system);
  state.covers_mode=0;
@@ -600,6 +603,7 @@ static void handle(const Input*i){
   return;
  }
  if(state.page==PAGE_INFO){
+  if(i->back)state.reset_armed=0; /* B really cancels the reset */
   if(i->back||i->accept)state.page=state.info_return;
   return;
  }
@@ -666,6 +670,9 @@ static void handle(const Input*i){
  }
  if(state.page==PAGE_SETTINGS){
   System scope=state.settings_global?SYSTEM_COUNT:state.system;
+  if(state.settings_row<0)state.settings_row=0;
+  if(state.settings_row>=settings_count(scope))
+   state.settings_row=settings_count(scope)-1;
   if(state.tv_preview_pending){
    if(state.settings_global&&settings_is_tv_standard(scope,state.settings_row)&&i->accept){
     state.tv_preview_pending=0;state.video_preview_frames=0;
@@ -685,13 +692,13 @@ static void handle(const Input*i){
   if(i->refresh){state.page=PAGE_HID;return;}
   if(i->settings){close_settings();return;}
   int min_row=state.settings_global?0:2;
-  if(i->up&&state.settings_row>min_row)state.settings_row--;
-  if(i->down&&state.settings_row<settings_count(scope)-1)state.settings_row++;
+  if(i->up&&state.settings_row>min_row){state.settings_row--;state.reset_armed=0;}
+  if(i->down&&state.settings_row<settings_count(scope)-1){state.settings_row++;state.reset_armed=0;}
   if(i->page_up)state.settings_row=min_row;
   if(i->page_down)state.settings_row=settings_count(scope)-1;
   /* Per-system list hides the calibration row (it lives in general
    * options); step over it so focus never lands on a hidden row. */
-  if(!state.settings_global&&!state.settings_for_game &&
+  if(!state.settings_global &&
      state.settings_row==settings_count(scope)-2)
    state.settings_row+=(i->up||i->page_up?-1:1);
   if(i->left)option_change(-1);
@@ -794,7 +801,7 @@ static void handle(const Input*i){
     pos=(pos+n+(i->left?-1:1))%n;
     int idx=library_visible(&library_state,state.system,state.search,
                             state.favorites,pos);
-    if(idx>=0){state.detail=idx;state.selected=pos;}
+    if(idx>=0){state.detail=idx;state.selected=pos;config_game_load(&state.game_config,&config,&library_state.games[idx]);}
    }
    return;
   }
