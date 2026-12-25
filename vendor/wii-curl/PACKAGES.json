@@ -1,0 +1,17 @@
+{
+ "wii-curl-8.12.1-1-any.pkg.tar.gz": {
+  "sha256": "8d2b952cbbd80532f7ffe1927a5593940f50c65451015e963d7ca1d4dfeefdbe",
+  "bytes": 598091,
+  "url": "https://github.com/AndrewPiroli/wii-curl/releases/download/c8.12.1%2Bm3.6.2/wii-curl-8.12.1-1-any.pkg.tar.gz"
+ },
+ "libwiisocket-0.1-1-any.pkg.tar.gz": {
+  "sha256": "7116ae86cbc6bfba4a54dffbd0c57aecdddced22d1aab103b5b6ab475c0aef0a",
+  "bytes": 118485,
+  "url": "https://github.com/AndrewPiroli/wii-curl/releases/download/c8.12.1%2Bm3.6.2/libwiisocket-0.1-1-any.pkg.tar.gz"
+ },
+ "wii-mbedtls-3.6.2-2-any.pkg.tar.gz": {
+  "sha256": "8c363f88b0c95103758f290db832504f7384ed0ebb6eed689b793b80dcf014cc",
+  "bytes": 1014195,
+  "url": "https://github.com/AndrewPiroli/wii-curl/releases/download/c8.12.1%2Bm3.6.2/wii-mbedtls-3.6.2-2-any.pkg.tar.gz"
+ }
+}
