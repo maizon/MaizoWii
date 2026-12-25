@@ -358,7 +358,7 @@ MGC_OVERLAY_STEPS = [
     ["tools/test_v11_runtime.py"],
     ["tools/test_v11_media.py"],
     ["tools/integrate_x360.py", "source"],
-    ["tools/test_x360.py", "source"],
+    ["tools/test_x360.py"],
 ]
 
 
