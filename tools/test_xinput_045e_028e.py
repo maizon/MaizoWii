@@ -51,6 +51,7 @@ class Xbox360XInputTests(unittest.TestCase):
         self.assertIn("mh_x360_axis(d[7])", hid)
         self.assertIn("mh_x360_axis(d[9])", hid)
         self.assertIn("scaled=(v*96)/127", hid)
+        self.assertIn("mh_ry[chan]=-mh_x360_axis(d[13]);\\n  mh_report_buttons[chan]=mask;", hid)
         self.assertIn("d[4]>=30", hid)
         self.assertIn("d[5]>=30", hid)
         self.assertIn("it->bInterfaceSubClass!=0x5D", hid)
