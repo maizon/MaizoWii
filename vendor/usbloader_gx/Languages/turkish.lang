@@ -1,0 +1,2561 @@
+# USB Loader GX language source file.
+# turkish.lang - r1282
+# don't delete/change this line (é).
+msgid ""
+msgstr ""
+"Project-Id-Version: USB Loader GX\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-06-25 09:00+0100\n"
+"PO-Revision-Date: 2025-06-25 09:00+0100\n"
+"Last-Translator: GPT-4o\n"
+"Language-Team: Turkish\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid " could not be downloaded."
+msgstr " indirilemedi."
+
+msgid " has been saved, but you might need to edit some cheats from a computer."
+msgstr " kaydedildi, ancak bazı hileleri bir bilgisayardan düzenlemeniz gerekebilir."
+
+msgid " is not on the server."
+msgstr " sunucuda yok."
+
+#, c-format
+msgid "%i WAD file(s) not processed!"
+msgstr "%i WAD dosyası işlenmedi!"
+
+#, c-format
+msgid "%i WAD found."
+msgstr "%i WAD bulundu."
+
+#, c-format
+msgid "%i files not found on the server!"
+msgstr "Sunucuda %i dosya bulunamadı!"
+
+#, c-format
+msgid "%s only accepts GameCube backups in ISO format."
+msgstr "%s yalnızca ISO formatında GameCube yedeklerini kabul eder."
+
+#, c-format
+msgid "%s requires AHB access! Please launch USB Loader GX from HBC or from an updated channel or forwarder."
+msgstr "%s AHB erişimi gerektirir! Lütfen USB Loader GX'i HBC'den veya güncellenmiş bir kanaldan veya yönlendiriciden başlatın."
+
+msgid "--==       Devolution"
+msgstr "--==       Devolution"
+
+msgid "--==       Nintendont"
+msgstr "--==       Nintendont"
+
+msgid "--==   DIOS MIOS (Lite)"
+msgstr "--==   DIOS MIOS (Lite)"
+
+msgid "--==  DM(L) + Nintendont"
+msgstr "--==  DM(L) + Nintendont"
+
+msgid "/\\/\\"
+msgstr "/\\/\\"
+
+msgid "0 (Everyone)"
+msgstr "0 (Herkes)"
+
+msgid "1"
+msgstr "1"
+
+msgid "1 (Child 7+)"
+msgstr "1 (Çocuk 7+)"
+
+msgid "1 hour"
+msgstr "1 saat"
+
+msgid "10 min"
+msgstr "10 dk"
+
+msgid "2"
+msgstr "2"
+
+msgid "2 (Teen 12+)"
+msgstr "2 (Genç 12+)"
+
+msgid "20 min"
+msgstr "20 dk"
+
+msgid "2D Cover Path"
+msgstr "2D Kapak Yolu"
+
+msgid "3"
+msgstr "3"
+
+msgid "3 (Mature 16+)"
+msgstr "3 (Yetişkin 16+)"
+
+msgid "3 min"
+msgstr "3 dk"
+
+msgid "30 min"
+msgstr "30 dk"
+
+msgid "3D Cover Path"
+msgstr "3D Kapak Yolu"
+
+msgid "3D Covers"
+msgstr "3D Kapaklar"
+
+msgid "4"
+msgstr "4"
+
+msgid "4 (Adults Only 18+)"
+msgstr "4 (Yalnızca Yetişkinler 18+)"
+
+msgid "480p Pixel Fix Patch"
+msgstr "480p Piksel Düzeltme Yaması"
+
+msgid "5 min"
+msgstr "5 dk"
+
+msgid "=== GameCube Settings"
+msgstr "=== GameCube Ayarları"
+
+msgid "AUTO"
+msgstr "OTOMATİK"
+
+msgid "AXNextFrame"
+msgstr "AXSonrakiKare"
+
+msgid "Add category"
+msgstr "Kategori ekle"
+
+msgid "Adjust Overscan X"
+msgstr "Overscan X'i Ayarla"
+
+msgid "Adjust Overscan Y"
+msgstr "Overscan Y'yi Ayarla"
+
+msgid "After zoom"
+msgstr "Yakınlaştırmadan sonra"
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "All Partitions"
+msgstr "Tüm Bölümler"
+
+msgid "All WAD files processed successfully."
+msgstr "Tüm WAD dosyaları başarıyla işlendi."
+
+msgid "All files extracted."
+msgstr "Tüm dosyalar çıkarıldı."
+
+msgid "All images downloaded successfully."
+msgstr "Tüm görüntüler başarıyla indirildi."
+
+msgid "All the features of USB Loader GX are unlocked."
+msgstr "USB Loader GX'in tüm özellikleri kilitsiz."
+
+msgid "AltWFC"
+msgstr "AltWFC"
+
+msgid "Alternate DOL"
+msgstr "Alternatif DOL"
+
+msgid "An example file was created here:"
+msgstr "Burada bir örnek dosya oluşturuldu:"
+
+msgid "Animation Start"
+msgstr "Animasyon Başlangıcı"
+
+msgid "App Language"
+msgstr "Uygulama Dili"
+
+msgid "Apply"
+msgstr "Uygula"
+
+msgid "Apr"
+msgstr "Nis"
+
+msgid "Are You Sure You Want to Install on SD?"
+msgstr "SD'ye yüklemek istediğinizden emin misiniz?"
+
+msgid "Are you really sure you want to delete all selected games from the SD card?"
+msgstr "Seçilen tüm oyunları SD karttan silmek istediğinizden emin misiniz?"
+
+msgid "Are you sure you want to delete this category?"
+msgstr "Bu kategoriyi silmek istediğinizden emin misiniz?"
+
+msgid "Are you sure you want to import game categories from WiiTDB?"
+msgstr "Oyun kategorilerini WiiTDB'den içe aktarmak istediğinizden emin misiniz?"
+
+msgid "Are you sure you want to lock USB Loader GX?"
+msgstr "USB Loader GX'i kilitlemek istediğinizden emin misiniz?"
+
+msgid "Are you sure you want to redownload everything?"
+msgstr "Her şeyi yeniden indirmek istediğinizden emin misiniz?"
+
+msgid "Are you sure you want to reset?"
+msgstr "Sıfırlamak istediğinizden emin misiniz?"
+
+msgid "Are you sure?"
+msgstr "Emin misiniz?"
+
+msgid "Ask"
+msgstr "Sor"
+
+msgid "Aspect Ratio"
+msgstr "En Boy Oranı"
+
+msgid "Attention!"
+msgstr "Dikkat!"
+
+msgid "Attention: All savegames will be deleted."
+msgstr "Dikkat: Tüm kayıtlı oyunlar silinecek."
+
+msgid "Aug"
+msgstr "Ağu"
+
+msgid "Author(s):"
+msgstr "Yazar(lar):"
+
+msgid "Auto"
+msgstr "Otomatik"
+
+msgid "Auto Boot"
+msgstr "Otomatik Başlatma"
+
+msgid "AutoInit Network"
+msgstr "Ağ Otomatik Başlatma"
+
+msgid "Autoboot Discs"
+msgstr "Diskleri Otomatik Başlat"
+
+msgid "Autoboot Discs Delay"
+msgstr "Diskleri Otomatik Başlatma Gecikmesi"
+
+msgid "BBA Emulation"
+msgstr "BBA Emülasyonu"
+
+msgid "BBA Net Profile"
+msgstr "BBA Ağ Profili"
+
+msgid "BCA Codes Path"
+msgstr "BCA Kodları Yolu"
+
+msgid "Back"
+msgstr "Geri"
+
+msgid "Back to HBC or Wii Menu"
+msgstr "HBC veya Wii Menüsüne Dön"
+
+msgid "Background Music"
+msgstr "Arka Plan Müziği"
+
+msgid "Banner Animation"
+msgstr "Afiş Animasyonu"
+
+msgid "Banner On Channels"
+msgstr "Kanallarda Afiş"
+
+msgid "Banner Settings"
+msgstr "Afiş Ayarları"
+
+msgid "Banner grid layout is only available with AHBPROT! Please consider installing new HBC version."
+msgstr "Afiş ızgara düzeni yalnızca AHBPROT ile kullanılabilir! Lütfen yeni HBC sürümünü yüklemeyi düşünün."
+
+msgid "Banner window is only available with AHBPROT! Please consider installing new HBC version."
+msgstr "Afiş penceresi yalnızca AHBPROT ile kullanılabilir! Lütfen yeni HBC sürümünü yüklemeyi düşünün."
+
+msgid "Big thanks to:"
+msgstr "Büyük teşekkürler:"
+
+msgid "Block Banner Settings"
+msgstr "Afiş Ayarlarını Engelle"
+
+msgid "Block Categories Menu"
+msgstr "Kategoriler Menüsünü Engelle"
+
+msgid "Block Categories Modify"
+msgstr "Kategorileri Değiştirmeyi Engelle"
+
+msgid "Block Cover Downloads"
+msgstr "Kapak İndirmelerini Engelle"
+
+msgid "Block Custom Paths"
+msgstr "Özel Yolları Engelle"
+
+msgid "Block GUI Settings"
+msgstr "GUI Ayarlarını Engelle"
+
+msgid "Block Game Install"
+msgstr "Oyun Kurulumunu Engelle"
+
+msgid "Block Game Settings"
+msgstr "Oyun Ayarlarını Engelle"
+
+msgid "Block Game Sources Button"
+msgstr "Oyun Kaynakları Düğmesini Engelle"
+
+msgid "Block Game Type Button"
+msgstr "Oyun Türü Düğmesini Engelle"
+
+msgid "Block Global Settings"
+msgstr "Genel Ayarları Engelle"
+
+msgid "Block HBC Menu"
+msgstr "HBC Menüsünü Engelle"
+
+msgid "Block HBC Title Launcher"
+msgstr "HBC Başlık Başlatıcısını Engelle"
+
+msgid "Block Hard Drive Settings"
+msgstr "Sabit Disk Ayarlarını Engelle"
+
+msgid "Block IOS Reload"
+msgstr "IOS Yeniden Yüklemeyi Engelle"
+
+msgid "Block Loader Layout Button"
+msgstr "Yükleyici Düzeni Düğmesini Engelle"
+
+msgid "Block Loader Settings"
+msgstr "Yükleyici Ayarlarını Engelle"
+
+msgid "Block Miscellaneous Settings"
+msgstr "Çeşitli Ayarları Engelle"
+
+msgid "Block Parental Settings"
+msgstr "Ebeveyn Ayarlarını Engelle"
+
+msgid "Block Priiloader Override"
+msgstr "Priiloader Geçersiz Kılmayı Engelle"
+
+msgid "Block Reset Settings"
+msgstr "Sıfırlama Ayarlarını Engelle"
+
+msgid "Block SD Card Mode Button"
+msgstr "SD Kart Modu Düğmesini Engelle"
+
+msgid "Block Sound Settings"
+msgstr "Ses Ayarlarını Engelle"
+
+msgid "Block Theme Menu"
+msgstr "Tema Menüsünü Engelle"
+
+msgid "Block Update Menu"
+msgstr "Güncelleme Menüsünü Engelle"
+
+msgid "Boot Content"
+msgstr "İçeriği Başlat"
+
+msgid "Boot Neek System Menu"
+msgstr "Neek Sistem Menüsünü Başlat"
+
+msgid "Boot?"
+msgstr "Başlat?"
+
+msgid "Both"
+msgstr "Her ikisi"
+
+msgid "Both Ports"
+msgstr "Her iki Bağlantı Noktası"
+
+msgid "CC Rumble"
+msgstr "CC Titreşim"
+
+msgid "Cache BNR Files"
+msgstr "BNR Dosyalarını Önbelleğe Al"
+
+msgid "Cache BNR Files Path"
+msgstr "BNR Dosyaları Yolu"
+
+msgid "Cache Path"
+msgstr "Önbellek Yolu"
+
+msgid "Cache Titles"
+msgstr "Başlıkları Önbelleğe Al"
+
+msgid "Can't be formatted"
+msgstr "Biçimlendirilemiyor"
+
+msgid "Can't create directory"
+msgstr "Dizin oluşturulamıyor"
+
+#, c-format
+msgid "Can't create file: %s"
+msgstr "Dosya oluşturulamıyor: %s"
+
+msgid "Can't delete:"
+msgstr "Silinemiyor:"
+
+msgid "Can't mount or unknown disc format."
+msgstr "Bağlanamıyor veya bilinmeyen disk formatı."
+
+#, c-format
+msgid "Can't open file for write: %s"
+msgstr "Yazma için dosya açılamıyor: %s"
+
+#, c-format
+msgid "Can't open file: %s"
+msgstr "Dosya açılamıyor: %s"
+
+#, c-format
+msgid "Can't read file: %s"
+msgstr "Dosya okunamıyor: %s"
+
+msgid "Can't write to destination."
+msgstr "Hedefe yazılamıyor."
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Categories"
+msgstr "Kategoriler"
+
+msgid "Categories:"
+msgstr "Kategoriler:"
+
+msgid "Change Play Path"
+msgstr "Oynatma Yolunu Değiştir"
+
+msgid "Channel Launcher"
+msgstr "Kanal Başlatıcı"
+
+msgid "Channel Path"
+msgstr "Kanal Yolu"
+
+msgid "Channels"
+msgstr "Kanallar"
+
+msgid "Cheat file is blank"
+msgstr "Hile dosyası boş"
+
+msgid "Clear"
+msgstr "Temizle"
+
+msgid "Click to download covers"
+msgstr "Kapakları indirmek için tıklayın"
+
+msgid "Click to view information"
+msgstr "Bilgileri görüntülemek için tıklayın"
+
+msgid "Clock"
+msgstr "Saat"
+
+msgid "Clock Scale Factor"
+msgstr "Saat Ölçek Faktörü"
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Code Download"
+msgstr "Kod İndir"
+
+#, c-format
+msgid "Coded by: %s"
+msgstr "Kodlayan: %s"
+
+msgid "Coding:"
+msgstr "Kodlama:"
+
+msgid "Console"
+msgstr "Konsol"
+
+msgid "Console Default"
+msgstr "Konsol Varsayılanı"
+
+msgid "Console Locked"
+msgstr "Konsol Kilitli"
+
+msgid "Console must be unlocked for this option."
+msgstr "Bu seçenek için konsolun kilidi açılmalıdır."
+
+msgid "Console must be unlocked to be able to use this."
+msgstr "Bunu kullanabilmek için konsolun kilidi açılmalıdır."
+
+msgid "Console should be unlocked to modify it."
+msgstr "Bunu değiştirmek için konsolun kilidi açılmalıdır."
+
+msgid "Continue"
+msgstr "Devam et"
+
+msgid "Continue To Install Game?"
+msgstr "Oyunu Yüklemeye Devam Et?"
+
+msgid "Continue?"
+msgstr "Devam et?"
+
+msgid "Control Level"
+msgstr "Kontrol Seviyesi"
+
+msgid "Copy"
+msgstr "Kopyala"
+
+msgid "Copying Canceled"
+msgstr "Kopyalama İptal Edildi"
+
+msgid "Copying GC game..."
+msgstr "GC oyunu kopyalanıyor..."
+
+msgid "Copying files..."
+msgstr "Dosyalar kopyalanıyor..."
+
+msgid "Correct Password"
+msgstr "Doğru Şifre"
+
+msgid "Could Not Open Disc"
+msgstr "Disk Açılamadı"
+
+msgid "Could not create GCT file"
+msgstr "GCT dosyası oluşturulamadı"
+
+#, c-format
+msgid "Could not create path: %s"
+msgstr "Yol oluşturulamadı: %s"
+
+msgid "Could not extract files for:"
+msgstr "Dosyalar çıkarılamadı:"
+
+msgid "Could not find info for this game in the wiitdb.xml."
+msgstr "wiitdb.xml dosyasında bu oyun için bilgi bulunamadı."
+
+msgid "Could not get free device space for game."
+msgstr "Oyun için boş cihaz alanı alınamadı."
+
+msgid "Could not initialize DIP module!"
+msgstr "DIP modülü başlatılamadı!"
+
+msgid "Could not initialize network. Timed out!"
+msgstr "Ağ başlatılamadı. Zaman aşımına uğradı!"
+
+msgid "Could not open disc"
+msgstr "Disk açılamadı"
+
+msgid "Could not open the WiiTDB.xml file."
+msgstr "WiiTDB.xml dosyası açılamadı."
+
+msgid "Could not open wiitdb.xml."
+msgstr "wiitdb.xml açılamadı."
+
+msgid "Could not save."
+msgstr "Kaydedilemedi."
+
+msgid "Could not write file."
+msgstr "Dosya yazılamadı."
+
+msgid "Could not write to:"
+msgstr "Yazılamadı:"
+
+msgid "Cover Action"
+msgstr "Kapak Eylemi"
+
+msgid "Cover Download"
+msgstr "Kapak İndir"
+
+msgid "Create"
+msgstr "Oluştur"
+
+msgid "Credits"
+msgstr "Katkıda Bulunanlar"
+
+msgid "Crop Overscan"
+msgstr "Overscan'ı Kırp"
+
+msgid "Current neek files are not neek2o. Game autoboot disabled."
+msgstr "Mevcut neek dosyaları neek2o değil. Oyun otomatik başlatma devre dışı bırakıldı."
+
+msgid "Custom"
+msgstr "Özel"
+
+msgid "Custom Address"
+msgstr "Özel Adres"
+
+msgid "Custom Banners"
+msgstr "Özel Afişler"
+
+msgid "Custom Game IOS"
+msgstr "Özel Oyun IOS"
+
+msgid "Custom Games IOS"
+msgstr "Özel Oyunlar IOS"
+
+msgid "Custom Paths"
+msgstr "Özel Yollar"
+
+msgid "Customs"
+msgstr "Özel"
+
+msgid "Customs/Original"
+msgstr "Özel/Orijinal"
+
+msgid "D Buttons"
+msgstr "D Düğmeleri"
+
+msgid "DOL Path"
+msgstr "DOL Yolu"
+
+msgid "Debug"
+msgstr "Hata Ayıklama"
+
+msgid "Debug Wait"
+msgstr "Hata Ayıklama Beklemesi"
+
+msgid "Debugger Paused Start"
+msgstr "Hata Ayıklayıcı Duraklatıldı Başlat"
+
+msgid "Dec"
+msgstr "Ara"
+
+msgid "Default"
+msgstr "Varsayılan"
+
+msgid "Default Settings"
+msgstr "Varsayılan Ayarlar"
+
+msgid "Deflicker Filter"
+msgstr "Titreşim Giderici Filtre"
+
+msgid "Delete"
+msgstr "Sil"
+
+msgid "Delete Cached Banner"
+msgstr "Önbelleğe Alınmış Afişi Sil"
+
+msgid "Delete Cheat GCT"
+msgstr "Hile GCT'yi Sil"
+
+msgid "Delete Cheat TXT"
+msgstr "Hile TXT'yi Sil"
+
+msgid "Delete Cover Artwork"
+msgstr "Kapak Resmini Sil"
+
+msgid "Delete Disc Artwork"
+msgstr "Disk Resmini Sil"
+
+msgid "Delete EmuNAND Saves"
+msgstr "EmuNAND Kayıtlarını Sil"
+
+msgid "Delete category"
+msgstr "Kategoriyi sil"
+
+msgid "Deleting directories..."
+msgstr "Dizinler siliniyor..."
+
+msgid "Deleting files..."
+msgstr "Dosyalar siliniyor..."
+
+msgid "Design:"
+msgstr "Tasarım:"
+
+msgid "Details"
+msgstr "Ayrıntılar"
+
+msgid "Developed by"
+msgstr "Geliştiren"
+
+msgid "Developer:"
+msgstr "Geliştirici:"
+
+msgid "Devolution"
+msgstr "Devolution"
+
+msgid "Devolution Loader Path"
+msgstr "Devolution Yükleyici Yolu"
+
+msgid "Devolution's loader.bin file can't be loaded."
+msgstr "Devolution'un loader.bin dosyası yüklenemiyor."
+
+msgid "Directory does not exist!"
+msgstr "Dizin mevcut değil!"
+
+msgid "Disable SD Card Mode?"
+msgstr "SD Kart Modunu Devre Dışı Bırak?"
+
+msgid "Disable Wiimote Motor"
+msgstr "Wiimote Motorunu Devre Dışı Bırak"
+
+msgid "Disable Wiimote Speaker"
+msgstr "Wiimote Hoparlörünü Devre Dışı Bırak"
+
+msgid "Disc"
+msgstr "Disk"
+
+msgid "Disc 1"
+msgstr "Disk 1"
+
+msgid "Disc 2"
+msgstr "Disk 2"
+
+msgid "Disc Artwork"
+msgstr "Disk Resmi"
+
+msgid "Disc Artwork Download"
+msgstr "Disk Resmi İndir"
+
+msgid "Disc Artwork Path"
+msgstr "Disk Resmi Yolu"
+
+msgid "Disc Default"
+msgstr "Disk Varsayılanı"
+
+msgid "Disc Insert Detected"
+msgstr "Disk Takma Algılandı"
+
+msgid "Disc Read Delay"
+msgstr "Disk Okuma Gecikmesi"
+
+msgid "Disc read error."
+msgstr "Disk okuma hatası."
+
+msgid "Disc-Select Prompt"
+msgstr "Disk-Seçim İstemi"
+
+msgid "Disc2 needs to be installed in uncompressed format to work with DM(L) v2.6+, are you sure you want to install in compressed format?"
+msgstr "Disc2'nin DM(L) v2.6+ ile çalışması için sıkıştırılmamış formatta kurulması gerekiyor, sıkıştırılmış formatta kurmak istediğinizden emin misiniz?"
+
+msgid "DiskFlip"
+msgstr "DiskFlip"
+
+msgid "Display"
+msgstr "Görüntüle"
+
+msgid "Display as a carousel"
+msgstr "Döner bir şekilde görüntüle"
+
+msgid "Display as a channel grid"
+msgstr "Kanal ızgarası olarak görüntüle"
+
+msgid "Display as a grid"
+msgstr "Izgara olarak görüntüle"
+
+msgid "Display as a list"
+msgstr "Liste olarak görüntüle"
+
+msgid "Display favorites only"
+msgstr "Yalnızca favorileri görüntüle"
+
+msgid "Displaying EmuNAND games"
+msgstr "EmuNAND oyunları görüntüleniyor"
+
+msgid "Displaying GameCube games"
+msgstr "GameCube oyunları görüntüleniyor"
+
+msgid "Displaying NAND games"
+msgstr "NAND oyunları görüntüleniyor"
+
+msgid "Displaying Wii games"
+msgstr "Wii oyunları görüntüleniyor"
+
+msgid "Displaying a custom selection"
+msgstr "Özel bir seçim görüntüleniyor"
+
+msgid "Displaying as a carousel"
+msgstr "Döner bir şekilde görüntüleniyor"
+
+msgid "Displaying as a channel grid"
+msgstr "Kanal ızgarası olarak görüntüleniyor"
+
+msgid "Displaying as a grid"
+msgstr "Izgara olarak görüntüleniyor"
+
+msgid "Displaying as a list"
+msgstr "Liste olarak görüntüleniyor"
+
+msgid "Do You Want To Change Language?"
+msgstr "Dili değiştirmek istiyor musunuz?"
+
+msgid "Do you want to apply this theme?"
+msgstr "Bu temayı uygulamak istiyor musunuz?"
+
+msgid "Do you want to continue with next game?"
+msgstr "Sonraki oyuna devam etmek istiyor musunuz?"
+
+msgid "Do you want to copy now?"
+msgstr "Şimdi kopyalamak istiyor musunuz?"
+
+msgid "Do you want to copy the game to SD or delete a game on SD?"
+msgstr "Oyunu SD'ye kopyalamak mı yoksa SD'deki bir oyunu silmek mi istiyorsunuz?"
+
+msgid "Do you want to delete a game on SD?"
+msgstr "SD'deki bir oyunu silmek istiyor musunuz?"
+
+msgid "Do you want to discard changes?"
+msgstr "Değişiklikleri iptal etmek istiyor musunuz?"
+
+msgid "Do you want to extract all the save games?"
+msgstr "Tüm kayıtlı oyunları çıkarmak istiyor musunuz?"
+
+msgid "Do you want to extract the save game?"
+msgstr "Kayıtlı oyunu çıkarmak istiyor musunuz?"
+
+msgid "Do you want to format:"
+msgstr "Format atmak istiyor musunuz:"
+
+msgid "Do you want to install selected games?"
+msgstr "Seçilen oyunları yüklemek istiyor musunuz?"
+
+msgid "Do you want to load the default theme?"
+msgstr "Varsayılan temayı yüklemek istiyor musunuz?"
+
+msgid "Do you want to move the file(s)? Any existing ones will be deleted!"
+msgstr "Dosyaları taşımak istiyor musunuz? Mevcut olanlar silinecek!"
+
+msgid "Do you want to re-init network?"
+msgstr "Ağı yeniden başlatmak istiyor musunuz?"
+
+msgid "Do you want to start the game now?"
+msgstr "Oyunu şimdi başlatmak istiyor musunuz?"
+
+msgid "Do you want to use cheats?"
+msgstr "Hile kullanmak istiyor musunuz?"
+
+msgid "Do you wish to update/download all language files?"
+msgstr "Tüm dil dosyalarını güncellemek/indirmek istiyor musunuz?"
+
+msgid "Dol Video Patch"
+msgstr "Dol Video Yaması"
+
+msgid "Download"
+msgstr "İndir"
+
+#, c-format
+msgid "Download %i missing files?"
+msgstr "%i eksik dosyayı indirmek istiyor musunuz?"
+
+msgid "Download Now"
+msgstr "Şimdi İndir"
+
+msgid "Download finished"
+msgstr "İndirme tamamlandı"
+
+msgid "Downloading 3D Covers"
+msgstr "3D Kapaklar indiriliyor"
+
+msgid "Downloading Custom Banners"
+msgstr "Özel Afişler indiriliyor"
+
+msgid "Downloading Custom Disc Artwork"
+msgstr "Özel Disk Resimleri indiriliyor"
+
+msgid "Downloading Flat Covers"
+msgstr "Düz Kapaklar indiriliyor"
+
+msgid "Downloading Full HQ Covers"
+msgstr "Tam HQ Kapaklar indiriliyor"
+
+msgid "Downloading Full LQ Covers"
+msgstr "Tam LQ Kapaklar indiriliyor"
+
+msgid "Downloading Original Disc Artwork"
+msgstr "Orijinal Disk Resimleri indiriliyor"
+
+msgid "Downloading file..."
+msgstr "Dosya indiriliyor..."
+
+msgid "Dump NAND to EmuNAND"
+msgstr "NAND'ı EmuNAND'a dök"
+
+msgid "During zoom"
+msgstr "Yakınlaştırma sırasında"
+
+msgid "Dutch"
+msgstr "Flemenkçe"
+
+msgid "EmuNAND"
+msgstr "EmuNAND"
+
+msgid "EmuNAND Channel Mode"
+msgstr "EmuNAND Kanal Modu"
+
+msgid "EmuNAND Channel Path"
+msgstr "EmuNAND Kanal Yolu"
+
+msgid "EmuNAND Save Mode"
+msgstr "EmuNAND Kayıt Modu"
+
+msgid "EmuNAND Save Path"
+msgstr "EmuNAND Kayıt Yolu"
+
+msgid "EmuNAND WAD Manager"
+msgstr "EmuNAND WAD Yöneticisi"
+
+msgid "Emulated NAND"
+msgstr "Emüle Edilmiş NAND"
+
+msgid "Enable SD Card Mode?"
+msgstr "SD Kart Modunu etkinleştirmek istiyor musunuz?"
+
+msgid "English"
+msgstr "İngilizce"
+
+msgid "Enter Path"
+msgstr "Yolu Girin"
+
+msgid "Error Reading Disc"
+msgstr "Disk Okuma Hatası"
+
+#, c-format
+msgid "Error creating path: %s"
+msgstr "Yol oluşturma hatası: %s"
+
+msgid "Error opening downloaded file"
+msgstr "İndirilen dosya açma hatası"
+
+msgid "Error reading disc"
+msgstr "Disk okuma hatası"
+
+msgid "Error while downloading file"
+msgstr "Dosya indirilirken hata"
+
+msgid "Error while opening the zip."
+msgstr "Zip dosyası açılırken hata"
+
+msgid "Error while transferring data."
+msgstr "Veri aktarılırken hata"
+
+msgid "Error while updating USB Loader GX."
+msgstr "USB Loader GX güncellenirken hata"
+
+msgid "Error writing the data."
+msgstr "Veri yazma hatası"
+
+msgid "Error:"
+msgstr "Hata:"
+
+msgid "Error: Not enough space on SD."
+msgstr "Hata: SD'de yeterli alan yok"
+
+msgid "Errors occurred."
+msgstr "Hatalar oluştu"
+
+msgid "Everything"
+msgstr "Her şey"
+
+msgid "Exit"
+msgstr "Çıkış"
+
+msgid "Exit to where?"
+msgstr "Nereye çıkmak istiyorsunuz?"
+
+msgid "Export All Saves to EmuNAND"
+msgstr "Tüm Kayıtları EmuNAND'a Aktar"
+
+msgid "Export Miis to EmuNAND"
+msgstr "Miis'leri EmuNAND'a Aktar"
+
+msgid "Export SYSCONF to EmuNAND"
+msgstr "SYSCONF'u EmuNAND'a Aktar"
+
+msgid "Extract Miis to the EmuNAND?"
+msgstr "Miis'leri EmuNAND'a çıkarmak istiyor musunuz?"
+
+msgid "Extract SYSCONF to the EmuNAND?"
+msgstr "SYSCONF'u EmuNAND'a çıkarmak istiyor musunuz?"
+
+msgid "Extract Save to EmuNAND"
+msgstr "Kaydı EmuNAND'a Çıkar"
+
+msgid "Extracting NAND files:"
+msgstr "NAND dosyaları çıkarılıyor:"
+
+msgid "Extracting file:"
+msgstr "Dosya çıkarılıyor:"
+
+msgid "Extracting files..."
+msgstr "Dosyalar çıkarılıyor..."
+
+msgid "Extracting files:"
+msgstr "Dosyalar çıkarılıyor:"
+
+msgid "F-Zero AX"
+msgstr "F-Zero AX"
+
+msgid "Failed"
+msgstr "Başarısız"
+
+msgid "Failed copying file"
+msgstr "Dosya kopyalama başarısız"
+
+msgid "Failed formatting"
+msgstr "Formatlama başarısız"
+
+msgid "Failed to extract all files. Savegame might not exist."
+msgstr "Tüm dosyalar çıkarılamadı. Kayıtlı oyun mevcut olmayabilir."
+
+msgid "Failed to initialize the USB storage device."
+msgstr "USB depolama cihazı başlatılamadı."
+
+msgid "Failed to open partition"
+msgstr "Bölüm açılamadı"
+
+msgid "Failed to read WAD header."
+msgstr "WAD başlığı okunamadı"
+
+msgid "Failed to read ticket."
+msgstr "Bilet okunamadı"
+
+msgid "Failed to read tmd file."
+msgstr "tmd dosyası okunamadı"
+
+msgid "Failed updating"
+msgstr "Güncelleme başarısız"
+
+msgid "Favorite Level"
+msgstr "Favori Seviye"
+
+msgid "Feb"
+msgstr "Şub"
+
+msgid "File"
+msgstr "Dosya"
+
+msgid "File not found."
+msgstr "Dosya bulunamadı."
+
+msgid "File read/write error."
+msgstr "Dosya okuma/yazma hatası."
+
+msgid "Files extracted successfully."
+msgstr "Dosyalar başarıyla çıkarıldı."
+
+msgid "Flat Covers"
+msgstr "Düz Kapaklar"
+
+msgid "Flip-X"
+msgstr "Yatay Çevir"
+
+msgid "Folder"
+msgstr "Klasör"
+
+msgid "Font Scale Factor"
+msgstr "Yazı Tipi Ölçek Faktörü"
+
+msgid "Force 16:9"
+msgstr "16:9 Zorla"
+
+msgid "Force 4:3"
+msgstr "4:3 Zorla"
+
+msgid "Force NTSC"
+msgstr "NTSC Zorla"
+
+msgid "Force NTSC480p"
+msgstr "NTSC480p Zorla"
+
+msgid "Force PAL480p"
+msgstr "PAL480p Zorla"
+
+msgid "Force PAL50"
+msgstr "PAL50 Zorla"
+
+msgid "Force PAL60"
+msgstr "PAL60 Zorla"
+
+msgid "Force Widescreen"
+msgstr "Geniş Ekran Zorla"
+
+msgid "Format"
+msgstr "Biçimlendir"
+
+msgid "Formatting, please wait..."
+msgstr "Biçimlendiriliyor, lütfen bekleyin..."
+
+msgid "Found missing images"
+msgstr "Eksik görüntüler bulundu"
+
+msgid "Frame"
+msgstr "Kare"
+
+msgid "Frame Projection Height"
+msgstr "Kare Projeksiyon Yüksekliği"
+
+msgid "Frame Projection Width"
+msgstr "Kare Projeksiyon Genişliği"
+
+msgid "Frame Projection X-Offset"
+msgstr "Kare Projeksiyon X-Ofseti"
+
+msgid "Frame Projection Y-Offset"
+msgstr "Kare Projeksiyon Y-Ofseti"
+
+msgid "Framebuffer"
+msgstr "Kare Tamponu"
+
+msgid "Frames"
+msgstr "Kareler"
+
+msgid "Free Space"
+msgstr "Boş Alan"
+
+msgid "French"
+msgstr "Fransızca"
+
+msgid "Full"
+msgstr "Tam"
+
+msgid "Full Cover Path"
+msgstr "Tam Kapak Yolu"
+
+msgid "Full Covers"
+msgstr "Tam Kapaklar"
+
+msgid "Full Covers Download"
+msgstr "Tam Kapakları İndir"
+
+msgid "Full Menu"
+msgstr "Tam Menü"
+
+msgid "Full shutdown"
+msgstr "Tam Kapatma"
+
+msgid "Fullscreen"
+msgstr "Tam ekran"
+
+msgid "GAMEID_Gamename"
+msgstr "OYUNID_Oyunadı"
+
+msgid "GC Banner Scale"
+msgstr "GC Afiş Ölçeği"
+
+msgid "GC Install 32K Aligned"
+msgstr "GC Kurulum 32K Hizalı"
+
+msgid "GC Install Compressed"
+msgstr "GC Kurulum Sıkıştırılmış"
+
+msgid "GCT Cheat Codes Path"
+msgstr "GCT Hile Kodları Yolu"
+
+msgid "GCT File created"
+msgstr "GCT Dosyası oluşturuldu"
+
+msgid "GUI Settings"
+msgstr "GUI Ayarları"
+
+msgid "GXDraw"
+msgstr "GXDraw"
+
+msgid "GXFlush"
+msgstr "GXFlush"
+
+msgid "Game ID"
+msgstr "Oyun ID"
+
+msgid "Game IOS"
+msgstr "Oyun IOS"
+
+msgid "Game Is Already Installed:"
+msgstr "Oyun Zaten Kurulu:"
+
+msgid "Game Language"
+msgstr "Oyun Dili"
+
+msgid "Game Load"
+msgstr "Oyun Yükle"
+
+msgid "Game Lock"
+msgstr "Oyun Kilidi"
+
+msgid "Game Only"
+msgstr "Sadece Oyun"
+
+msgid "Game Region"
+msgstr "Oyun Bölgesi"
+
+msgid "Game Size"
+msgstr "Oyun Boyutu"
+
+msgid "Game Sound Mode"
+msgstr "Oyun Ses Modu"
+
+msgid "Game Sound Volume"
+msgstr "Oyun Ses Seviyesi"
+
+msgid "Game Split Size"
+msgstr "Oyun Bölme Boyutu"
+
+msgid "Game Window Mode"
+msgstr "Oyun Pencere Modu"
+
+msgid "Game/Install Partition"
+msgstr "Oyun/Kurulum Bölümü"
+
+msgid "GameCube"
+msgstr "GameCube"
+
+msgid "GameCube Controller"
+msgstr "GameCube Kontrolcüsü"
+
+msgid "GameCube Games Delete"
+msgstr "GameCube Oyunlarını Sil"
+
+msgid "GameCube Install Menu"
+msgstr "GameCube Kurulum Menüsü"
+
+msgid "GameCube Mode"
+msgstr "GameCube Modu"
+
+msgid "GameCube Source"
+msgstr "GameCube Kaynağı"
+
+msgid "GameTDB"
+msgstr "GameTDB"
+
+msgid "Gamename [GAMEID]"
+msgstr "Oyunadı [OYUNID]"
+
+msgid "Games"
+msgstr "Oyunlar"
+
+msgid "Games IOS"
+msgstr "Oyunlar IOS"
+
+msgid "Generating GXGameCategories.xml"
+msgstr "GXGameCategories.xml oluşturuluyor"
+
+msgid "Genre:"
+msgstr "Tür:"
+
+msgid "German"
+msgstr "Almanca"
+
+msgid "Getting file list..."
+msgstr "Dosya listesi alınıyor..."
+
+msgid "Getting game folder size..."
+msgstr "Oyun klasörü boyutu alınıyor..."
+
+msgid "Global Settings"
+msgstr "Genel Ayarlar"
+
+msgid "Grid Scroll Speed"
+msgstr "Izgara Kaydırma Hızı"
+
+msgid "HOME Menu"
+msgstr "ANA Menü"
+
+msgid "Hard Drive Settings"
+msgstr "Sabit Disk Ayarları"
+
+msgid "High Quality"
+msgstr "Yüksek Kalite"
+
+msgid "High/Low"
+msgstr "Yüksek/Düşük"
+
+msgid "Homebrew Apps Path"
+msgstr "Homebrew Uygulamaları Yolu"
+
+msgid "Homebrew Channel"
+msgstr "Homebrew Kanalı"
+
+msgid "Homebrew Launcher"
+msgstr "Homebrew Başlatıcı"
+
+msgid "Hooktype"
+msgstr "Kanca Türü"
+
+msgid "Hour"
+msgstr "Saat"
+
+msgid "How to Shutdown?"
+msgstr "Nasıl Kapatılır?"
+
+msgid "Import Categories"
+msgstr "Kategorileri İçe Aktar"
+
+msgid "Import operation successfully completed."
+msgstr "İçe aktarma işlemi başarıyla tamamlandı."
+
+msgid "Importing categories"
+msgstr "Kategoriler içe aktarılıyor"
+
+#, c-format
+msgid "Incoming file %0.2fKB"
+msgstr "Gelen dosya %0.2fKB"
+
+#, c-format
+msgid "Incoming file %0.2fMB"
+msgstr "Gelen dosya %0.2fMB"
+
+msgid "Individual"
+msgstr "Bireysel"
+
+msgid "Information"
+msgstr "Bilgi"
+
+msgid "Initializing Network"
+msgstr "Ağ Başlatılıyor"
+
+msgid "Insert Disc"
+msgstr "Disk Takın"
+
+msgid "Insert a Wii or a GameCube disc!"
+msgstr "Bir Wii veya GameCube diski takın!"
+
+msgid "Install"
+msgstr "Kur"
+
+msgid "Install Canceled"
+msgstr "Kurulum İptal Edildi"
+
+msgid "Install Directories"
+msgstr "Dizinleri Kur"
+
+msgid "Install Error!"
+msgstr "Kurulum Hatası!"
+
+msgid "Install Finished"
+msgstr "Kurulum Tamamlandı"
+
+msgid "Install Partitions"
+msgstr "Bölümleri Kur"
+
+msgid "Install a Game?"
+msgstr "Bir Oyun Kur?"
+
+msgid "Install a game"
+msgstr "Bir oyun kur"
+
+msgid "Install error - Cleaning incomplete data."
+msgstr "Kurulum hatası - Eksik veriler temizleniyor."
+
+msgid "Installing Game:"
+msgstr "Oyun Kuruluyor:"
+
+msgid "Installing GameCube Game..."
+msgstr "GameCube Oyunu Kuruluyor..."
+
+msgid "Installing content"
+msgstr "İçerik kuruluyor"
+
+msgid "Installing title..."
+msgstr "Başlık kuruluyor..."
+
+msgid "Invalid IOS number entered. Number must be -1 for inherit or 200 - 255."
+msgstr "Geçersiz IOS numarası girildi. Numara -1 (devral) veya 200 - 255 olmalıdır."
+
+msgid "Invalid WAD file."
+msgstr "Geçersiz WAD dosyası."
+
+msgid "It seems that you have some information that will be helpful to us. Please pass this information along to the DEV team."
+msgstr "Görünüşe göre bize yardımcı olacak bazı bilgilere sahipsiniz. Lütfen bu bilgileri GELİŞTİRİCİ ekibe iletin."
+
+msgid "Italian"
+msgstr "İtalyanca"
+
+msgid "Jan"
+msgstr "Oca"
+
+msgid "Japanese"
+msgstr "Japonca"
+
+msgid "Japanese Patch"
+msgstr "Japonca Yama"
+
+msgid "Joypad"
+msgstr "Joypad"
+
+msgid "July"
+msgstr "Tem"
+
+msgid "June"
+msgstr "Haz"
+
+msgid "KPAD Read"
+msgstr "KPAD Oku"
+
+msgid "Keyboard"
+msgstr "Klavye"
+
+msgid "Korean"
+msgstr "Korece"
+
+msgid "LED Activity"
+msgstr "LED Aktivitesi"
+
+msgid "Language Change:"
+msgstr "Dil Değişikliği:"
+
+msgid "Language Path Changed."
+msgstr "Dil Yolu Değiştirildi."
+
+msgid "Languages Path"
+msgstr "Diller Yolu"
+
+msgid "Launching Wii games with emulated NAND only works on d2x cIOS! Change game IOS to a d2x cIOS first."
+msgstr "Emüle edilmiş NAND ile Wii oyunlarını başlatmak yalnızca d2x cIOS üzerinde çalışır! Önce oyun IOS'unu d2x cIOS olarak değiştirin."
+
+msgid "Launching emulated NAND channels only works on d2x cIOS! Change game IOS to a d2x cIOS first."
+msgstr "Emüle edilmiş NAND kanallarını başlatmak yalnızca d2x cIOS üzerinde çalışır! Önce oyun IOS'unu d2x cIOS olarak değiştirin."
+
+msgid "Left"
+msgstr "Sol"
+
+msgid "Like SysMenu"
+msgstr "SysMenu Gibi"
+
+msgid "List on game launch"
+msgstr "Oyun başlatıldığında listele"
+
+msgid "Load"
+msgstr "Yükle"
+
+#, c-format
+msgid "Load file from: %s ?"
+msgstr "Dosyayı buradan yükle: %s ?"
+
+msgid "Load from SD/USB"
+msgstr "SD/USB'den Yükle"
+
+msgid "Load this DOL as alternate DOL?"
+msgstr "Bu DOL'u alternatif DOL olarak yükle?"
+
+msgid "Loader Settings"
+msgstr "Yükleyici Ayarları"
+
+msgid "Loaders IOS"
+msgstr "Yükleyiciler IOS"
+
+msgid "Loading Standard Language."
+msgstr "Standart Dil Yükleniyor."
+
+msgid "Loading standard music."
+msgstr "Standart müzik yükleniyor."
+
+msgid "Lock Console"
+msgstr "Konsolu Kilitle"
+
+msgid "Lock USB Loader GX"
+msgstr "USB Loader GX'i Kilitle"
+
+msgid "Locked"
+msgstr "Kilitli"
+
+msgid "Log to file"
+msgstr "Dosyaya kaydet"
+
+msgid "Loop Directory"
+msgstr "Dizini Döngüye Al"
+
+msgid "Loop Music"
+msgstr "Müziği Döngüye Al"
+
+msgid "Loop Sound"
+msgstr "Sesi Döngüye Al"
+
+msgid "Low Quality"
+msgstr "Düşük Kalite"
+
+msgid "Low/High"
+msgstr "Düşük/Yüksek"
+
+msgid "MIOS (Default & Customs)"
+msgstr "MIOS (Varsayılan & Özel)"
+
+msgid "Main DOL"
+msgstr "Ana DOL"
+
+msgid "Main GameCube Games Path"
+msgstr "Ana GameCube Oyunları Yolu"
+
+msgid "Main GameCube Path"
+msgstr "Ana GameCube Yolu"
+
+msgid "Main Path"
+msgstr "Ana Yol"
+
+msgid "Manual (40~120)"
+msgstr "Manuel (40~120)"
+
+msgid "Mar"
+msgstr "Mar"
+
+msgid "Mark New Games"
+msgstr "Yeni Oyunları İşaretle"
+
+msgid "May"
+msgstr "May"
+
+msgid "Memory Card Blocks Size"
+msgstr "Hafıza Kartı Blok Boyutu"
+
+msgid "Memory Card Emulation"
+msgstr "Hafıza Kartı Emülasyonu"
+
+msgid "Memory Card with 2043 blocs has issues with Nintendont. Use at your own risk."
+msgstr "2043 bloklu Hafıza Kartı Nintendont ile sorunlar yaşar. Kendi sorumluluğunuzda kullanın."
+
+msgid "Messageboard Update"
+msgstr "Mesaj Panosu Güncellemesi"
+
+msgid "Miscellaneous Settings"
+msgstr "Çeşitli Ayarlar"
+
+msgid "Motion+ Video"
+msgstr "Motion+ Video"
+
+msgid "Mount DVD drive"
+msgstr "DVD sürücüsünü Bağla"
+
+msgid "Move File"
+msgstr "Dosyayı Taşı"
+
+msgid "Multiple Partitions"
+msgstr "Birden Fazla Bölüm"
+
+msgid "Music Loop Mode"
+msgstr "Müzik Döngü Modu"
+
+msgid "Music Volume"
+msgstr "Müzik Sesi"
+
+msgid "NAND"
+msgstr "NAND"
+
+msgid "NAND emulation is only available on d2x cIOS!"
+msgstr "NAND emülasyonu yalnızca d2x cIOS üzerinde kullanılabilir!"
+
+msgid "NAND emulation only works on FAT/FAT32 partitions!"
+msgstr "NAND emülasyonu yalnızca FAT/FAT32 bölümlerinde çalışır!"
+
+msgid "NMM Mode"
+msgstr "NMM Modu"
+
+msgid "Native Controller"
+msgstr "Yerel Kontrolcü"
+
+msgid "Neek"
+msgstr "Neek"
+
+msgid "Neek NAND path selection failed."
+msgstr "Neek NAND yolu seçimi başarısız oldu."
+
+msgid "Neek kernel file not found."
+msgstr "Neek çekirdek dosyası bulunamadı."
+
+msgid "Neek kernel loading failed."
+msgstr "Neek çekirdek yüklemesi başarısız oldu."
+
+msgid "Neek2o does not support 'EmuNAND Channel Path' on SD! Please setup Uneek2o instead."
+msgstr "Neek2o 'EmuNAND Kanal Yolu'nu SD üzerinde desteklemez! Lütfen bunun yerine Uneek2o kurun."
+
+msgid "Neither"
+msgstr "Hiçbiri"
+
+msgid "Network is not initalized."
+msgstr "Ağ başlatılmadı."
+
+msgid "Network is not initialized."
+msgstr "Ağ başlatılmadı."
+
+msgid "Next"
+msgstr "Sonraki"
+
+msgid "Nintendont"
+msgstr "Nintendont"
+
+msgid "Nintendont Loader Path"
+msgstr "Nintendont Yükleyici Yolu"
+
+msgid "No"
+msgstr "Hayır"
+
+msgid "No Cheat file found"
+msgstr "Hile dosyası bulunamadı"
+
+msgid "No DOL file found on disc."
+msgstr "Diskte DOL dosyası bulunamadı."
+
+msgid "No Disc Inserted"
+msgstr "Disk Takılmadı"
+
+msgid "No Disc+"
+msgstr "Disk Yok+"
+
+msgid "No Splitting"
+msgstr "Bölme Yok"
+
+msgid "No WAD file found in this folder."
+msgstr "Bu klasörde WAD dosyası bulunamadı."
+
+msgid "No WBFS or FAT/NTFS/EXT partition found"
+msgstr "WBFS veya FAT/NTFS/EXT bölümü bulunamadı"
+
+msgid "No Wiinnertag.xml found in the config path. Do you want an example file created?"
+msgstr "Yapılandırma yolunda Wiinnertag.xml bulunamadı. Bir örnek dosya oluşturulsun mu?"
+
+msgid "No change"
+msgstr "Değişiklik yok"
+
+msgid "No cheats were selected! Should the GCT file be deleted?"
+msgstr "Hiçbir hile seçilmedi! GCT dosyası silinsin mi?"
+
+msgid "No data could be read."
+msgstr "Veri okunamadı."
+
+msgid "No favorites selected."
+msgstr "Hiçbir favori seçilmedi."
+
+msgid "No files missing!"
+msgstr "Eksik dosya yok!"
+
+msgid "No games found on the disc"
+msgstr "Diskte oyun bulunamadı"
+
+msgid "No language files to update on your devices! Do you want to download new language files?"
+msgstr "Cihazlarınızda güncellenecek dil dosyası yok! Yeni dil dosyalarını indirmek istiyor musunuz?"
+
+msgid "No new updates."
+msgstr "Yeni güncelleme yok."
+
+msgid "No themes found."
+msgstr "Tema bulunamadı."
+
+msgid "NoSSL only"
+msgstr "Yalnızca NoSSL"
+
+msgid "None"
+msgstr "Hiçbiri"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Not Enough Free Space!"
+msgstr "Yeterli Boş Alan Yok!"
+
+msgid "Not Initialized"
+msgstr "Başlatılmadı"
+
+msgid "Not a Wii or a GameCube Disc"
+msgstr "Wii veya GameCube Diski Değil"
+
+msgid "Not enough free memory."
+msgstr "Yeterli boş bellek yok."
+
+msgid "Not enough free space on device."
+msgstr "Cihazda yeterli boş alan yok."
+
+msgid "Not enough memory for FST."
+msgstr "FST için yeterli bellek yok."
+
+msgid "Not enough memory."
+msgstr "Yeterli bellek yok."
+
+msgid "Not required"
+msgstr "Gerekli değil"
+
+msgid "Not set"
+msgstr "Ayarlanmadı"
+
+msgid "Nothing selected to delete."
+msgstr "Silinecek bir şey seçilmedi."
+
+msgid "Nothing selected to install."
+msgstr "Yüklenecek bir şey seçilmedi."
+
+msgid "Nov"
+msgstr "Kas"
+
+msgid "OFF"
+msgstr "KAPALI"
+
+msgid "OFF (Extended)"
+msgstr "KAPALI (Genişletilmiş)"
+
+msgid "OFF (Safe)"
+msgstr "KAPALI (Güvenli)"
+
+msgid "OK"
+msgstr "TAMAM"
+
+msgid "ON"
+msgstr "AÇIK"
+
+msgid "ON (High)"
+msgstr "AÇIK (Yüksek)"
+
+msgid "ON (Low)"
+msgstr "AÇIK (Düşük)"
+
+msgid "ON (Medium)"
+msgstr "AÇIK (Orta)"
+
+msgid "ON (Multi)"
+msgstr "AÇIK (Çoklu)"
+
+msgid "OSReport"
+msgstr "OSRapor"
+
+msgid "OSSleepThread"
+msgstr "OSUykuİşParçası"
+
+msgid "Ocarina"
+msgstr "Ocarina"
+
+msgid "Ocarina is not supported with neek2o yet. Launch game anyway?"
+msgstr "Ocarina henüz neek2o ile desteklenmiyor. Oyunu yine de başlatmak istiyor musunuz?"
+
+msgid "Ocarina:"
+msgstr "Ocarina:"
+
+msgid "Oct"
+msgstr "Eki"
+
+msgid "Official Site:"
+msgstr "Resmi Site:"
+
+msgid "Offset"
+msgstr "Ofset"
+
+msgid "Ok"
+msgstr "Tamam"
+
+msgid "One Line A"
+msgstr "Bir Satır A"
+
+msgid "One Line B"
+msgstr "Bir Satır B"
+
+msgid "Only Game Partition"
+msgstr "Yalnızca Oyun Bölümü"
+
+msgid "Only for install"
+msgstr "Yalnızca kurulum için"
+
+msgid "Original"
+msgstr "Orijinal"
+
+msgid "Original/Customs"
+msgstr "Orijinal/Özel"
+
+msgid "PAD Hook"
+msgstr "PAD Kancası"
+
+msgid "PAL50 Patch"
+msgstr "PAL50 Yaması"
+
+msgid "Parental Control"
+msgstr "Ebeveyn Kontrolü"
+
+msgid "Partial"
+msgstr "Kısmi"
+
+msgid "Partition"
+msgstr "Bölüm"
+
+msgid "Password"
+msgstr "Şifre"
+
+msgid "Password Changed"
+msgstr "Şifre Değiştirildi"
+
+msgid "Password has been changed"
+msgstr "Şifre değiştirildi"
+
+msgid "Patch Country Strings"
+msgstr "Ülke Dizelerini Yama"
+
+msgid "Path Changed"
+msgstr "Yol Değiştirildi"
+
+msgid "Permission denied."
+msgstr "İzin reddedildi."
+
+msgid "Pick from a list"
+msgstr "Listeden seç"
+
+msgid "Pixels"
+msgstr "Pikseller"
+
+msgid "Play Count"
+msgstr "Oynatma Sayısı"
+
+msgid "Play Next"
+msgstr "Sonrakini Oynat"
+
+msgid "Play Once"
+msgstr "Bir Kez Oynat"
+
+msgid "Play Previous"
+msgstr "Öncekini Oynat"
+
+msgid "Playing Music:"
+msgstr "Müzik Çalınıyor:"
+
+msgid "Please enter a valid address e.g. wiimmfi.de"
+msgstr "Lütfen geçerli bir adres girin, örn. wiimmfi.de"
+
+msgid "Please wait"
+msgstr "Lütfen bekleyin"
+
+msgid "Please wait..."
+msgstr "Lütfen bekleyin..."
+
+msgid "Power off the Wii"
+msgstr "Wii'yi kapat"
+
+msgid "Prev"
+msgstr "Önceki"
+
+msgid "Priiloader"
+msgstr "Priiloader"
+
+msgid "Private Server"
+msgstr "Özel Sunucu"
+
+msgid "Process finished."
+msgstr "İşlem tamamlandı."
+
+msgid "Progressive Patch"
+msgstr "İlerleyici Yama"
+
+msgid "Prompts Buttons"
+msgstr "İstem Düğmeleri"
+
+msgid "Published by"
+msgstr "Yayınlayan"
+
+msgid "Quick Boot"
+msgstr "Hızlı Başlatma"
+
+msgid "Real NAND"
+msgstr "Gerçek NAND"
+
+msgid "Receiving file from:"
+msgstr "Dosya alınıyor:"
+
+msgid "Region Free"
+msgstr "Bölge Serbest"
+
+msgid "Region Patch"
+msgstr "Bölge Yaması"
+
+msgid "Regional"
+msgstr "Bölgesel"
+
+msgid "Released"
+msgstr "Yayınlandı"
+
+msgid "Reloading game list now, please wait..."
+msgstr "Oyun listesi yeniden yükleniyor, lütfen bekleyin..."
+
+msgid "Remember Last Game"
+msgstr "Son Oyunu Hatırla"
+
+msgid "Remember Unlock"
+msgstr "Kilidi Hatırla"
+
+msgid "Remove Read Speed Limit"
+msgstr "Okuma Hız Sınırını Kaldır"
+
+msgid "Remove update"
+msgstr "Güncellemeyi kaldır"
+
+msgid "Rename Game Title"
+msgstr "Oyun Başlığını Yeniden Adlandır"
+
+msgid "Rename category"
+msgstr "Kategoriyi Yeniden Adlandır"
+
+msgid "Resample to 48 kHz"
+msgstr "48 kHz'e Yeniden Örnekle"
+
+msgid "Reset"
+msgstr "Sıfırla"
+
+msgid "Reset All Game Settings"
+msgstr "Tüm Oyun Ayarlarını Sıfırla"
+
+msgid "Reset BG Music"
+msgstr "Arka Plan Müziğini Sıfırla"
+
+msgid "Reset Cached Titles"
+msgstr "Önbelleğe Alınmış Başlıkları Sıfırla"
+
+msgid "Reset Play Count"
+msgstr "Oynatma Sayısını Sıfırla"
+
+msgid "Reset Wiimote Pairings"
+msgstr "Wiimote Eşleştirmelerini Sıfırla"
+
+msgid "Reset to default BGM?"
+msgstr "Varsayılan Arka Plan Müziğine sıfırlansın mı?"
+
+msgid "Restarting..."
+msgstr "Yeniden başlatılıyor..."
+
+msgid "Return"
+msgstr "Dön"
+
+msgid "Return To"
+msgstr "Dönüş Yeri"
+
+msgid "Return to Wii Menu"
+msgstr "Wii Menüsüne Dön"
+
+msgid "Right"
+msgstr "Sağ"
+
+msgid "Rotating Disc"
+msgstr "Dönen Disk"
+
+msgid "Round"
+msgstr "Yuvarlak"
+
+msgid "Rumble"
+msgstr "Titreşim"
+
+msgid "SChinese"
+msgstr "Basitleştirilmiş Çince"
+
+msgid "SD"
+msgstr "SD"
+
+msgid "SD Card Mode"
+msgstr "SD Kart Modu"
+
+msgid "SD Card could not be accessed."
+msgstr "SD Kartına erişilemedi."
+
+msgid "SD GameCube Games Path"
+msgstr "SD GameCube Oyunları Yolu"
+
+msgid "SD GameCube Path"
+msgstr "SD GameCube Yolu"
+
+msgid "SD Path"
+msgstr "SD Yolu"
+
+msgid "SFX Volume"
+msgstr "SFX Sesi"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Save Failed. No device inserted?"
+msgstr "Kaydetme Başarısız. Cihaz takılı değil mi?"
+
+msgid "Save List"
+msgstr "Listeyi Kaydet"
+
+msgid "Save Path"
+msgstr "Kaydetme Yolu"
+
+msgid "Save game list to"
+msgstr "Oyun listesini kaydet"
+
+msgid "Saved"
+msgstr "Kaydedildi"
+
+msgid "Savegame might not exist for this game."
+msgstr "Bu oyun için kayıtlı oyun mevcut olmayabilir."
+
+msgid "Screen Mode"
+msgstr "Ekran Modu"
+
+msgid "Screensaver"
+msgstr "Ekran Koruyucu"
+
+msgid "Screenshot"
+msgstr "Ekran Görüntüsü"
+
+msgid "Select"
+msgstr "Seç"
+
+msgid "Select DOL Offset"
+msgstr "DOL Ofsetini Seç"
+
+msgid "Select Game Sources"
+msgstr "Oyun Kaynaklarını Seç"
+
+msgid "Select a DOL"
+msgstr "Bir DOL Seç"
+
+msgid "Select a DOL from game"
+msgstr "Oyundan bir DOL seç"
+
+msgid "Select game categories"
+msgstr "Oyun kategorilerini seç"
+
+msgid "Select game sources"
+msgstr "Oyun kaynaklarını seç"
+
+msgid "Select the EmuNAND path to use."
+msgstr "Kullanılacak EmuNAND yolunu seçin."
+
+msgid "Sept"
+msgstr "Eyl"
+
+msgid "Set search filter"
+msgstr "Arama filtresini ayarla"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Settings File"
+msgstr "Ayar Dosyası"
+
+msgid "Show Categories"
+msgstr "Kategorileri Göster"
+
+msgid "Show Favorite on Banner"
+msgstr "Afişte Favoriyi Göster"
+
+msgid "Show Free Space"
+msgstr "Boş Alanı Göster"
+
+msgid "Show Game Count"
+msgstr "Oyun Sayısını Göster"
+
+msgid "Show Play Count"
+msgstr "Oynatma Sayısını Göster"
+
+msgid "Show SD"
+msgstr "SD'yi Göster"
+
+msgid "Shuffle Directory Music"
+msgstr "Dizin Müziğini Karıştır"
+
+msgid "Shutdown System"
+msgstr "Sistemi Kapat"
+
+msgid "Shutdown Wii"
+msgstr "Wii'yi Kapat"
+
+msgid "Shutdown?"
+msgstr "Kapatılsın mı?"
+
+msgid "Silent HOME Menu"
+msgstr "Sessiz ANA Menü"
+
+msgid "Skip Errors"
+msgstr "Hataları Atla"
+
+msgid "Skip IPL"
+msgstr "IPL'yi Atla"
+
+msgid "Sneek Video Patch"
+msgstr "Sneek Video Yaması"
+
+msgid "Sorting alphabetically"
+msgstr "Alfabetik sıralama"
+
+msgid "Sorting by most played"
+msgstr "En çok oynananlara göre sıralama"
+
+msgid "Sorting by number of players"
+msgstr "Oyuncu sayısına göre sıralama"
+
+msgid "Sorting by rank"
+msgstr "Rütbeye göre sıralama"
+
+msgid "Sound Settings"
+msgstr "Ses Ayarları"
+
+msgid "Sound+BGM"
+msgstr "Ses+Arka Plan Müziği"
+
+msgid "Sound+Quiet"
+msgstr "Ses+Sessiz"
+
+msgid "Spanish"
+msgstr "İspanyolca"
+
+msgid "Special thanks to:"
+msgstr "Özel teşekkürler:"
+
+msgid "Split each 2GB"
+msgstr "Her 2GB'ı böl"
+
+msgid "Split each 4GB"
+msgstr "Her 4GB'ı böl"
+
+msgid "Standby"
+msgstr "Bekleme"
+
+msgid "Start"
+msgstr "Başlat"
+
+msgid "Success"
+msgstr "Başarılı"
+
+msgid "Success."
+msgstr "Başarılı."
+
+msgid "Success:"
+msgstr "Başarılı:"
+
+msgid "Successfully Installed:"
+msgstr "Başarıyla Kuruldu:"
+
+msgid "Successfully Saved"
+msgstr "Başarıyla Kaydedildi"
+
+msgid "Successfully Updated"
+msgstr "Başarıyla Güncellendi"
+
+msgid "Successfully copied"
+msgstr "Başarıyla kopyalandı"
+
+msgid "Successfully deleted:"
+msgstr "Başarıyla silindi:"
+
+msgid "System Default"
+msgstr "Sistem Varsayılanı"
+
+msgid "System Proxy Settings"
+msgstr "Sistem Proxy Ayarları"
+
+msgid "TChinese"
+msgstr "Geleneksel Çince"
+
+msgid "TXT Cheat Codes Path"
+msgstr "TXT Hile Kodları Yolu"
+
+msgid "The Force Widescreen setting requires DIOS MIOS v2.1 or more. This setting will be ignored."
+msgstr "Geniş Ekran Zorlama ayarı DIOS MIOS v2.1 veya üstü gerektirir. Bu ayar yok sayılacaktır."
+
+msgid "The Miis will be extracted to your EmuNAND path and EmuNAND channel path. Attention: All existing files will be overwritten."
+msgstr "Miis'ler EmuNAND yolunuza ve EmuNAND kanal yolunuza çıkarılacaktır. Dikkat: Tüm mevcut dosyalar üzerine yazılacaktır."
+
+msgid "The No Disc+ setting requires DIOS MIOS 2.2 update2. This setting will be ignored."
+msgstr "Disk Yok+ ayarı DIOS MIOS 2.2 güncelleme2 gerektirir. Bu ayar yok sayılacaktır."
+
+msgid "The SYSCONF file will be extracted to your EmuNAND path and EmuNAND channel path. Attention: All existing files will be overwritten."
+msgstr "SYSCONF dosyası EmuNAND yolunuza ve EmuNAND kanal yolunuza çıkarılacaktır. Dikkat: Tüm mevcut dosyalar üzerine yazılacaktır."
+
+msgid "The WAD file was installed"
+msgstr "WAD dosyası kuruldu"
+
+#, c-format
+msgid "The WAD installation failed with error %i"
+msgstr "WAD kurulumu %i hatası ile başarısız oldu"
+
+msgid "The entered directory does not exist. Would you like to create it?"
+msgstr "Girilen dizin mevcut değil. Oluşturmak ister misiniz?"
+
+msgid "The files will be extracted to your EmuNAND save and channel path. Attention: All existing files will be overwritten."
+msgstr "Dosyalar EmuNAND kayıt ve kanal yolunuza çıkarılacaktır. Dikkat: Tüm mevcut dosyalar üzerine yazılacaktır."
+
+msgid "The game is on SD Card."
+msgstr "Oyun SD Kartta."
+
+msgid "The game is on USB."
+msgstr "Oyun USB'de."
+
+msgid "The save game will be extracted to your EmuNAND path."
+msgstr "Kayıtlı oyun EmuNAND yolunuza çıkarılacaktır."
+
+msgid "The save games will be extracted to your EmuNAND save and channel path. Attention: All existing files will be overwritten."
+msgstr "Kayıtlı oyunlar EmuNAND kayıt ve kanal yolunuza çıkarılacaktır. Dikkat: Tüm mevcut dosyalar üzerine yazılacaktır."
+
+msgid "Theme Menu"
+msgstr "Tema Menüsü"
+
+msgid "Theme Path"
+msgstr "Tema Yolu"
+
+msgid "Theme Title:"
+msgstr "Tema Başlığı:"
+
+msgid "This IOS is the BootMii IOS. If you are sure it is not BootMii and you have something else installed there then ignore this warning."
+msgstr "Bu IOS BootMii IOS'tur. BootMii olmadığından eminseniz ve orada başka bir şey kuruluysa bu uyarıyı yok sayın."
+
+msgid "This IOS is the BootMii ios. If you are sure it is not BootMii and you have something else installed there then ignore this warning."
+msgstr "Bu IOS BootMii ios'tur. BootMii olmadığından eminseniz ve orada başka bir şey kuruluysa bu uyarıyı yok sayın."
+
+msgid "This IOS was not found on the titles list. If you are sure you have it installed then ignore this warning."
+msgstr "Bu IOS başlıklar listesinde bulunamadı. Kurulu olduğundan eminseniz bu uyarıyı yok sayın."
+
+msgid "This Nintendont version does not support games on USB."
+msgstr "Bu Nintendont sürümü USB'deki oyunları desteklemiyor."
+
+msgid "This Nintendont version is not correctly supported. Auto boot disabled."
+msgstr "Bu Nintendont sürümü doğru şekilde desteklenmiyor. Otomatik başlatma devre dışı bırakıldı."
+
+msgid "This game has multiple discs. Please select the disc to launch."
+msgstr "Bu oyunun birden fazla diski var. Lütfen başlatılacak diski seçin."
+
+msgid "This path must be on SD!"
+msgstr "Bu yol SD üzerinde olmalıdır!"
+
+msgid "This setting doesn't work in SD card mode."
+msgstr "Bu ayar SD kart modunda çalışmaz."
+
+msgid "Time left:"
+msgstr "Kalan süre:"
+
+msgid "Timer Fix"
+msgstr "Zamanlayıcı Düzeltme"
+
+msgid "Title Launcher"
+msgstr "Başlık Başlatıcı"
+
+msgid "Titles From"
+msgstr "Başlıklar"
+
+msgid "Titles Path"
+msgstr "Başlıklar Yolu"
+
+msgid "To run GameCube games from disc you need to set the GameCube mode to MIOS in the game settings."
+msgstr "Diskten GameCube oyunları çalıştırmak için oyun ayarlarında GameCube modunu MIOS olarak ayarlamanız gerekir."
+
+#, c-format
+msgid "To run GameCube games with %s you need to place them on an USB FAT32 partition."
+msgstr "GameCube oyunlarını %s ile çalıştırmak için onları bir USB FAT32 bölümüne yerleştirmeniz gerekir."
+
+#, c-format
+msgid "To run GameCube games with %s you need to set your 'Main GameCube Path' on the first primary FAT32 partition."
+msgstr "GameCube oyunlarını %s ile çalıştırmak için 'Ana GameCube Yolu'nu ilk birincil FAT32 bölümünde ayarlamanız gerekir."
+
+#, c-format
+msgid "To run GameCube games with %s you need to set your 'Main GameCube Path' on the first primary partition of the Hard Drive."
+msgstr "GameCube oyunlarını %s ile çalıştırmak için 'Ana GameCube Yolu'nu Sabit Diskin ilk birincil bölümünde ayarlamanız gerekir."
+
+#, c-format
+msgid "To run GameCube games with %s you need to set your 'Main GameCube Path' to an USB FAT32 partition."
+msgstr "GameCube oyunlarını %s ile çalıştırmak için 'Ana GameCube Yolu'nu bir USB FAT32 bölümüne ayarlamanız gerekir."
+
+#, c-format
+msgid "To run GameCube games with %s you need to use a 512 bytes/sector Hard Drive."
+msgstr "GameCube oyunlarını %s ile çalıştırmak için 512 bayt/sektör Sabit Disk kullanmanız gerekir."
+
+#, c-format
+msgid "To run GameCube games with %s you need to use a partition with 32k bytes/cluster or less."
+msgstr "GameCube oyunlarını %s ile çalıştırmak için 32k bayt/küme veya daha az bir bölüm kullanmanız gerekir."
+
+msgid "To run GameCube games with Devolution you need the loader.bin file in your Devolution Loader Path."
+msgstr "Devolution ile GameCube oyunlarını çalıştırmak için Devolution Yükleyici Yolunuzda loader.bin dosyasına ihtiyacınız var."
+
+msgid "To run GameCube games with Nintendont you need the boot.dol file in your Nintendont Loader Path."
+msgstr "Nintendont ile GameCube oyunlarını çalıştırmak için Nintendont Yükleyici Yolunuzda boot.dol dosyasına ihtiyacınız var."
+
+#, c-format
+msgid "To use HID with %s you need the %s file."
+msgstr "HID kullanmak için %s ile %s dosyasına ihtiyacınız var."
+
+#, c-format
+msgid "To use Ocarina with %s you need the %s file."
+msgstr "Ocarina'yı %s ile kullanmak için %s dosyasına ihtiyacınız var."
+
+msgid "To use neek you need to set your 'EmuNAND Channel Path' on the first primary partition of the Hard Drive."
+msgstr "neek'i kullanmak için 'EmuNAND Kanal Yolu'nu Sabit Diskin ilk birincil bölümünde ayarlamanız gerekir."
+
+msgid "To use neek you need to set your 'EmuNAND Channel Path' to a FAT32 partition."
+msgstr "neek'i kullanmak için 'EmuNAND Kanal Yolu'nu bir FAT32 bölümüne ayarlamanız gerekir."
+
+msgid "To use neek you need to use a 512 bytes/sector Hard Drive."
+msgstr "neek'i kullanmak için 512 bayt/sektör Sabit Disk kullanmanız gerekir."
+
+msgid "Toggle SD card mode"
+msgstr "SD kart modunu değiştir"
+
+msgid "Tooltip Delay"
+msgstr "İpucu Gecikmesi"
+
+msgid "Tooltips"
+msgstr "İpuçları"
+
+msgid "Triforce Arcade Mode"
+msgstr "Triforce Arcade Modu"
+
+msgid "Two Lines"
+msgstr "İki Satır"
+
+msgid "USB"
+msgstr "USB"
+
+msgid "USB Device not initialized."
+msgstr "USB Cihazı başlatılmadı."
+
+msgid "USB Loader GX couldn't verify Nintendont boot.dol file. Launch this boot.dol anyway?"
+msgstr "USB Loader GX, Nintendont boot.dol dosyasını doğrulayamadı. Bu boot.dol dosyasını yine de başlatmak istiyor musunuz?"
+
+msgid "USB Loader GX couldn't write Nintendont config file. Launch Nintendont anyway?"
+msgstr "USB Loader GX, Nintendont yapılandırma dosyasını yazamadı. Nintendont'u yine de başlatmak istiyor musunuz?"
+
+msgid "USB Loader GX is protected"
+msgstr "USB Loader GX korumalı"
+
+msgid "USB Loader GX needs to be installed to an SD card for this setting to work."
+msgstr "Bu ayarın çalışması için USB Loader GX'in bir SD karta kurulması gerekir."
+
+msgid "USB Loader GX r1218 is required for Nintendont Alpha v0.1. Please update your Nintendont boot.dol version."
+msgstr "Nintendont Alpha v0.1 için USB Loader GX r1218 gereklidir. Lütfen Nintendont boot.dol sürümünüzü güncelleyin."
+
+msgid "USB Port"
+msgstr "USB Bağlantı Noktası"
+
+msgid "USB Port changing is only supported on Hermes cIOS."
+msgstr "USB Bağlantı Noktası değişikliği yalnızca Hermes cIOS üzerinde desteklenir."
+
+msgid "USB-HID Controller"
+msgstr "USB-HID Kontrolcüsü"
+
+msgid "Uninstall"
+msgstr "Kaldır"
+
+msgid "Uninstall Game"
+msgstr "Oyunu Kaldır"
+
+msgid "Uninstall Menu"
+msgstr "Kaldırma Menüsü"
+
+msgid "Uninstall all"
+msgstr "Hepsini Kaldır"
+
+msgid "Unknown"
+msgstr "Bilinmiyor"
+
+msgid "Unlock USB Loader GX"
+msgstr "USB Loader GX'in Kilidini Aç"
+
+msgid "Unlocked"
+msgstr "Kilidi Açıldı"
+
+msgid "Unsupported format!"
+msgstr "Desteklenmeyen format!"
+
+msgid "Update"
+msgstr "Güncelle"
+
+msgid "Update All Language Files"
+msgstr "Tüm Dil Dosyalarını Güncelle"
+
+msgid "Update Cheat Files"
+msgstr "Hile Dosyalarını Güncelle"
+
+msgid "Update Cover Files"
+msgstr "Kapak Dosyalarını Güncelle"
+
+msgid "Update Failed"
+msgstr "Güncelleme Başarısız"
+
+msgid "Update Language Files"
+msgstr "Dil Dosyalarını Güncelle"
+
+msgid "Update Menu"
+msgstr "Güncelleme Menüsü"
+
+msgid "Update Nintendont"
+msgstr "Nintendont'u Güncelle"
+
+msgid "Update USB Loader GX"
+msgstr "USB Loader GX'i Güncelle"
+
+msgid "Update WiiTDB.xml"
+msgstr "WiiTDB.xml'i Güncelle"
+
+msgid "Updating Language Files:"
+msgstr "Dil Dosyaları Güncelleniyor:"
+
+msgid "Uploaded ZIP file installed to homebrew directory."
+msgstr "Yüklenen ZIP dosyası homebrew dizinine kuruldu."
+
+msgid "Use System Font"
+msgstr "Sistem Yazı Tipini Kullan"
+
+msgid "Use global"
+msgstr "Genel kullan"
+
+msgid "VBI (Default)"
+msgstr "VBI (Varsayılan)"
+
+msgid "VIDTV Patch"
+msgstr "VIDTV Yaması"
+
+msgid "Version:"
+msgstr "Sürüm:"
+
+#, c-format
+msgid "Version: %s"
+msgstr "Sürüm: %s"
+
+msgid "Video Deflicker"
+msgstr "Video Titreşim Giderici"
+
+msgid "Video Mode"
+msgstr "Video Modu"
+
+msgid "Video Scale Value"
+msgstr "Video Ölçek Değeri"
+
+msgid "Video Width"
+msgstr "Video Genişliği"
+
+msgid "Video offset"
+msgstr "Video ofseti"
+
+msgid "Video scale"
+msgstr "Video ölçeği"
+
+msgid "Virtual Pointer Speed"
+msgstr "Sanal İşaretçi Hızı"
+
+msgid "WDM Files Path"
+msgstr "WDM Dosyaları Yolu"
+
+msgid "WIP Patches Path"
+msgstr "WIP Yamaları Yolu"
+
+msgid "Waiting..."
+msgstr "Bekleniyor..."
+
+msgid "Warning"
+msgstr "Uyarı"
+
+msgid "Warning:"
+msgstr "Uyarı:"
+
+msgid "What do you want to do?"
+msgstr "Ne yapmak istiyorsunuz?"
+
+msgid "What should be deleted for this game title:"
+msgstr "Bu oyun başlığı için ne silinmeli:"
+
+msgid "What to extract from NAND?"
+msgstr "NAND'dan ne çıkarılmalı?"
+
+msgid "Where Should the Game Be Installed To?"
+msgstr "Oyun Nereye Kurulmalı?"
+
+msgid "Where to dump NAND?"
+msgstr "NAND nereye dökülmeli?"
+
+msgid "Which device do you want to use for Nintendont files?"
+msgstr "Nintendont dosyaları için hangi cihazı kullanmak istiyorsunuz?"
+
+msgid "Which mode do you want to use?"
+msgstr "Hangi modu kullanmak istiyorsunuz?"
+
+msgid "WiFi Features"
+msgstr "WiFi Özellikleri"
+
+msgid "Widescreen Factor"
+msgstr "Geniş Ekran Faktörü"
+
+msgid "Widescreen Fix"
+msgstr "Geniş Ekran Düzeltmesi"
+
+msgid "Wii"
+msgstr "Wii"
+
+msgid "Wii Menu"
+msgstr "Wii Menüsü"
+
+msgid "Wii Settings"
+msgstr "Wii Ayarları"
+
+msgid "Wii U GamePad Slot"
+msgstr "Wii U GamePad Yuvası"
+
+msgid "Wii U Widescreen"
+msgstr "Wii U Geniş Ekran"
+
+msgid "WiiTDB.xml is up to date."
+msgstr "WiiTDB.xml güncel."
+
+msgid "Wiilight"
+msgstr "Wiilight"
+
+msgid "Wiimmfi"
+msgstr "Wiimmfi"
+
+msgid "Wiinnertag"
+msgstr "Wiinnertag"
+
+msgid "Wiinnertag Path"
+msgstr "Wiinnertag Yolu"
+
+msgid "Wiinnertag requires you to enable automatic network connect on application start. Do you want to enable it now?"
+msgstr "Wiinnertag, uygulama başlatıldığında otomatik ağ bağlantısını etkinleştirmenizi gerektirir. Şimdi etkinleştirmek istiyor musunuz?"
+
+msgid "Wiird Debugger"
+msgstr "Wiird Hata Ayıklayıcı"
+
+#, c-format
+msgid "Write error on file: %s"
+msgstr "Dosyada yazma hatası: %s"
+
+msgid "Writing GXGameCategories.xml"
+msgstr "GXGameCategories.xml yazılıyor"
+
+msgid "Wrong Password"
+msgstr "Yanlış Şifre"
+
+msgid "Yes"
+msgstr "Evet"
+
+msgid "You are trying to select a FAT32/NTFS/EXT partition with cIOS 249 Rev < 18. This is not supported. Continue on your own risk."
+msgstr "cIOS 249 Rev < 18 ile bir FAT32/NTFS/EXT bölümü seçmeye çalışıyorsunuz. Bu desteklenmiyor. Kendi riskinizle devam edin."
+
+msgid "You can select or format a partition or use the channel loader mode."
+msgstr "Bir bölümü seçebilir veya biçimlendirebilir ya da kanal yükleyici modunu kullanabilirsiniz."
+
+msgid "You cannot delete this category."
+msgstr "Bu kategoriyi silemezsiniz."
+
+msgid "You have DIOS-MIOS installed, so this game needs to be on a FAT32 USB storage device. You'll need to install DIOS-MIOS Lite to run this game from an SD card."
+msgstr "DIOS-MIOS kurulu, bu nedenle bu oyun bir FAT32 USB depolama cihazında olmalıdır. Bu oyunu bir SD karttan çalıştırmak için DIOS-MIOS Lite kurmanız gerekecek."
+
+msgid "You need neek2o to load EmuNAND from sub-folders."
+msgstr "EmuNAND'ı alt klasörlerden yüklemek için neek2o'ya ihtiyacınız var."
+
+msgid "You need to install DIOS MIOS Lite v1.2 or a newer version."
+msgstr "DIOS MIOS Lite v1.2 veya daha yeni bir sürüm kurmanız gerekiyor."
+
+msgid "You need to install an additional GameCube loader or select a different GameCube Mode to launch GameCube games from USB or SD card."
+msgstr "GameCube oyunlarını USB veya SD karttan başlatmak için ek bir GameCube yükleyici kurmanız veya farklı bir GameCube Modu seçmeniz gerekiyor."
+
+msgid "Your current GameCube partition is not compatible. Please update Nintendont."
+msgstr "Mevcut GameCube bölümünüz uyumlu değil. Lütfen Nintendont'u güncelleyin."
+
+msgid "Zoom Duration (Speed)"
+msgstr "Yakınlaştırma Süresi (Hız)"
+
+msgid "and translators for language files updates"
+msgstr "ve dil dosyası güncellemeleri için çevirmenler"
+
+msgid "does not exist!"
+msgstr "mevcut değil!"
+
+msgid "does not exist!  Loading game without cheats."
+msgstr "mevcut değil! Hilesiz oyun yükleniyor."
+
+msgid "files left"
+msgstr "kalan dosyalar"
+
+msgid "for FAT/NTFS support"
+msgstr "FAT/NTFS desteği için"
+
+msgid "for GameTDB and hosting covers / disc images"
+msgstr "GameTDB ve kapak / disk görüntülerini barındırma için"
+
+msgid "for Ocarina"
+msgstr "Ocarina için"
+
+msgid "for diverse patches"
+msgstr "çeşitli yamalar için"
+
+msgid "for his awesome tool LibWiiGui"
+msgstr "harika aracı LibWiiGui için"
+
+msgid "for the USB Loader source"
+msgstr "USB Loader kaynağı için"
+
+msgid "for their work on the wiki page"
+msgstr "wiki sayfasındaki çalışmaları için"
+
+msgid "formatted!"
+msgstr "biçimlendirildi!"
+
+msgid "free"
+msgstr "ücretsiz"
+
+msgid "ms"
+msgstr "ms"
+
+msgid "of"
+msgstr "nin"
+
+msgid "seconds left"
+msgstr "kalan saniye"

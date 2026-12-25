@@ -1,0 +1,15 @@
+{
+    "name": "devkitPPC",
+    "image": "devkitpro/devkitppc:20250527",
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "workbench.colorTheme": "Default Dark Modern",
+                "files.exclude": {
+                    "Dockerfile": true
+                }
+            },
+            "extensions": ["ms-vscode.cpptools-extension-pack"]
+        }
+    }
+}
