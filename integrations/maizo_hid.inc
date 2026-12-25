@@ -278,9 +278,9 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   if(d[2]&0x04)mask|=PAD_BUTTON_LEFT;
   if(d[2]&0x08)mask|=PAD_BUTTON_RIGHT;
   if(d[2]&0x10)mask|=PAD_BUTTON_START;
-  if(d[2]&0x20)mask|=PAD_TRIGGER_Z; /* Back */
-  if(d[2]&0x40)mask|=PAD_TRIGGER_L; /* L3 */
-  if(d[2]&0x80)mask|=PAD_TRIGGER_R; /* R3 */
+  if(d[2]&0x20)mask|=PAD_BUTTON_B; /* Back -> frontend back */
+  if(d[2]&0x40)mask|=PAD_TRIGGER_Z; /* L3 -> refresh */
+  if(d[2]&0x80)mask|=PAD_TRIGGER_Z; /* R3 -> refresh */
   if(d[3]&0x01)mask|=PAD_TRIGGER_L; /* LB */
   if(d[3]&0x02)mask|=PAD_TRIGGER_R; /* RB */
   if(d[3]&0x10)mask|=PAD_BUTTON_A;
