@@ -140,7 +140,12 @@ static int mh_load_profile(u16 vid,u16 pid) {
   snprintf(path,sizeof(path),"%s:/maizo/controllers/%04X_%04X.ini",dev,vid,pid);
   f=fopen(path,"rb");if(f){nin=0;break;}
  }
- if(!f && vid==0x0079 && pid==0x0006) {
+ if(!f && vid==0x045E && pid==0x028E) {
+   /* Microsoft Xbox 360 wired XInput: vendor interface FF/5D/81. */
+   mh_profile.valid=1;mh_profile.nin=1;mh_profile.multiin=0;
+   mh_profile.multivalue=0;return 1;
+  }
+  if(!f && vid==0x0079 && pid==0x0006) {
   /* Built-in layout equals the common Nintendont controller config.
    * DPAD = one 3-bit hat in the low nibble of report[5]. */
   mh_profile.valid=1;mh_profile.nin=1;mh_profile.dpad_mode=1;
@@ -259,6 +264,35 @@ static s8 mh_axis(const unsigned char*d,int i,int deadzone) {
 }
 static void mh_decode(const unsigned char*d,int chan,int size){
  mh_decode_size=size; /* logical slice length, never the advertised endpoint size */
+ if(mh_vid==0x045E && mh_pid==0x028E){
+  /* XInput report: 00 14, buttons at 2..3, LT/RT at 4..5,
+   * signed 16-bit little-endian axes at 6..13. */
+  if(size<20||d[0]!=0x00||d[1]!=0x14){
+   mh_report_buttons[chan]=0;mh_power[chan]=0;
+   mh_ax[chan]=mh_ay[chan]=mh_rx[chan]=mh_ry[chan]=0;
+   return; /* ignore short startup/status reports */
+  }
+  u32 mask=0;
+  if(d[2]&0x01)mask|=PAD_BUTTON_UP;
+  if(d[2]&0x02)mask|=PAD_BUTTON_DOWN;
+  if(d[2]&0x04)mask|=PAD_BUTTON_LEFT;
+  if(d[2]&0x08)mask|=PAD_BUTTON_RIGHT;
+  if(d[2]&0x10)mask|=PAD_BUTTON_START;
+  if(d[2]&0x20)mask|=PAD_TRIGGER_Z; /* Back */
+  if(d[2]&0x40)mask|=PAD_TRIGGER_L; /* L3 */
+  if(d[2]&0x80)mask|=PAD_TRIGGER_R; /* R3 */
+  if(d[3]&0x01)mask|=PAD_TRIGGER_L; /* LB */
+  if(d[3]&0x02)mask|=PAD_TRIGGER_R; /* RB */
+  if(d[3]&0x10)mask|=PAD_BUTTON_A;
+  if(d[3]&0x20)mask|=PAD_BUTTON_B;
+  if(d[3]&0x40)mask|=PAD_BUTTON_X;
+  if(d[3]&0x80)mask|=PAD_BUTTON_Y;
+  mh_power[chan]=(u8)((d[3]&0x04)!=0); /* Guide -> HOME */
+  mh_ax[chan]=(s8)d[7];mh_ay[chan]=-(s8)d[9];
+  mh_rx[chan]=(s8)d[11];mh_ry[chan]=-(s8)d[13];
+  mh_report_buttons[chan]=mask;
+  return;
+ }
  if(mh_auto_active){
   MzrState st;
   if(!mzr_decode(&mh_auto,d,(size_t)size,&st)){
@@ -324,24 +358,24 @@ static s32 mh_report_cb(s32 result,void *unused){
    * controllers in the SAME report. Use actual transfer length to avoid
    * decoding stale bytes after a short interrupt transfer. */
   MaizoReportRouting routes;
-  /* IOS USBv0 callbacks can report zero for successful transfers; on
-   * those IOS versions the interrupt endpoint's requested length is the
-   * only available bound. Positive transfer sizes take precedence. */
   unsigned received=result>0?(unsigned)result:(unsigned)mh_len;
   if(received>mh_len)received=mh_len;
-  if(!maizo_route_reports(mh_profile.multiin,mh_profile.multivalue,
-                          mh_report,received,&routes)){
-   for(int i=0;i<4;i++){mh_report_buttons[i]=0;mh_power[i]=0;} /* never stuck buttons */
+  if(mh_vid==0x045E && mh_pid==0x028E){
+   /* XInput is one logical pad; do not apply generic HID MultiIn slicing. */
+   mh_live[0]=1;mh_decode(mh_report,0,(int)received);
+  }else if(!maizo_route_reports(mh_profile.multiin,mh_profile.multivalue,
+                               mh_report,received,&routes)){
+   for(int i=0;i<4;i++){mh_report_buttons[i]=0;mh_power[i]=0;}
    mh_read_errors++;
   }else{
    for(unsigned i=0;i<routes.count;i++){
     MaizoReportSlice p=routes.slice[i];
     if(p.port>=4||p.length==0||
        (unsigned)p.offset+p.length>received)continue;
-    mh_live[p.port]=1;
-    mh_decode(mh_report+p.offset,(int)p.port,(int)p.length);
+    mh_live[p.port]=1;mh_decode(mh_report+p.offset,(int)p.port,(int)p.length);
    }
   }
+  memset(mh_report,0,sizeof(mh_report));
   if(USB_ReadIntrMsgAsync(mh_fd,mh_ep,mh_len,mh_report,mh_report_cb,NULL)<0){
    mh_read_errors++;mh_dead=1;
   }
