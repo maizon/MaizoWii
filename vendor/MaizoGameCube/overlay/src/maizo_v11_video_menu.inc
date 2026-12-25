@@ -32,8 +32,10 @@ static void MZ11_LoadVideo(void)
        data[4]<=4 && data[5]==(u8)(data[4]^0xB7))
         mz11_video_mode=data[4];
     f_close(&f);
-    if(mz11_video_mode && MZ11_SetLoaderVideo(mz11_video_mode)<0)
-        mz11_video_mode=0;
+    /* Never force a saved VI mode during cold boot. A mode accepted in
+     * Dolphin or on another display can blank a real Wii/CRT before the
+     * menu is visible. Keep the preference for the settings UI; apply
+     * only after the user explicitly previews and confirms it. */
 }
 static void MZ11_VideoMenu(void)
 {
