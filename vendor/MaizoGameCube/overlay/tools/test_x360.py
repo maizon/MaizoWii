@@ -17,6 +17,12 @@ class Xbox360GameCubeIntegration(unittest.TestCase):
             (root / "kernel/HID_controllers.h").write_text(
                 "controller DefControllers[] = {\n};\n\nu8 RumbleDataOn_0079_0006[14];\n"
             )
+            (root / "kernel/HID.c").write_text(
+                "else if(!HIDControllerConnected &&\\n"
+                "\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\\n"
+                "\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\\n"
+                "\\t\\t\\t{\\n"
+            )
             pad = root / "loader/source/ppc/PADReadGC/source/PADReadGC.c"
             pad.write_text(
                 "void HIDIRQRead()\n{\n\tu8 controllerNumber;\n"
@@ -38,6 +44,9 @@ class Xbox360GameCubeIntegration(unittest.TestCase):
             self.assertIn("Pad[chan].triggerLeft = HID_Packet[4]", p)
             self.assertIn("stickX = (s8)HID_Packet[HID_CTRL->StickX.Offset]", p)
             self.assertIn("else if( HID_CTRL->DigitalLR == 1)", p)
+            hiddrv = (root / "kernel/HID.c").read_text()
+            self.assertIn("bInterfaceSubClass != 0x5D", hiddrv)
+            self.assertIn("bInterfaceProtocol != 0x01", hiddrv)
 
     def test_xinput_profile_matches_report_offsets(self):
         profile = (ROOT.parent.parent / "nintendont-controllers/045E_028E.ini")
