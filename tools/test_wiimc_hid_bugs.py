@@ -341,7 +341,9 @@ class ManifestGateTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("release blocked", result.stderr)
 
-    def test_missing_official_hash_no_longer_passes(self):
+    def test_missing_official_hash_passes_vendor_model(self):
+        # Vendor model: no official WiiMC download, no recovery copy
+        # required. Declared-but-wrong hash still fails (other test).
         override = self.patched / "apps/WiiMC/boot.dol"
         override.parent.mkdir(parents=True)
         override.write_bytes(fake_dol())
@@ -351,8 +353,7 @@ class ManifestGateTests(unittest.TestCase):
         del manifest["wiimc_official_sha256"]
         path.write_text(json.dumps(manifest))
         result = self.verify()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("official recovery hash missing", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class SafeDefaultTests(unittest.TestCase):
