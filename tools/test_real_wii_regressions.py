@@ -101,9 +101,14 @@ class WiiRealBootRegressions(unittest.TestCase):
         self.assertNotIn("WiiMC cap dead startup/unsupported codec", patch)
         self.assertNotIn("WiiMC 3.0 HID control during tiled video", patch)
         workflow = (ROOT / ".github/workflows/build-adapted-modules.yml").read_text()
-        self.assertIn("rm -f wiimc.dol wiimc.elf", workflow)
-        self.assertIn("WiiMC source adaptation did not change the binary", workflow)
-        self.assertIn("verify_wiimc_engine.py", workflow)
+        # Vendor model: build_all.py removes the prebuilt DOL, verifies
+        # the original engine byte-for-byte and refuses silent fallback;
+        # the workflow compiles WiiMC only from vendor/.
+        build_all = (ROOT / "tools/build_all.py").read_text()
+        self.assertIn("verify_wiimc_engine.py", build_all)
+        self.assertIn('src / "wiimc.dol"', build_all)
+        self.assertIn("build_all.py --only ${{ matrix.module }}", workflow)
+        self.assertNotIn("git clone", workflow)
 
 
 if __name__ == "__main__":

@@ -43,7 +43,7 @@ class FrontendOnlyHotfix(unittest.TestCase):
   self.assertIn("[frontend-only]",wf)
   self.assertIn("FRONTEND_ONLY",wf)
   self.assertIn("if [ \"$FRONTEND_ONLY\" != \"true\" ]; then",wf)
-  self.assertIn("maizo-frontend-v3-trust-",wf)
+  self.assertIn("maizo-frontend-v4-vendor-",wf)
   self.assertIn("MAIZOWII-FRONTEND",wf)
 
 if __name__=="__main__":unittest.main()

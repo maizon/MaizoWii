@@ -46,13 +46,17 @@ class WiiMC3RegressionTests(unittest.TestCase):
         ast.parse(check)
         self.assertIn('"_sbrk_r": "T"', check)
         workflow=(ROOT/".github/workflows/build-adapted-modules.yml").read_text()
-        self.assertIn("python3 tools/verify_wiimc_heap.py upstream/wiimc.elf", workflow)
+        self.assertIn("python3 tools/verify_wiimc_heap.py build/vendor/WiiMC/wiimc.elf", workflow)
     def test_ci_refuses_recompiled_audio_video_libraries(self):
         w=(ROOT/".github/workflows/build-adapted-modules.yml").read_text()
-        self.assertGreaterEqual(w.count("verify_wiimc_engine.py"),2)
-        self.assertIn("rm -f wiimc.dol wiimc.elf",w)
-        self.assertIn("('portlibs.zip','libogc.zip')",w)
+        # Vendor model: engine verification lives in build_all.py
+        # (before+after GUI build); historical ABI deps are vendored
+        # pruned in vendor/WiiMC/deps, not unzipped from a download.
+        build_all=(ROOT/"tools/build_all.py").read_text()
+        self.assertGreaterEqual(build_all.count("verify_wiimc_engine.py"),2)
         self.assertIn("WiiMC's stock MPlayer/FFmpeg",w)
+        self.assertNotIn("git clone",w)
+        self.assertNotIn("releases/download",w)
         bridge=(ROOT/"integrations/wiimc_syscalls_compat.c").read_text()
         self.assertIn("__syscalls",bridge)
         self.assertIn("__syscall_sbrk_r",bridge)

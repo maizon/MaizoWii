@@ -88,7 +88,10 @@ class DownloadPipelineContracts(unittest.TestCase):
   self.assertIn("CERTIFICADO SSL",ui)
  def test_updated_bundle_on_frontend_build(self):
   wf=self.get(".github/workflows/build.yml")
-  self.assertIn("https://curl.se/ca/cacert.pem",wf)
-  self.assertIn("maizo-frontend-v3-trust-",wf)
+  # Vendor model: CA bundle is tracked, wii-curl comes from vendor/;
+  # CI downloads nothing at build time.
+  self.assertNotIn("curl.se/ca/cacert.pem",wf)
+  self.assertIn("vendor/wii-curl",wf)
+  self.assertIn("maizo-frontend-v4-vendor-",wf)
 
 if __name__=="__main__":unittest.main()
