@@ -503,6 +503,27 @@ compat.write_text(
     "/* MAIZO libogc3 compat definitions (see lwp_threads.h shim). */\n"
     "#include <ogc/irq.h>\n"
     "void __lwp_thread_closeall(void) {}\n"
+    "/* libogc3 crt0 renamed these; jmp813.S still calls them.\n"
+    "   Minimal equivalents: clear BATs, enable PS/FP, invalidate\n"
+    "   caches, disable interrupts. Hardware validation pending. */\n"
+    "void __InitBATS(void) { __asm__ volatile(\n"
+    "  \"li 3,0\\n mtspr 528,3\\n mtspr 530,3\\n mtspr 532,3\\n\"\n"
+    "  \"mtspr 534,3\\n mtspr 536,3\\n mtspr 538,3\\n mtspr 540,3\\n\"\n"
+    "  \"mtspr 542,3\\n sync\\n isync\\n\" ::: \"r3\"); }\n"
+    "void __InitPS(void) { __asm__ volatile(\n"
+    "  \"mfspr 3,920\\n ori 3,3,0xA000\\n mtspr 920,3\\n sync\\n\"\n"
+    "  ::: \"r3\"); }\n"
+    "void __InitFPRS(void) { __asm__ volatile(\n"
+    "  \"mfmsr 3\\n ori 3,3,0x2000\\n mtmsr 3\\n sync\\n\" ::: \"r3\"); }\n"
+    "void __InitCache(void) { __asm__ volatile(\n"
+    "  \"mfspr 3,1008\\n ori 3,3,0x0C00\\n mtspr 1008,3\\n\"\n"
+    "  \"xori 3,3,0x0C00\\n mtspr 1008,3\\n sync\\n isync\\n\"\n"
+    "  ::: \"r3\"); }\n"
+    "void __InitSystem(void) { __asm__ volatile(\n"
+    "  \"mfmsr 3\\n rlwinm 3,3,0,17,15\\n mtmsr 3\\n sync\\n\"\n"
+    "  ::: \"r3\"); }\n"
+    "unsigned int read32(unsigned int addr) { return *(volatile unsigned int *)addr; }\n"
+    "void write32(unsigned int addr, unsigned int v) { *(volatile unsigned int *)addr = v; }\n"
     "void __exception_closeall(void) {}\n"
     "void __lwp_thread_stopmultitasking(void (*stub)(void)) {\n"
     "    IRQ_Disable();\n"
@@ -523,4 +544,11 @@ if glob.is_file():
     if old in t:
         glob.write_text(t.replace(
             old, "\tSYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);\n"))
+# Link order: extlibs (libwiidrc/libwupc) reference libogc cache
+# symbols after -logc was already passed; repeat it at the end.
+mk = root / "loader/Makefile"
+if mk.is_file():
+    t = mk.read_text()
+    if "-ldi -lm\n" in t and "-ldi -lm -logc" not in t:
+        mk.write_text(t.replace("-ldi -lm\n", "-ldi -lm -logc\n", 1))
 print("Maizo UI patch applied successfully")

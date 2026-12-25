@@ -70,7 +70,7 @@ def run(cmd, cwd=ROOT, env=None):
         # rights, annotations are readable and carry the real error.
         tail = "\n".join(result.stdout.splitlines()[-25:])[-2500:]
         if True:
-            esc = (tail.encode("ascii", "replace").decode().replace("%", "%25").replace("\r", "%0D")
+            esc = ("".join(c if 32 <= ord(c) < 127 or c == "\n" else "?" for c in tail).replace("%", "%25").replace("\r", "%0D")
                    .replace("\n", "%0A"))
             print(f"::error title=build_all {' '.join(cmd)}::{esc}")
         raise SystemExit(

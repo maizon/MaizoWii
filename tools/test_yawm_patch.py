@@ -50,10 +50,8 @@ class InstallerHidPatchTest(unittest.TestCase):
         self.assertTrue((self.root/"source/yawm_cache_compat.c").is_file())
         self.assertIn("void DCInvalidateRange(", (self.root/"source/yawm_cache_compat.c").read_text())
         self.assertIn("-G0", (self.root/"Makefile").read_text())
-        self.assertIn("--defsym,_SDA_BASE_=maizo_sda_anchor+0x7e00",
-                      (self.root/"Makefile").read_text())
-        self.assertIn("--defsym,_SDA2_BASE_=maizo_sda2_anchor+0x7e00",
-                      (self.root/"Makefile").read_text())
+        self.assertNotIn("--defsym,_SDA_BASE_",
+                         (self.root/"Makefile").read_text())
         self.assertIn("maizo_sda2_anchor", (self.root/"source/maizo_sda_anchors.c").read_text())
         self.assertIn("LIBS\t:= -logc -lwiikeyboard",
                       (self.root/"Makefile").read_text())

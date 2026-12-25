@@ -100,12 +100,6 @@ def apply(source: Path) -> None:
                         "CFLAGS\t= -Os -Wall -G0 $(MACHDEP) $(INCLUDE)",
                         "YAWM libogc small-data relocation bounds")
         make_src = once(
-            make_src, "-Wl,-Map,$(notdir $@).map",
-            "-Wl,-Map,$(notdir $@).map "
-            "-Wl,--defsym,_SDA_BASE_=maizo_sda_anchor+0x7e00 "
-            "-Wl,--defsym,_SDA2_BASE_=maizo_sda2_anchor+0x7e00",
-            "YAWM correct PPC SDA base for libogc")
-        make_src = once(
             make_src,
             "LIBS\t:= -lmxml -ltinysmb -lpng -lfat -lwiikeyboard "
             "-lwiidrc -lwiiuse -lbte -logc -lm -lz -lwiilight",
