@@ -91,15 +91,15 @@ def apply(root: Path):
     source = hid_raw.replace("\r\n", "\n")
     source = replace_once(
         source,
-        "else if(!HIDControllerConnected &&\\n\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\\n\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\\n\\t\\t\\t{",
-        "else if(!HIDControllerConnected &&\\n\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\\n\\t\\t\\t\\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\\n\\t\\t\\t{\\n"
-        "\\t\\t\\t\\t/* Do not claim a different vendor protocol under this VID/PID. */\\n"
-        "\\t\\t\\t\\tif (DeviceVID == 0x045E && DevicePID == 0x028E &&\\n"
-        "\\t\\t\\t\\t    (bInterfaceClass != 0xFF || bInterfaceSubClass != 0x5D || bInterfaceProtocol != 0x01))\\n"
-        "\\t\\t\\t\\t\\tcontinue;",
+        "else if(!HIDControllerConnected &&\n\t\t\t\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\n\t\t\t\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\n\t\t\t{",
+        "else if(!HIDControllerConnected &&\n\t\t\t\t(bInterfaceProtocol != USB_PROTOCOL_KEYBOARD) &&\n\t\t\t\t(bInterfaceProtocol != USB_PROTOCOL_MOUSE))\n\t\t\t{\n"
+        "\t\t\t\t/* Do not claim a different vendor protocol under this VID/PID. */\n"
+        "\t\t\t\tif (DeviceVID == 0x045E && DevicePID == 0x028E &&\n"
+        "\t\t\t\t    (bInterfaceClass != 0xFF || bInterfaceSubClass != 0x5D || bInterfaceProtocol != 0x01))\n"
+        "\t\t\t\t\tcontinue;",
         "XInput interface signature",
     )
-    hid.write_text(source.replace("\\n", hid_eol))
+    hid.write_text(source.replace("\n", hid_eol))
 
 def main():
     if len(sys.argv) != 2:
