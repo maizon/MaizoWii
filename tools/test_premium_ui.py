@@ -23,6 +23,16 @@ render = ui.split("void ui_draw(", 1)[1].split("void ui_shutdown", 1)[0]
 # ui_draw never paints the old duplicate brand overlay on top.
 assert "brand_overlay();" not in render
 assert "xbox_topbar(u,l,c);" in render
+# Focus polish is deliberately restricted to the focused dashboard tile and
+# remains renderer-neutral (alpha rectangles only; no new assets or I/O).
+assert "static void dashboard_focus_polish(" in ui
+focus = ui.split("static void dashboard_focus_polish(", 1)[1].split("\n}", 1)[0]
+assert "maizo_video_rect_alpha" in focus
+assert "frame%240u" in focus
+tile = ui.split("static void xbox_game_tile(", 1)[1].split("/* Square platform tile", 1)[0]
+assert "if(focused){" in tile
+assert "dashboard_focus_polish(x,y,s,(unsigned)u->frame);" in tile
+assert "dashboard_focus_polish" not in ui.split("static void xbox_platform_tile(", 1)[1]
 assert render.rfind("topbar(u,l,hid);") > render.rfind("footer(u,c);")
 assert render.rfind("topbar(u,l,hid);") < render.rfind("maizo_video_present();")
 
@@ -30,3 +40,5 @@ boot = ui.split("void ui_boot_message(", 1)[1].split("int ui_init(", 1)[0]
 assert "brand_overlay();" in boot
 assert "maizo_video_present();" in boot
 print("PASS premium carousel and single top-strip MAIZO branding")
+
+print("PASS premium dashboard focus treatment is bounded to selected game tile")
