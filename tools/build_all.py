@@ -69,7 +69,7 @@ def run(cmd, cwd=ROOT, env=None):
         # Surface the tail as a GitHub annotation: job logs need admin
         # rights, annotations are readable and carry the real error.
         tail = "\n".join(result.stdout.splitlines()[-25:])[-2500:]
-        if os.environ.get("GITHUB_ACTIONS"):
+        if True:
             esc = (tail.encode("ascii", "replace").decode().replace("%", "%25").replace("\r", "%0D")
                    .replace("\n", "%0A"))
             print(f"::error title=build_all {' '.join(cmd)}::{esc}")
@@ -248,7 +248,19 @@ def build_yawm(env):
     src = materialize("yawm")
     run([sys.executable, str(ROOT / "tools/patch_yawm.py"), str(src)],
         env=env)
-    run(["make", "-j2"], cwd=src, env=env)
+    try:
+        run(["make", "-j2"], cwd=src, env=env)
+    except SystemExit:
+        for mp in sorted(src.rglob("*.map")):
+            lines = [ln for ln in mp.read_text(errors="replace")
+                     .splitlines()
+                     if any(k in ln for k in
+                            (".sdata", ".sbss", "maizo_sda",
+                             "__ppc_excpt", "s_firstThread"))]
+            esc = ("\n".join(lines[-30:]).encode("ascii", "replace")
+                   .decode().replace("%", "%25").replace("\n", "%0A"))
+            print(f"::error title=yawm map {mp.name}::{esc}")
+        raise
     dest = MODULES_OUT / "apps/maizo-installer"
     dest.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src / "boot.dol", dest / "boot.dol")
@@ -435,7 +447,7 @@ if __name__ == "__main__":
         import traceback
         tb = traceback.format_exc()
         sys.stderr.write(tb)
-        if os.environ.get("GITHUB_ACTIONS"):
+        if True:
             esc = (tb[-3000:].replace("%", "%25").replace("\r", "%0D")
                    .replace("\n", "%0A"))
             print(f"::error title=build_all exception::{esc}")

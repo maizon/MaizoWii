@@ -509,4 +509,18 @@ compat.write_text(
     "    if (stub) stub();\n"
     "    while (1) {}\n"
     "}\n")
+# libogc 3.x removed tikview/STACK_ALIGN ES exit path; return to
+# menu through the supported SYS API instead.
+glob = root / "loader/source/global.c"
+if glob.is_file():
+    t = glob.read_text()
+    old = ("\t__ES_Init(); //make sure this is back open\n"
+           "\tu32 numviews;\n"
+           "\tSTACK_ALIGN(tikview,views,4,32);\n"
+           "\tES_GetNumTicketViews(SYSTEM_MENU, &numviews);\n"
+           "\tES_GetTicketViews(SYSTEM_MENU, views, numviews);\n"
+           "\tES_LaunchTitle(SYSTEM_MENU, &views[0]);\n")
+    if old in t:
+        glob.write_text(t.replace(
+            old, "\tSYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);\n"))
 print("Maizo UI patch applied successfully")
