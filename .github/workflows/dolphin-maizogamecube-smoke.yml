@@ -103,21 +103,21 @@ jobs:
           MEMMAP = True
           EOF
           xvfb-run -a bash -c '
-            dolphin-emu --batch --exec="$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
-              --video_backend="Null" \
+            dolphin-emu -e "$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
+              --video_backend="Software Renderer" \
               --user="$GITHUB_WORKSPACE/build/dolphin-diagnostics/user" \
               --logger \
               > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin-stdout.log" \
               2> "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin-stderr.log" &
             pid=$!
             echo "$pid" > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin.pid"
-            for second in $(seq 1 60); do
+            for second in $(seq 1 45); do
               sleep 1
               if ! kill -0 "$pid" 2>/dev/null; then
                 break
               fi
-              if [ "$second" = 15 ] || [ "$second" = 30 ] || [ "$second" = 45 ] || [ "$second" = 60 ]; then
-                echo "DOLPHIN_STILL_RUNNING_AT=$second seconds"
+              if [ "$second" = 10 ] || [ "$second" = 25 ] || [ "$second" = 40 ]; then
+                xwd -root -silent -out "$GITHUB_WORKSPACE/build/dolphin-diagnostics/screen-$second.xwd" || true
               fi
             done
             kill -INT "$pid" 2>/dev/null
@@ -133,7 +133,7 @@ jobs:
           echo "---- stderr ----"
           cat build/dolphin-diagnostics/dolphin-stderr.log || true
           echo "---- Dolphin CLI help ----"
-          dolphin-emu --help 2>&1 | head -100 || true
+          xvfb-run -a dolphin-emu --help 2>&1 | head -100 || true
           echo "---- Effective Dolphin core config ----"
           cat build/dolphin-diagnostics/user/Config/Dolphin.ini || true
           echo "---- Dolphin log ----"
