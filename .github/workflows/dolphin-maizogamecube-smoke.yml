@@ -73,6 +73,16 @@ jobs:
           set +e
           mkdir -p build/dolphin-diagnostics/user/Config
           ulimit -c unlimited
+          cat > build/dolphin-diagnostics/user/Config/Dolphin.ini <<'EOF'
+          [Core]
+          MMU = True
+          PauseOnPanic = True
+          Fastmem = False
+          CPUCore = 0
+          [Interface]
+          UsePanicHandlers = True
+          OnScreenDisplayMessages = True
+          EOF
           cat > build/dolphin-diagnostics/user/Config/Logger.ini <<'EOF'
           [Options]
           Verbosity = 3
@@ -101,8 +111,15 @@ jobs:
               2> "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin-stderr.log" &
             pid=$!
             echo "$pid" > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin.pid"
-            sleep 20
-            xwd -root -silent -out "$GITHUB_WORKSPACE/build/dolphin-diagnostics/screen.xwd"
+            for second in $(seq 1 60); do
+              sleep 1
+              if ! kill -0 "$pid" 2>/dev/null; then
+                break
+              fi
+              if [ "$second" = 15 ] || [ "$second" = 30 ] || [ "$second" = 45 ] || [ "$second" = 60 ]; then
+                xwd -root -silent -out "$GITHUB_WORKSPACE/build/dolphin-diagnostics/screen-$second.xwd" || true
+              fi
+            done
             kill -INT "$pid" 2>/dev/null
             sleep 5
             kill -KILL "$pid" 2>/dev/null
@@ -115,6 +132,8 @@ jobs:
           cat build/dolphin-diagnostics/dolphin-stdout.log || true
           echo "---- stderr ----"
           cat build/dolphin-diagnostics/dolphin-stderr.log || true
+          echo "---- Effective Dolphin core config ----"
+          cat build/dolphin-diagnostics/user/Config/Dolphin.ini || true
           echo "---- Dolphin log ----"
           cat build/dolphin-diagnostics/Logs/dolphin.log 2>/dev/null || true
           echo "DOLPHIN_RUN_COMPLETED=1"
