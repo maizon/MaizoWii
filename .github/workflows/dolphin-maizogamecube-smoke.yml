@@ -30,10 +30,10 @@ jobs:
           sha256sum build/modules/apps/MaizoGameCube/boot.dol
           stat -c 'DOL_SIZE=%s bytes' build/modules/apps/MaizoGameCube/boot.dol
           mkdir -p build/gc-debug
-          find build/vendor/MaizoGameCube/overlay/source -type f \\
+          find build/vendor/MaizoGameCube/overlay/source -type f \
             \( -name '*.elf' -o -name '*.map' \) -print
-          find build/vendor/MaizoGameCube/overlay/source -type f \\
-            \( -name '*.elf' -o -name '*.map' \) -exec cp --parents {} build/gc-debug/ \\;
+          find build/vendor/MaizoGameCube/overlay/source -type f \
+            \( -name '*.elf' -o -name '*.map' \) -exec cp --parents {} build/gc-debug/ \;
       - uses: actions/upload-artifact@v4
         with:
           name: MAIZOGAMECUBE-DOL-FOR-DOLPHIN
