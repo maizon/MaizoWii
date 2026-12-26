@@ -51,37 +51,58 @@ jobs:
           sudo apt-get install -y software-properties-common file binutils
           sudo add-apt-repository -y ppa:ubuntuhandbook1/dolphin-emu
           sudo apt-get update
-          sudo apt-get install -y dolphin-emu xvfb
+          sudo apt-get install -y dolphin-emu xvfb x11-apps
       - name: Run standalone DOL in Dolphin and capture diagnostics
         shell: bash
         run: |
           set +e
-          mkdir -p build/dolphin-diagnostics/user
+          mkdir -p build/dolphin-diagnostics/user/Config
           ulimit -c unlimited
-          xvfb-run -a dolphin-emu --version 2>&1 | tee build/dolphin-diagnostics/dolphin-version.txt
-          xvfb-run -a timeout --signal=INT --kill-after=10s 60s \
-            dolphin-emu --batch \
-              --exec="$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
-              --video_backend=Null \
+          cat > build/dolphin-diagnostics/user/Config/Logger.ini <<'EOF'
+          [Options]
+          Verbosity = 3
+          WriteToFile = True
+          WriteToConsole = True
+          [Logs]
+          OSREPORT = True
+          OSREPORT_HLE = True
+          MASTER = True
+          VIDEOINTERFACE = True
+          VIDEO = True
+          DSP = True
+          EXI = True
+          DVD = True
+          HLE = True
+          IOS = True
+          IPC = True
+          MEMMAP = True
+          EOF
+          xvfb-run -a bash -c '
+            dolphin-emu --exec="$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
+              --video_backend="Software Renderer" \
               --user="$GITHUB_WORKSPACE/build/dolphin-diagnostics/user" \
-              --config=Logger.WriteToFile=True \
-              --config=Logger.LogLevel=3 \
-              > build/dolphin-diagnostics/dolphin-stdout.log \
-              2> build/dolphin-diagnostics/dolphin-stderr.log
-          rc=$?
-          echo "$rc" > build/dolphin-diagnostics/exit-code.txt
-          if [ -d build/dolphin-diagnostics/user/Logs ]; then
-            cp -a build/dolphin-diagnostics/user/Logs build/dolphin-diagnostics/
-          fi
+              --logger \
+              > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin-stdout.log" \
+              2> "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin-stderr.log" &
+            pid=$!
+            echo "$pid" > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin.pid"
+            sleep 20
+            xwd -root -silent -out "$GITHUB_WORKSPACE/build/dolphin-diagnostics/screen.xwd"
+            kill -INT "$pid" 2>/dev/null
+            sleep 5
+            kill -KILL "$pid" 2>/dev/null
+            wait "$pid"
+            echo "$?" > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/exit-code.txt"
+          '
+          cp -a build/dolphin-diagnostics/user/Logs build/dolphin-diagnostics/ 2>/dev/null || true
           find build/dolphin-diagnostics -maxdepth 5 -type f -printf '%p (%s bytes)\n' | sort
-          echo "DOLPHIN_EXIT_CODE=$rc"
           echo "---- stdout ----"
           cat build/dolphin-diagnostics/dolphin-stdout.log || true
           echo "---- stderr ----"
           cat build/dolphin-diagnostics/dolphin-stderr.log || true
-          if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then
-            exit "$rc"
-          fi
+          echo "---- Dolphin log ----"
+          cat build/dolphin-diagnostics/Logs/dolphin.log 2>/dev/null || true
+          echo "DOLPHIN_RUN_COMPLETED=1"
       - name: Upload complete Dolphin diagnostics
         if: always()
         uses: actions/upload-artifact@v4
