@@ -15,34 +15,49 @@ permissions:
   contents: read
 
 jobs:
-  dolphin-standalone:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+  build-maizogamecube:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitppc:20261102
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Build MaizoGameCube from vendored source
+        run: |
+          python3 tools/build_all.py --only MaizoGameCube
+          test -s build/modules/apps/MaizoGameCube/boot.dol
+          file build/modules/apps/MaizoGameCube/boot.dol || true
+          sha256sum build/modules/apps/MaizoGameCube/boot.dol
+          stat -c 'DOL_SIZE=%s bytes' build/modules/apps/MaizoGameCube/boot.dol
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DOL-FOR-DOLPHIN
+          path: build/modules/apps/MaizoGameCube/boot.dol
+          retention-days: 14
 
+  dolphin-standalone:
+    needs: build-maizogamecube
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DOL-FOR-DOLPHIN
+          path: build/modules/apps/MaizoGameCube
       - name: Install Dolphin and diagnostic tools
         run: |
           sudo apt-get update
           sudo apt-get install -y software-properties-common file binutils
           sudo add-apt-repository -y ppa:ubuntuhandbook1/dolphin-emu
           sudo apt-get update
-          apt-cache policy dolphin-emu
           sudo apt-get install -y dolphin-emu
-
-      - name: Build MaizoGameCube from vendored source
-        run: |
-          python3 tools/build_all.py --only MaizoGameCube
-          test -s build/modules/apps/MaizoGameCube/boot.dol
-          file build/modules/apps/MaizoGameCube/boot.dol
-          sha256sum build/modules/apps/MaizoGameCube/boot.dol
-          stat -c 'DOL_SIZE=%s bytes' build/modules/apps/MaizoGameCube/boot.dol
-
       - name: Run standalone DOL in Dolphin and capture diagnostics
         shell: bash
         run: |
           set +e
           mkdir -p build/dolphin-diagnostics/user
+          ulimit -c unlimited
           dolphin-emu --version 2>&1 | tee build/dolphin-diagnostics/dolphin-version.txt
           timeout --signal=INT --kill-after=10s 60s \
             dolphin-emu --batch \
@@ -58,19 +73,15 @@ jobs:
           if [ -d build/dolphin-diagnostics/user/Logs ]; then
             cp -a build/dolphin-diagnostics/user/Logs build/dolphin-diagnostics/
           fi
+          find build/dolphin-diagnostics -maxdepth 5 -type f -printf '%p (%s bytes)\n' | sort
           echo "DOLPHIN_EXIT_CODE=$rc"
           echo "---- stdout ----"
           cat build/dolphin-diagnostics/dolphin-stdout.log || true
           echo "---- stderr ----"
           cat build/dolphin-diagnostics/dolphin-stderr.log || true
-          echo "---- generated logs ----"
-          find build/dolphin-diagnostics -maxdepth 4 -type f -printf '%p (%s bytes)\n' | sort
-          # 124 means the emulator remained running until the diagnostic timeout;
-          # other nonzero codes are retained as evidence and fail this job.
           if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then
             exit "$rc"
           fi
-
       - name: Upload complete Dolphin diagnostics
         if: always()
         uses: actions/upload-artifact@v4
