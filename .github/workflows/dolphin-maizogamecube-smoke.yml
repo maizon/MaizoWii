@@ -59,7 +59,7 @@ jobs:
           mkdir -p build/dolphin-diagnostics/user
           ulimit -c unlimited
           xvfb-run -a dolphin-emu --version 2>&1 | tee build/dolphin-diagnostics/dolphin-version.txt
-          timeout --signal=INT --kill-after=10s 60s \
+          xvfb-run -a timeout --signal=INT --kill-after=10s 60s \
             dolphin-emu --batch \
               --exec="$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
               --video_backend=Null \
