@@ -51,14 +51,14 @@ jobs:
           sudo apt-get install -y software-properties-common file binutils
           sudo add-apt-repository -y ppa:ubuntuhandbook1/dolphin-emu
           sudo apt-get update
-          sudo apt-get install -y dolphin-emu
+          sudo apt-get install -y dolphin-emu xvfb
       - name: Run standalone DOL in Dolphin and capture diagnostics
         shell: bash
         run: |
           set +e
           mkdir -p build/dolphin-diagnostics/user
           ulimit -c unlimited
-          dolphin-emu --version 2>&1 | tee build/dolphin-diagnostics/dolphin-version.txt
+          xvfb-run -a dolphin-emu --version 2>&1 | tee build/dolphin-diagnostics/dolphin-version.txt
           timeout --signal=INT --kill-after=10s 60s \
             dolphin-emu --batch \
               --exec="$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
