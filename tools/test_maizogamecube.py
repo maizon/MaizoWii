@@ -32,6 +32,13 @@ class MaizoGameCubeDefaultTest(unittest.TestCase):
         self.assertNotIn("module_sync_nintendont", main)
         self.assertIn("MAIZOGAMECUBE NAO GRAVOU", main)
 
+    def test_maizogamecube_build_cleans_before_parallel_compile(self):
+        build = (ROOT / "tools/build_all.py").read_text()
+        clean = build.index('run(["make", "clean"], cwd=source, env=env)')
+        compile_all = build.index('run(["make", "-j2", "all"], cwd=source, env=env)')
+        self.assertLess(clean, compile_all)
+        self.assertNotIn('run(["make", "forced", "-j2"], cwd=source, env=env)', build)
+
     def test_packaging_requires_maizogamecube_dol_no_stock_loader(self):
         pkg = (ROOT / "tools/package_all.py").read_text()
         self.assertIn("--maizogamecube-dol", pkg)

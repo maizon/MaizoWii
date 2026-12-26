@@ -1,0 +1,151 @@
+name: MaizoGameCube - Dolphin standalone diagnostics
+
+on:
+  push:
+    branches:
+      - fix/maizogamecube-clean-build-order-20261225
+    paths:
+      - ".github/workflows/dolphin-maizogamecube-smoke.yml"
+      - "vendor/MaizoGameCube/**"
+      - "tools/build_all.py"
+      - "tools/**maizogamecube**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-maizogamecube:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitppc:20261102
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build MaizoGameCube from vendored source
+        run: |
+          python3 tools/build_all.py --only MaizoGameCube
+          test -s build/modules/apps/MaizoGameCube/boot.dol
+          file build/modules/apps/MaizoGameCube/boot.dol || true
+          sha256sum build/modules/apps/MaizoGameCube/boot.dol
+          stat -c 'DOL_SIZE=%s bytes' build/modules/apps/MaizoGameCube/boot.dol
+          mkdir -p build/gc-debug
+          find build/vendor/MaizoGameCube/overlay/source -type f \
+            \( -name '*.elf' -o -name '*.map' \) -print
+          find build/vendor/MaizoGameCube/overlay/source -type f \
+            \( -name '*.elf' -o -name '*.map' \) -exec cp --parents {} build/gc-debug/ \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DOL-FOR-DOLPHIN
+          path: build/modules/apps/MaizoGameCube/boot.dol
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DEBUG-SYMBOLS
+          path: build/gc-debug/
+          if-no-files-found: warn
+          retention-days: 14
+
+  dolphin-standalone:
+    needs: build-maizogamecube
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DOL-FOR-DOLPHIN
+          path: build/modules/apps/MaizoGameCube
+      - uses: actions/download-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DEBUG-SYMBOLS
+          path: build/gc-debug
+      - name: Install Dolphin and diagnostic tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common file binutils
+          sudo add-apt-repository -y ppa:ubuntuhandbook1/dolphin-emu
+          sudo apt-get update
+          sudo apt-get install -y dolphin-emu xvfb x11-apps
+      - name: Run standalone DOL in Dolphin and capture diagnostics
+        shell: bash
+        run: |
+          set +e
+          mkdir -p build/dolphin-diagnostics/user/Config
+          ulimit -c unlimited
+          cat > build/dolphin-diagnostics/user/Config/Dolphin.ini <<'EOF'
+          [Core]
+          MMU = True
+          PauseOnPanic = True
+          Fastmem = False
+          CPUCore = 0
+          [Interface]
+          UsePanicHandlers = True
+          OnScreenDisplayMessages = True
+          EOF
+          cat > build/dolphin-diagnostics/user/Config/Logger.ini <<'EOF'
+          [Options]
+          Verbosity = 3
+          WriteToFile = True
+          WriteToConsole = True
+          [Logs]
+          OSREPORT = True
+          OSREPORT_HLE = True
+          MASTER = True
+          VIDEOINTERFACE = True
+          VIDEO = True
+          DSP = True
+          EXI = True
+          DVD = True
+          HLE = True
+          IOS = True
+          IPC = True
+          MEMMAP = True
+          EOF
+          xvfb-run -a bash -c '
+            dolphin-emu -e "$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
+              --video_backend="Software Renderer" \
+              --user="$GITHUB_WORKSPACE/build/dolphin-diagnostics/user" \
+              --logger \
+              > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin-stdout.log" \
+              2> "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin-stderr.log" &
+            pid=$!
+            echo "$pid" > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin.pid"
+            for second in $(seq 1 45); do
+              sleep 1
+              if ! kill -0 "$pid" 2>/dev/null; then
+                break
+              fi
+              if [ "$second" = 10 ] || [ "$second" = 25 ] || [ "$second" = 40 ]; then
+                xwd -root -silent -out "$GITHUB_WORKSPACE/build/dolphin-diagnostics/screen-$second.xwd" || true
+              fi
+            done
+            kill -INT "$pid" 2>/dev/null
+            sleep 5
+            kill -KILL "$pid" 2>/dev/null
+            wait "$pid"
+            echo "$?" > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/exit-code.txt"
+          '
+          cp -a build/dolphin-diagnostics/user/Logs build/dolphin-diagnostics/ 2>/dev/null || true
+          find build/dolphin-diagnostics -maxdepth 5 -type f -printf '%p (%s bytes)\n' | sort
+          echo "---- stdout ----"
+          cat build/dolphin-diagnostics/dolphin-stdout.log || true
+          echo "---- stderr ----"
+          cat build/dolphin-diagnostics/dolphin-stderr.log || true
+          echo "---- Dolphin CLI help ----"
+          xvfb-run -a dolphin-emu --help 2>&1 | head -100 || true
+          echo "---- Effective Dolphin core config ----"
+          cat build/dolphin-diagnostics/user/Config/Dolphin.ini || true
+          echo "---- Dolphin log ----"
+          cat build/dolphin-diagnostics/Logs/dolphin.log 2>/dev/null || true
+          echo "DOLPHIN_RUN_COMPLETED=1"
+      - name: Upload complete Dolphin diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DOLPHIN-DIAGNOSTICS
+          path: |
+            build/dolphin-diagnostics/
+            build/modules/apps/MaizoGameCube/boot.dol
+          if-no-files-found: warn
+          retention-days: 14

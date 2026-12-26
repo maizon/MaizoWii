@@ -409,7 +409,12 @@ def build_maizogamecube(env):
     bin2h = source / "kernel/bin2h/bin2h"
     run(["cc", "-O2", "-o", str(bin2h),
          str(source / "kernel/bin2h/main.c")], cwd=overlay, env=env)
-    run(["make", "forced", "-j2"], cwd=source, env=env)
+    # Upstream "forced" depends on clean and all as sibling prerequisites.
+    # Running "make forced -j2" races clean against compilation and can
+    # leave a truncated/invalid boot.dol (black screen on Dolphin/Wii).
+    # Preserve parallelism only after the clean phase has fully completed.
+    run(["make", "clean"], cwd=source, env=env)
+    run(["make", "-j2", "all"], cwd=source, env=env)
     dol = source / "nintendont/boot.dol"
     if not dol.is_file():
         raise SystemExit("ERRO: MaizoGameCube compilou mas "
