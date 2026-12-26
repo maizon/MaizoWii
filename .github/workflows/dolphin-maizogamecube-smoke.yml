@@ -29,10 +29,21 @@ jobs:
           file build/modules/apps/MaizoGameCube/boot.dol || true
           sha256sum build/modules/apps/MaizoGameCube/boot.dol
           stat -c 'DOL_SIZE=%s bytes' build/modules/apps/MaizoGameCube/boot.dol
+          mkdir -p build/gc-debug
+          find build/vendor/MaizoGameCube/overlay/source -type f \\
+            \( -name '*.elf' -o -name '*.map' \) -print
+          find build/vendor/MaizoGameCube/overlay/source -type f \\
+            \( -name '*.elf' -o -name '*.map' \) -exec cp --parents {} build/gc-debug/ \\;
       - uses: actions/upload-artifact@v4
         with:
           name: MAIZOGAMECUBE-DOL-FOR-DOLPHIN
           path: build/modules/apps/MaizoGameCube/boot.dol
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DEBUG-SYMBOLS
+          path: build/gc-debug/
+          if-no-files-found: warn
           retention-days: 14
 
   dolphin-standalone:
@@ -45,6 +56,10 @@ jobs:
         with:
           name: MAIZOGAMECUBE-DOL-FOR-DOLPHIN
           path: build/modules/apps/MaizoGameCube
+      - uses: actions/download-artifact@v4
+        with:
+          name: MAIZOGAMECUBE-DEBUG-SYMBOLS
+          path: build/gc-debug
       - name: Install Dolphin and diagnostic tools
         run: |
           sudo apt-get update
