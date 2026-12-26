@@ -103,8 +103,8 @@ jobs:
           MEMMAP = True
           EOF
           xvfb-run -a bash -c '
-            dolphin-emu --exec="$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
-              --video_backend="Software Renderer" \
+            dolphin-emu --batch --exec="$GITHUB_WORKSPACE/build/modules/apps/MaizoGameCube/boot.dol" \
+              --video_backend="Null" \
               --user="$GITHUB_WORKSPACE/build/dolphin-diagnostics/user" \
               --logger \
               > "$GITHUB_WORKSPACE/build/dolphin-diagnostics/dolphin-stdout.log" \
@@ -117,7 +117,7 @@ jobs:
                 break
               fi
               if [ "$second" = 15 ] || [ "$second" = 30 ] || [ "$second" = 45 ] || [ "$second" = 60 ]; then
-                xwd -root -silent -out "$GITHUB_WORKSPACE/build/dolphin-diagnostics/screen-$second.xwd" || true
+                echo "DOLPHIN_STILL_RUNNING_AT=$second seconds"
               fi
             done
             kill -INT "$pid" 2>/dev/null
@@ -132,6 +132,8 @@ jobs:
           cat build/dolphin-diagnostics/dolphin-stdout.log || true
           echo "---- stderr ----"
           cat build/dolphin-diagnostics/dolphin-stderr.log || true
+          echo "---- Dolphin CLI help ----"
+          dolphin-emu --help 2>&1 | head -100 || true
           echo "---- Effective Dolphin core config ----"
           cat build/dolphin-diagnostics/user/Config/Dolphin.ini || true
           echo "---- Dolphin log ----"
