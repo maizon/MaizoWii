@@ -27,16 +27,28 @@ static int commit_file(const char*tmp,const char*dest){
  rename(backup,dest);remove(tmp);return 0;
 }
 int config_has_settings(void){
- char p[80],backup[100];
- snprintf(p,sizeof(p),"%s/settings.ini",where());
- snprintf(backup,sizeof(backup),"%s.bak",p);
+ /* Split-brain guard: settings on the OTHER device still count as an
+  * existing install; never greet a configured user as first-run just
+  * because boot.dol was found on the opposite device. */
+ static const char*paths[]={
+  "usb:/maizo/settings.ini","usb:/maizo/settings.ini.bak",
+  "sd:/maizo/settings.ini","sd:/maizo/settings.ini.bak"};
  struct stat st;
- return stat(p,&st)==0 || stat(backup,&st)==0;
+ for(unsigned i=0;i<sizeof(paths)/sizeof(paths[0]);i++)
+  if(stat(paths[i],&st)==0)return 1;
+ return 0;
 }
 void config_defaults(Config*c){memset(c,0,sizeof(*c));c->theme=5;c->layout=2;c->ui_sounds=1;c->video_backend=1;c->media_player=1;/* fresh install: stable sem-HID path; HID is opt-in experimental (MD-04). Existing settings.ini keeps its saved choice. */c->wii_ios=249;c->wii_usb_port=0;c->gc_memcard=1;c->gc_skip_ipl=1;c->ps1_audio=1;c->media_volume=75;c->gc_offset=20;c->media_autoboot=1;c->video_x=50;c->video_y=50;c->video_w=100;c->video_h=100;c->game_x240=c->game_x480=50;c->game_w240=c->game_w480=100;c->force_vi704=0;c->sort_mode=0;c->hide_empty_systems=0;c->input_repeat_delay=22;c->input_repeat_rate=6;c->input_deadzone=45;c->ui_sound_volume=75;for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)c->wiimc_opts[i]=maizo_wiimc_options[i].default_value;}
 void config_load(Config*c){config_defaults(c);char p[80];snprintf(p,sizeof(p),"%s/settings.ini",where());FILE*f=fopen(p,"rb");if(!f){
   char backup[100];snprintf(backup,sizeof(backup),"%s.bak",p);
   f=fopen(backup,"rb");
+ }
+ if(!f){
+  /* Split-brain fallback: primary device has none, read the other
+   * device's settings instead of silently resetting to defaults. */
+  const char*other=strncmp(where(),"usb:",4)?"usb:/maizo/settings.ini":"sd:/maizo/settings.ini";
+  f=fopen(other,"rb");
+  if(!f){char backup[100];snprintf(backup,sizeof(backup),"%s.bak",other);f=fopen(backup,"rb");}
  }
  if(!f)return;
  char key[64],line[160];unsigned val;int backend_v2=0;
@@ -86,7 +98,7 @@ void config_load(Config*c){config_defaults(c);char p[80];snprintf(p,sizeof(p),"%
   else if(!strcmp(key,"video_x"))c->video_x=val<=100?val:50;
   else if(!strcmp(key,"frontend_video_mode"))c->frontend_video_mode=val<=2?val:0;
   else if(!strcmp(key,"force_vi704"))c->force_vi704=!!val;
-  else if(!strcmp(key,"sort_mode"))c->sort_mode=val%4;
+  else if(!strcmp(key,"sort_mode"))c->sort_mode=val%5;
   else if(!strcmp(key,"hide_empty_systems"))c->hide_empty_systems=!!val;
   else if(!strcmp(key,"input_repeat_delay"))c->input_repeat_delay=val>=8&&val<=45?val:22;
   else if(!strcmp(key,"input_repeat_rate"))c->input_repeat_rate=val>=2&&val<=14?val:6;

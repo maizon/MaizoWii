@@ -167,7 +167,7 @@ static void prefetch_covers(void){
    int idx=library_visible(&library_state,(System)system,"",0,pos);
    if(idx>=0)cover_prefetch(&library_state.games[idx]);
   }
- }else if(state.page==PAGE_LIBRARY){
+ }else if(state.page==PAGE_LIBRARY||state.page==PAGE_SEARCH){
   /* After reindex/hotplug a cover_reset clears icons too. Refill pinned
    * console artwork in small slices without blocking frame rendering. */
   if(round%9==0){
@@ -189,7 +189,7 @@ static void prefetch_covers(void){
   else if(config.layout==3)pos+=offsets[round%5];
   else pos+=offsets[round%7];
   if(pos<0||pos>=n)return;
-  int idx=library_visible(&library_state,state.system,state.search,0,pos);
+  int idx=library_visible(&library_state,scope_system(),state.search,state.favorites,pos);
   if(idx>=0)cover_prefetch(&library_state.games[idx]);
  }else if(state.page==PAGE_DETAIL &&
           state.detail>=0&&state.detail<library_state.count){
@@ -521,7 +521,10 @@ static void handle(const Input*i){
     else{config.video_backend=0;maizo_video_backend_select(0);}
    }
   }
-  if((i->accept&&state.welcome_row==3)||i->back||i->settings){
+  /* B/Start never save-and-exit from an option row (accidental
+   * press); they jump focus to CONTINUAR, A there confirms. */
+  if((i->back||i->settings)&&state.welcome_row<3)state.welcome_row=3;
+  else if(i->accept&&state.welcome_row==3){
    if(!config_save(&config)){
     snprintf(state.info,sizeof(state.info),"BEM-VINDO! AJUSTES NAO SALVOS NO DISPOSITIVO");
     state.info_return=PAGE_HOME;state.page=PAGE_INFO;

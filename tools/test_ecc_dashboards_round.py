@@ -33,7 +33,7 @@ class DashboardsRound(unittest.TestCase):
 
     def test_global_search_wildcard(self):
         lib = read("source/library.c"); app = read("include/app.h")
-        self.assertIn("SYSTEM_COUNT", lib.split("library_visible")[1][:400])
+        self.assertIn("sys>=SYSTEM_COUNT", lib.split("view_build")[1][:900])  # wildcard lives in the cached view-model now
         self.assertIn("search_global", app)
         self.assertIn("TODOS OS SISTEMAS", read("source/ui.c"))
 

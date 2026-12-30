@@ -145,7 +145,31 @@ static int allowed(System s,const char*n){
  const char*e[]={".avi",".mp4",".mkv",".m4v",".mov",".flv",".mpg",".mpeg",".vob",".iso",".wmv",".mp3",".ogg",".flac",".wav",".aac",".m4a"};
  for(unsigned i=0;i<sizeof(e)/sizeof(e[0]);i++)if(ext(n,e[i]))return 1;return 0;
 }
-static void insert(Library*l,System sys,const char*path,const char*filename,const char*parent) {
+
+/* PS1 .cue size: the sheet is tiny; the real size is the referenced
+ * FILE tracks (.bin/.img) beside it. Parse bounded, scan-time only. */
+static unsigned cue_total_kb(const char*cue_path,unsigned sheet_kb){
+ FILE*f=fopen(cue_path,"rb");if(!f)return sheet_kb;
+ char dir[MAIZO_PATH];snprintf(dir,sizeof(dir),"%s",cue_path);
+ char*slash=strrchr(dir,'/');if(slash)*slash=0;else dir[0]=0;
+ unsigned total=sheet_kb;char line[512];int tracks=0;
+ while(tracks<32&&fgets(line,sizeof(line),f)){
+  char*p=line;while(*p==' '||*p=='\t')p++;
+  if(strncasecmp(p,"FILE",4))continue;
+  char*q1=strchr(p,'"');if(!q1)continue;
+  char*q2=strchr(q1+1,'"');if(!q2||q2==q1+1)continue;
+  *q2=0;const char*name=q1+1;
+  const char*base=strrchr(name,'/');if(base)name=base+1;
+  base=strrchr(name,'\\');if(base)name=base+1;
+  char full[MAIZO_PATH];
+  if(snprintf(full,sizeof(full),"%s/%s",dir,name)>=(int)sizeof(full))continue;
+  struct stat st;if(stat(full,&st)==0&&st.st_size>0){
+   total+=(unsigned)((st.st_size+1023)/1024);tracks++;
+  }
+ }
+ fclose(f);return total;
+}
+static void insert(Library*l,System sys,const char*path,const char*filename,const char*parent,long long file_size) {
  if(l->count>=MAIZO_MAX_GAMES)return;
  if(sys==SYSTEM_PS1&&ext(filename,".bin")){
   char p[MAIZO_PATH];snprintf(p,sizeof(p),"%s",path);
@@ -179,14 +203,34 @@ static void insert(Library*l,System sys,const char*path,const char*filename,cons
        if(len<sizeof(g->name)){memcpy(g->name,start+6,len);g->name[len]=0;}
       }
       /* Parse optional Homebrew Channel description only during indexing. */
+      /* Author/version complete the HB identity (HB-02). */
+      {char extra[96]={0};size_t used=0;
+       const char*tags[2]={"<author>","<version>"};
+       for(int ti=0;ti<2;ti++){
+        char*ts=strstr(xml,tags[ti]);
+        char*te=ts?strstr(ts,ti?"</version>":"</author>"):NULL;
+        if(ts&&te&&te>ts+(ti?9:8)){
+         size_t len=(size_t)(te-(ts+(ti?9:8)));
+         if(len>40)len=40;
+         int w=snprintf(extra+used,sizeof(extra)-used,"%s%.*s",
+                        used?" · ":"",(int)len,ts+(ti?9:8));
+         if(w>0)used+=(size_t)w<sizeof(extra)-used?(size_t)w:sizeof(extra)-used-1;
+        }
+       }
+       if(extra[0])snprintf(g->description,sizeof(g->description),"%s",extra);
+      }
       start=strstr(xml,"<short_description>");
       end=start?strstr(start+19,"</short_description>"):NULL;
       if(start&&end&&end>start+19){
        const char *value=start+19;
        while(value<end&&(*value==' '||*value=='\n'||*value=='\r'||*value=='\t'))value++;
        size_t len=(size_t)(end-value);
-       if(len>=sizeof(g->description))len=sizeof(g->description)-1;
-       memcpy(g->description,value,len);g->description[len]=0;
+       size_t used=strlen(g->description);
+       if(used&&used+3<sizeof(g->description)){
+        memcpy(g->description+used," - ",3);used+=3;
+       }
+       if(len>=sizeof(g->description)-used)len=sizeof(g->description)-used-1;
+       memcpy(g->description+used,value,len);g->description[used+len]=0;
        for(size_t j=0;j<len;j++)
         if(g->description[j]=='\n'||g->description[j]=='\r'||g->description[j]=='\t')
          g->description[j]=' ';
@@ -223,7 +267,10 @@ static void insert(Library*l,System sys,const char*path,const char*filename,cons
  }
  if(verified&&internal[0])
   snprintf(g->lookup_title,sizeof(g->lookup_title),"%s",internal);
- {struct stat st;if(stat(path,&st)==0&&st.st_size>0)g->size_kb=(unsigned)((st.st_size+1023)/1024);}
+ /* Size comes from the scan stat (one stat per file, not two);
+  * a PS1 .cue adds its referenced tracks. */
+ if(file_size>0)g->size_kb=(unsigned)((file_size+1023)/1024);
+ if(sys==SYSTEM_PS1&&ext(filename,".cue"))g->size_kb=cue_total_kb(path,g->size_kb);
  metadata_apply(g);
 }
 static unsigned library_sort_mode=0;
@@ -237,6 +284,10 @@ static int sort_games(const void*a,const void*b){
   if(!y->recent_rank)return -1;
   return (int)x->recent_rank-(int)y->recent_rank;
  }
+ if(library_sort_mode==4){
+  int by_region=strcasecmp(x->region,y->region);
+  if(by_region)return by_region;
+ }
  if(library_sort_mode==2&&x->year!=y->year){
   if(!x->year)return 1; /* unknown year last */
   if(!y->year)return -1;
@@ -245,7 +296,7 @@ static int sort_games(const void*a,const void*b){
  int by_name=strcasecmp(x->name,y->name);
  return by_name?by_name:strcmp(x->path,y->path);
 }
-void library_set_sort(unsigned mode){library_sort_mode=mode%4;}
+void library_set_sort(unsigned mode){library_sort_mode=mode%5;}
 /* Re-sort in place after the user changes ordering/favorites.
  * Only safe between scans; main calls it when not scanning. */
 void library_resort(Library*l){
@@ -268,13 +319,41 @@ void library_step(Library*l,int budget){if(!l->scanning||!l->work)return;Work*w=
   struct stat st;if(stat(full,&st))continue;
   if(S_ISDIR(st.st_mode)){if(l->depth==MAIZO_DEPTH)continue;DIR*sub=opendir(full);if(!sub)continue;Dir*child=&w->dirs[l->depth++];child->fd=sub;snprintf(child->path,sizeof(child->path),"%s",full);continue;}
   System sys=roots[l->root-1].system;
-  if(S_ISREG(st.st_mode)&&allowed(sys,d->d_name) && (sys!=SYSTEM_HB||l->depth==2)){const char*p=strrchr(top->path,'/');insert(l,sys,full,d->d_name,p?p+1:top->path);}
+  if(S_ISREG(st.st_mode)&&allowed(sys,d->d_name) && (sys!=SYSTEM_HB||l->depth==2)){const char*p=strrchr(top->path,'/');insert(l,sys,full,d->d_name,p?p+1:top->path,(long long)st.st_size);}
  }}
 /* Accent/punctuation-folded substring search: typing ACAO or
  * POKEMON on the A-Z keyboard finds "Ação"/"Pokémon" (UI-11). */
 static int match(const char*s,const char*q){return maizo_text_match(s,q);}
 /* SYSTEM_COUNT is the global-search wildcard: PS5/Xbox-style search
  * across every system, not just the shelf in focus. */
-int library_visible(const Library*l,System sys,const char*q,int fav,int idx){if(idx<0)return -1;
- for(int i=0;i<l->count;i++){const Game*g=&l->games[i];if((sys>=SYSTEM_COUNT||g->system==sys)&&(!fav||g->favorite)&&match(g->name,q)&&idx--==0)return i;}return -1;}
-int library_total(const Library*l,System sys,const char*q,int fav){int n=0;for(int i=0;i<l->count;i++){const Game*g=&l->games[i];if((sys>=SYSTEM_COUNT||g->system==sys)&&(!fav||g->favorite)&&match(g->name,q))n++;}return n;}
+/* Filtered view-model cache: ui_draw asks total/visible many times
+ * per frame; rebuilding the filtered index list once per
+ * (library,sys,query,fav) turns per-frame O(n) text matching into
+ * O(1) lookups. Key includes count + favorite checksum so scan
+ * growth and favorite toggles invalidate naturally. */
+static struct {
+ const Library*lib;System sys;int fav,count,fav_sum,total;
+ char query[40];int index[MAIZO_MAX_GAMES];
+} view_cache={0};
+static const int*view_build(const Library*l,System sys,const char*q,int fav,int*total){
+ if(!q)q="";
+ int fav_sum=0;for(int i=0;i<l->count;i++)fav_sum+=l->games[i].favorite?(i+1):0;
+ if(view_cache.lib==l&&view_cache.sys==sys&&view_cache.fav==fav&&
+    view_cache.count==l->count&&view_cache.fav_sum==fav_sum&&
+    !strcmp(view_cache.query,q)){*total=view_cache.total;return view_cache.index;}
+ int n=0;
+ for(int i=0;i<l->count;i++){const Game*g=&l->games[i];
+  if((sys>=SYSTEM_COUNT||g->system==sys)&&(!fav||g->favorite)&&match(g->name,q))
+   view_cache.index[n++]=i;}
+ view_cache.lib=l;view_cache.sys=sys;view_cache.fav=fav;
+ view_cache.count=l->count;view_cache.fav_sum=fav_sum;view_cache.total=n;
+ snprintf(view_cache.query,sizeof(view_cache.query),"%s",q);
+ *total=n;return view_cache.index;
+}
+int library_visible(const Library*l,System sys,const char*q,int fav,int idx){
+ if(idx<0)return -1;int total;const int*index=view_build(l,sys,q,fav,&total);
+ return idx<total?index[idx]:-1;
+}
+int library_total(const Library*l,System sys,const char*q,int fav){
+ int total;view_build(l,sys,q,fav,&total);return total;
+}

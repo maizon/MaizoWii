@@ -115,12 +115,25 @@ static const char*module_folder(System sys,const Config*c){
  * from every home card on every video frame (FAT/USB can block for ms). */
 static unsigned char modules_present[SYSTEM_COUNT];
 static int modules_scanned=0;
-static int alternate_ps1=0,alternate_media=0;
+static int alternate_ps1=0,alternate_media=0,ps1_bios=0;
 static unsigned maizo_effective_tv_standard(const Config*,System);
 void module_refresh_available(void){
  for(int i=0;i<SYSTEM_COUNT;i++)
   modules_present[i]=i==SYSTEM_HB?1:resolve((System)i)!=NULL;
  alternate_ps1=resolve_ps1_wiisx()!=NULL;
+ /* PS1 BIOS presence snapshot (PS-04): user-supplied only, never
+  * bundled/distributed. Common WiiSX/WiiSXRX locations/names. */
+ {static const char*bios_paths[]={
+   "usb:/wiisxrx/bios/scph1001.bin","sd:/wiisxrx/bios/scph1001.bin",
+   "usb:/wiisx/bios/scph1001.bin","sd:/wiisx/bios/scph1001.bin",
+   "usb:/ps1/bios/scph1001.bin","sd:/ps1/bios/scph1001.bin",
+   "usb:/wiisxrx/scph1001.bin","sd:/wiisxrx/scph1001.bin"};
+  ps1_bios=0;
+  for(unsigned i=0;i<sizeof(bios_paths)/sizeof(bios_paths[0]);i++){
+   FILE*bf=fopen(bios_paths[i],"rb");
+   if(bf){fclose(bf);ps1_bios=1;break;}
+  }
+ }
  alternate_media=resolve_media_official()!=NULL;
  modules_scanned=1;
 }
@@ -143,6 +156,7 @@ int module_variant_available(System sys,const Config*c){
  }
  return modules_present[sys];
 }
+int ps1_bios_present(void){if(!modules_scanned)module_refresh_available();return ps1_bios;}
 int module_available(System sys){
  if(sys<0||sys>=SYSTEM_COUNT)return 0;
  if(!modules_scanned)module_refresh_available();

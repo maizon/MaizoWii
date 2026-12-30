@@ -1348,7 +1348,9 @@ static void detail(const State*u,const Library*l,const Config*c){
     g->product_code[0]?"  ·  CODIGO ":"",g->product_code);
   else if(g->product_code[0])snprintf(id,sizeof(id),"CODIGO  %s",g->product_code);
   else snprintf(id,sizeof(id),"ID  --");
-  label(266,212,id,0.92f,0xffd4e4e8u);}
+  /* Clip ID/code to its column: a long product_code must never
+   * invade the TAMANHO field at x=430 (continuous round 1). */
+  clipped_fit(266,212,id,0.92f,0xffd4e4e8u,156,0);}
  {char sz[64];
   if(g->size_kb>=1024*1024)snprintf(sz,sizeof(sz),"TAMANHO  %u.%u GB",g->size_kb/(1024*1024),(g->size_kb/(1024*1024/10))%10);
   else if(g->size_kb>=1024)snprintf(sz,sizeof(sz),"TAMANHO  %u MB",g->size_kb/1024);
@@ -1383,8 +1385,13 @@ static void detail(const State*u,const Library*l,const Config*c){
   unsigned requested=u->game_config.tv_module[g->system];
   requested=requested?requested-1:u->game_config.tv_global;
   static const char*tvnames[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
-  char line[72]; snprintf(line,sizeof(line),"VIDEO  %s", tvnames[requested<=4?requested:0]);
-  label(266,274,line,0.90f,muted);
+  char line[96]; snprintf(line,sizeof(line),"VIDEO  %s  (FRONTEND; JOGO SEGUE O MODULO)", tvnames[requested<=4?requested:0]);
+  clipped_fit(266,274,line,0.82f,muted,332,0);
+  if(g->system==SYSTEM_PS1)
+   clipped_fit(266,296,ps1_bios_present()?
+    "BIOS PS1: ENCONTRADA (SUA COPIA)":
+    "BIOS PS1: AUSENTE - COLOQUE SCPH1001.BIN EM WIISXRX/BIOS (NAO DISTRIBUIMOS BIOS)",
+    0.72f,ps1_bios_present()?muted:0xffe7ab89u,332,0);
  }
  if(g->system!=SYSTEM_MEDIA&&(g->favorite||g->recent_rank)){
   char marks[72];
@@ -1413,8 +1420,8 @@ static void search_ui(const State*u,const Library*l){
  clipped(50,141,u->search[0]?u->search:"DIGITE UM NOME...",1.10f,u->search[0]?ink:muted,48);
  if(u->search[0]&&!count_items(u,l,0)){
   glass(34,368,571,52,accent,168);
-  clipped(50,378,"Nenhum jogo com esse nome em TODOS OS SISTEMAS.",0.66f,ink,60);
-  clipped(50,398,"Apague uma letra para ampliar a busca global.",0.58f,muted,60);
+  clipped(50,378,"Nenhum jogo com esse nome em TODOS OS SISTEMAS.",0.70f,ink,56);
+  clipped(50,398,"Apague uma letra para ampliar a busca global.",0.66f,muted,60);
  }
  int n=(int)strlen(alphabet);
  for(int i=0;i<n;i++){
@@ -1451,8 +1458,9 @@ static void welcome(const State*u,const Config*c){
   clipped(330,y+11,values[row],0.68f,sel?accent:ink,24);
   if(row<3)clipped(540,y+11,"< >",0.68f,muted,4);
  }
- clipped(69,340,"JOGOS: wbfs/  games/  roms/  ps1/  media/  (USB ou SD)",0.60f,muted,66);
- clipped(69,364,"CONTROLES: WIIMOTE, CLASSIC, GAMECUBE, USB HID, TECLADO",0.60f,muted,66);
+ clipped(69,340,"JOGOS: wbfs/  games/  roms/  ps1/  media/  (USB ou SD)",0.66f,muted,66);
+ clipped(69,364,"CONTROLES: WIIMOTE, CLASSIC, GAMECUBE, USB HID, TECLADO",0.66f,muted,66);
+ clipped(69,386,"A ALTERA/CONFIRMA  ·  B VAI PARA CONTINUAR",0.66f,accent,66);
 }
 static void hid_page(const State*u){
  HidDiagnostics d;input_hid_diagnostics(&d);
@@ -1512,6 +1520,7 @@ static void cover_pick_ui(const State*u,const Config*c){
     u->covers_total[sys]-u->covers_ready[sys]);
  else snprintf(stats,sizeof(stats),"WII / GC / PS1 / SNES / NES / GBA / GB");
  clipped(38,109,stats,0.93f,muted,78);
+ clipped_fit(38,428,"PRIVACIDADE: BAIXAR CAPA ENVIA SO O ID/TITULO DO JOGO AO GAMETDB/LIBRETRO. SEM DOWNLOAD, TUDO FUNCIONA OFFLINE.",0.66f,muted,560,0);
  int top=u->covers_row>9?u->covers_row-9:0;
  for(int row=top;row<17&&row<top+10;row++){
   int y=137+(row-top)*27+(int)scroll_slide(u,top);

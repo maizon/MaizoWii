@@ -92,11 +92,11 @@ class RecentsContracts(unittest.TestCase):
         library = read("source/library.c")
         self.assertIn("favorites_load(l);recents_load(l);", library)
         self.assertIn("library_sort_mode==3", library)
-        self.assertIn("mode%4", library)
+        self.assertIn("mode%5", library)
         settings = read("source/settings.c")
         self.assertIn("RECENTES PRIMEIRO", settings)
-        self.assertIn("v=&c->sort_mode;lim=4", settings)
-        self.assertIn("c->sort_mode=val%4", read("source/config.c"))
+        self.assertIn("v=&c->sort_mode;lim=5", settings)
+        self.assertIn("c->sort_mode=val%5", read("source/config.c"))
 
 
 class RobustnessContracts(unittest.TestCase):
