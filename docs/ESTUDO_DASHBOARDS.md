@@ -47,3 +47,10 @@ nativo, USB HID genérico e teclado USB navegam igual.
 - Quick Resume/Activity/loja: conceitual apenas (recentes/favoritos
   locais), sem suspensão de jogos.
 - Validação visual final precisa do Wii físico (GX e VI, CRT e LCD).
+
+## Nota CI (2026-12-30)
+
+Runs completos ficaram presos/cancelados no grupo de concorrência
+`maizo-build-refs/heads/main`. Diretiva vigente: CI compila só o
+frontend por enquanto — commits com `[frontend-only]` na mensagem
+pulam adapted/all-in-one/smoke e provam o job `frontend` isolado.
