@@ -1955,9 +1955,11 @@ static void settings_ui(const State*u,const Config*c){
   if(selected){quad(42,y,556,1,accent,accent);quad(42,y+24,556,1,accent,accent);quad(42,y+4,3,17,accent,accent);}
   /* Pixel-fit, not char-count: a longer translation ellipsizes
    * inside its row instead of overflowing into the value (AC-05). */
-  clipped_fit(54,y+8,settings_label(scope,i),0.96f,ink,388,0);
+  clipped_fit(54,y+7,settings_label(scope,i),0.72f,selected?ink:muted,388,0);
   char val[56];settings_value(c,scope,i,val,sizeof(val));
-  clipped_fit(452,y+8,val,0.90f,selected?0xfff7f8fau:muted,138,0);
+  rounded_alpha(444,y+2,146,21,selected?accent:0xffd9ffe0u,selected?70:18);
+  clipped_fit(456,y+7,val,0.66f,selected?ink:muted,128,0);
+  if(selected)clipped(432,y+7,"<",0.66f,accent,2);
  }
  hid_note();
 }
