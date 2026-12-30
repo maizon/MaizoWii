@@ -94,7 +94,7 @@ class RecentsContracts(unittest.TestCase):
         self.assertIn("library_sort_mode==3", library)
         self.assertIn("mode%5", library)
         settings = read("source/settings.c")
-        self.assertIn("RECENTES PRIMEIRO", settings)
+        self.assertIn("MZ_STR_RECENT_FIRST", settings)
         self.assertIn("v=&c->sort_mode;lim=5", settings)
         self.assertIn("c->sort_mode=val%5", read("source/config.c"))
 

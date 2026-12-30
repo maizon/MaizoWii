@@ -19,7 +19,7 @@ class ContinuoRound1(unittest.TestCase):
         self.assertIn("st.st_size", lib)
     def test_welcome_back_goes_to_continue_not_exit(self):
         main = read("source/main.c")
-        self.assertIn("state.welcome_row=3", main)
+        self.assertIn("state.welcome_row=4", main)
         self.assertNotIn("||i->back||i->settings", main)
     def test_settings_found_on_either_device(self):
         cfg = read("source/config.c")

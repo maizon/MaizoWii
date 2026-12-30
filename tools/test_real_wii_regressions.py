@@ -19,7 +19,7 @@ class WiiRealBootRegressions(unittest.TestCase):
         self.assertIn("resolve_ps1_wiisx", launch)
         self.assertIn("n.VideoScale=", launch)
         self.assertIn("n.VideoOffset=", launch)
-        self.assertIn("CALIBRAR TELA MAIZO", settings)
+        self.assertIn("MZ_STR_CALIBRATE", settings)
 
     def test_wad_mounts_usb_independently(self):
         fw = (ROOT / "forwarder/main.c").read_text()
@@ -31,12 +31,17 @@ class WiiRealBootRegressions(unittest.TestCase):
         self.assertIn('storage_root("usb:/")', front)
 
     def test_devkitpro_3f00_entry_supported_in_both_loaders(self):
-        launch = (ROOT / "source/launch.c").read_text()
+        # Frente F: frontend DOL validation moved to the shared
+        # host-tested core; the 0x80003F00 floor lives there now and
+        # is exercised behaviourally in test_frenteF_*.
+        launch = (ROOT / "source/hostile_guard.c").read_text()
         forwarder = (ROOT / "forwarder/main.c").read_text()
         self.assertIn("0x80003F00u", launch)
         self.assertIn("0x80003f00u", forwarder.lower())
         self.assertNotIn("addr<0x80004000", launch)
         self.assertIn("entry_in_text", launch)
+        self.assertIn("mz_dol_parse",
+                      (ROOT / "source/launch.c").read_text())
 
     def test_forwarder_diagnostics_and_usb_mount_recovery(self):
         fw = (ROOT / "forwarder/main.c").read_text()
@@ -63,7 +68,7 @@ class WiiRealBootRegressions(unittest.TestCase):
         self.assertIn("open_menu();", main)
         self.assertIn("state.settings_global=1;", main)
         self.assertIn("state.settings_global=0;", main)
-        self.assertIn("OPCOES GERAIS DO FRONTEND",
+        self.assertIn("MZ_STR_GENERAL_OPTIONS",
                       (ROOT / "source/settings.c").read_text())
 
     def test_bootstub_clears_header_bss(self):

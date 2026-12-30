@@ -13,8 +13,8 @@ class Force704Tests(unittest.TestCase):
     def test_general_settings_are_live(self):
         s=code("source/settings.c")
         main=code("source/main.c")
-        self.assertIn("case SYSTEM_COUNT:return 22",s)
-        self.assertIn('FORCAR VI 704',s)
+        self.assertIn("case SYSTEM_COUNT:return 23",s)
+        self.assertIn('MZ_STR_FORCE_VI704',s)
         self.assertIn("c->force_vi704=!c->force_vi704",s)
         self.assertIn("maizo_video_force_vi704(config.force_vi704)",main)
     def test_frontend_writes_vi_not_fake_fb_resolution(self):

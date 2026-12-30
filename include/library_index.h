@@ -22,9 +22,12 @@ typedef struct {
  int system;
  char path[512], name[112], id[8], product_code[16], region[12];
  char description[96], lookup_title[112];
+ char publisher[48], genre[32]; /* CP-10, appended: old lines parse */
+ unsigned players;
  unsigned short year;
  unsigned size_kb;
  long long file_size, mtime;
+ int hostile_error; /* ES-07 blocking error, persisted with index */
 } MzIndexEntry;
 
 /* Fresh = safe to reuse the cached entry without re-probing the

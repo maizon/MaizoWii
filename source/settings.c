@@ -1,42 +1,43 @@
 #include "app.h"
+#include "i18n.h"
 #include <stdio.h>
 #include <string.h>
 const MaizoWiiMCOption maizo_wiimc_options[MAIZO_WIIMC_OPTION_COUNT]={
  {"videoZoomHor","ZOOM HORIZONTAL",80,120,2,100,MAIZO_WIIMC_PERCENT},
  {"videoZoomVert","ZOOM VERTICAL",80,120,2,100,MAIZO_WIIMC_PERCENT},
- {"videoXshift","POSICAO HORIZONTAL",0,80,1,40,MAIZO_WIIMC_SIGNED},
- {"videoYshift","POSICAO VERTICAL",0,80,1,40,MAIZO_WIIMC_SIGNED},
+ {"videoXshift","POSIÇÃO HORIZONTAL",0,80,1,40,MAIZO_WIIMC_SIGNED},
+ {"videoYshift","POSIÇÃO VERTICAL",0,80,1,40,MAIZO_WIIMC_SIGNED},
  {"frameDropping","QUEDA DE QUADROS",0,2,1,1,MAIZO_WIIMC_NUMBER},
- {"cacheFill","CACHE DE VIDEO",5,90,5,30,MAIZO_WIIMC_PERCENT},
- {"audioDelay","ATRASO DO AUDIO",0,80,1,40,MAIZO_WIIMC_TENTHS},
+ {"cacheFill","CACHE DE VÍDEO",5,90,5,30,MAIZO_WIIMC_PERCENT},
+ {"audioDelay","ATRASO DO ÁUDIO",0,80,1,40,MAIZO_WIIMC_TENTHS},
  {"autoResume","RETOMAR VIDEO",0,1,1,1,MAIZO_WIIMC_BOOL},
- {"autoPlayNextVideo","REPRODUCAO SEGUINTE",0,4,1,0,MAIZO_WIIMC_NUMBER},
+ {"autoPlayNextVideo","REPRODUÇÃO SEGUINTE",0,4,1,0,MAIZO_WIIMC_NUMBER},
  {"skipBackward","VOLTAR SEGUNDOS",5,60,5,10,MAIZO_WIIMC_NUMBER},
- {"skipForward","AVANCAR SEGUNDOS",5,120,5,30,MAIZO_WIIMC_NUMBER},
- {"videoFull","VIDEO TELA CHEIA",0,1,1,0,MAIZO_WIIMC_BOOL},
- {"audioNorm","NORMALIZAR AUDIO",0,1,1,0,MAIZO_WIIMC_BOOL},
- {"videoDf","DEFLICKER VIDEO",0,1,1,0,MAIZO_WIIMC_BOOL},
- {"viWidth","VI LARGURA MAXIMA",0,1,1,0,MAIZO_WIIMC_BOOL},
+ {"skipForward","AVANÇAR SEGUNDOS",5,120,5,30,MAIZO_WIIMC_NUMBER},
+ {"videoFull","VÍDEO TELA CHEIA",0,1,1,0,MAIZO_WIIMC_BOOL},
+ {"audioNorm","NORMALIZAR ÁUDIO",0,1,1,0,MAIZO_WIIMC_BOOL},
+ {"videoDf","DEFLICKER VÍDEO",0,1,1,0,MAIZO_WIIMC_BOOL},
+ {"viWidth","VI LARGURA MÁXIMA",0,1,1,0,MAIZO_WIIMC_BOOL},
  {"skipLoop","PULAR DEBLOCK",0,1,1,0,MAIZO_WIIMC_BOOL},
- {"interlaceHandle","ENTRELACAMENTO",0,2,1,1,MAIZO_WIIMC_NUMBER},
+ {"interlaceHandle","ENTRELAÇAMENTO",0,2,1,1,MAIZO_WIIMC_NUMBER},
  {"dvdMenu","MENU DVD",0,1,1,1,MAIZO_WIIMC_BOOL},
  {"dvdDisabled","DESABILITAR DVD",0,1,1,0,MAIZO_WIIMC_BOOL},
  {"subtitleVisibility","MOSTRAR LEGENDAS",0,1,1,1,MAIZO_WIIMC_BOOL},
  {"subtitleDelay","ATRASO LEGENDAS",0,80,1,40,MAIZO_WIIMC_TENTHS},
  {"subtitleSize","TAMANHO LEGENDAS",10,50,1,25,MAIZO_WIIMC_TENTHS_POS},
  {"bold","LEGENDAS EM NEGRITO",0,1,1,0,MAIZO_WIIMC_BOOL},
- {"monofont","FONTE MONOESPACADA",0,1,1,0,MAIZO_WIIMC_BOOL},
+ {"monofont","FONTE MONOESPAÇADA",0,1,1,0,MAIZO_WIIMC_BOOL},
  {"doubleStrike","MODO DOUBLE STRIKE",0,1,1,0,MAIZO_WIIMC_BOOL},
- {"tiledRender","RENDERIZACAO TILED",0,2,1,0,MAIZO_WIIMC_NUMBER},
+ {"tiledRender","RENDERIZAÇÃO TILED",0,2,1,0,MAIZO_WIIMC_NUMBER},
  {"saveExit","SALVAR AO SAIR",0,1,1,1,MAIZO_WIIMC_BOOL},
- {"hideExtensions","OCULTAR EXTENSOES",0,1,1,1,MAIZO_WIIMC_BOOL},
+ {"hideExtensions","OCULTAR EXTENSÕES",0,1,1,1,MAIZO_WIIMC_BOOL},
  {"libass","USAR RENDER ASS",0,1,1,1,MAIZO_WIIMC_BOOL},
- {"force576p","FORCAR 576P",0,1,1,0,MAIZO_WIIMC_BOOL},
- {"playOrder","ORDEM DAS MUSICAS",0,4,1,0,MAIZO_WIIMC_NUMBER},
+ {"force576p","FORÇAR 576P",0,1,1,0,MAIZO_WIIMC_BOOL},
+ {"playOrder","ORDEM DAS MÚSICAS",0,4,1,0,MAIZO_WIIMC_NUMBER},
  {"nativeLoops","LOOPS NATIVOS",0,8,1,1,MAIZO_WIIMC_NUMBER},
  {"onlineCacheFill","CACHE ONLINE",5,90,5,20,MAIZO_WIIMC_PERCENT},
- {"screensaverArt","CAPAS NA PROTECAO",0,4,1,0,MAIZO_WIIMC_NUMBER},
- {"rumble","VIBRACAO WIIMOTE",0,1,1,1,MAIZO_WIIMC_BOOL},
+ {"screensaverArt","CAPAS NA PROTEÇÃO",0,4,1,0,MAIZO_WIIMC_NUMBER},
+ {"rumble","VIBRAÇÃO WIIMOTE",0,1,1,1,MAIZO_WIIMC_BOOL},
 };
 
 
@@ -60,13 +61,13 @@ int settings_is_tv_standard(System s,int row){
 int settings_action(System s,int row){
  if(s==SYSTEM_COUNT){
   switch(row){
-  case 15:return 3; /* controller diagnostic */
-  case 16:return 1; /* covers */
-  case 17:return 2; /* calibration */
-  case 18:return 4; /* reindex */
-  case 19:return 5; /* info/credits */
-  case 20:return 6; /* reset defaults */
-  case 21:return 7; /* back */
+  case 16:return 3; /* controller diagnostic */
+  case 17:return 1; /* covers */
+  case 18:return 2; /* calibration */
+  case 19:return 4; /* reindex */
+  case 20:return 5; /* info/credits */
+  case 21:return 6; /* reset defaults */
+  case 22:return 7; /* back */
   default:return 0;
   }
  }
@@ -76,48 +77,49 @@ int settings_action(System s,int row){
  return 0;
 }
 int settings_count(System s){
- switch(s){case SYSTEM_COUNT:return 22;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
+ switch(s){case SYSTEM_COUNT:return 23;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
  case SYSTEM_PS1:return 21;case SYSTEM_SNES:return 10;
  case SYSTEM_MEDIA:return 9+MAIZO_WIIMC_OPTION_COUNT;
  case SYSTEM_HB:return 5;default:return 6;}
 }
 const char*settings_label(System s,int row){
- if(row==0)return "TEMA";
- if(row==maizo_standard_row(s))return "PADRAO DE VIDEO / TV";
- if(s==SYSTEM_COUNT&&row==3)return "RENDERIZADOR GRAFICO";
- if(s==SYSTEM_COUNT&&row==4)return "SOM DA INTERFACE (VOLUME)";
+ if(row==0)return mz_str(MZ_STR_THEME);
+ if(row==maizo_standard_row(s))return mz_str(MZ_STR_TV_STANDARD);
+ if(s==SYSTEM_COUNT&&row==3)return mz_str(MZ_STR_GRAPHICS_RENDERER);
+ if(s==SYSTEM_COUNT&&row==4)return mz_str(MZ_STR_UI_SOUND);
  if(s==SYSTEM_COUNT)switch(row){
- case 6:return "ORDENACAO DA BIBLIOTECA";
- case 7:return "OCULTAR SISTEMAS VAZIOS";
- case 8:return "CAPAS: FONTE PREFERIDA";
- case 9:return "CAPAS: TIPO DE IMAGEM";
- case 10:return "CAPAS: REGIAO PRIORITARIA";
- case 11:return "CONTROLE: ATRASO DA REPETICAO";
- case 12:return "CONTROLE: VELOCIDADE REPETICAO";
- case 13:return "CONTROLE: ZONA MORTA ANALOGICO";
- case 14:return "ACESSIBILIDADE MOVIMENTO/TEXTO";
- case 15:return "DIAGNOSTICO DE CONTROLES";
- case 16:return "GERENCIAR CAPAS";
- case 17:return "CALIBRAR TELA MAIZO";
- case 18:return "REINDEXAR BIBLIOTECA";
- case 19:return "INFORMACOES E CREDITOS";
- case 20:return "RESTAURAR PADROES";
- case 21:return "VOLTAR";
+ case 6:return mz_str(MZ_STR_SORT_LIBRARY);
+ case 7:return mz_str(MZ_STR_HIDE_EMPTY);
+ case 8:return mz_str(MZ_STR_COVER_SOURCE);
+ case 9:return mz_str(MZ_STR_COVER_ART);
+ case 10:return mz_str(MZ_STR_COVER_REGION);
+ case 11:return mz_str(MZ_STR_REPEAT_DELAY);
+ case 12:return mz_str(MZ_STR_REPEAT_RATE);
+ case 13:return mz_str(MZ_STR_DEADZONE);
+ case 14:return mz_str(MZ_STR_ACCESSIBILITY);
+ case 15:return mz_str(MZ_STR_LANGUAGE);
+ case 16:return mz_str(MZ_STR_DIAGNOSTICS);
+ case 17:return mz_str(MZ_STR_MANAGE_COVERS);
+ case 18:return mz_str(MZ_STR_CALIBRATE);
+ case 19:return mz_str(MZ_STR_REINDEX);
+ case 20:return mz_str(MZ_STR_ABOUT);
+ case 21:return mz_str(MZ_STR_RESET_DEFAULTS);
+ case 22:return mz_str(MZ_STR_BACK);
  }
  if(s==SYSTEM_MEDIA&&row>=5&&row<5+MAIZO_WIIMC_OPTION_COUNT)
   return maizo_wiimc_options[row-5].label;
  if(row==1)return "LAYOUT";
- if(s==SYSTEM_COUNT&&row==2)return "FORCAR VI 704 - MODULOS COMPATIVEIS";
- if(row==settings_count(s)-1)return "VOLTAR";
- if(row==settings_count(s)-2)return "CALIBRAR TELA MAIZO";
- if(row==settings_count(s)-3)return s==SYSTEM_MEDIA||s==SYSTEM_HB?"REINDEXAR BIBLIOTECA":"GERENCIAR CAPAS";
+ if(s==SYSTEM_COUNT&&row==2)return mz_str(MZ_STR_FORCE_VI704);
+ if(row==settings_count(s)-1)return mz_str(MZ_STR_BACK);
+ if(row==settings_count(s)-2)return mz_str(MZ_STR_CALIBRATE);
+ if(row==settings_count(s)-3)return mz_str(s==SYSTEM_MEDIA||s==SYSTEM_HB?MZ_STR_REINDEX:MZ_STR_MANAGE_COVERS);
  if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3){
   static const char*labels[]={"JOGO 240P: HORIZONTAL","JOGO 480I: HORIZONTAL","JOGO 240P: LARGURA","JOGO 480I: LARGURA"};
   return labels[row-(settings_count(s)-7)];
  }
  static const char*wii[]={"IOS INICIAL DO LOADER","PORTA USB"};
- static const char*gc[]={"MEMORY CARD EMULADA","WIDESCREEN","CHEATS","SKIP IPL","VIDEO GAMECUBE","MEMCARD MULTI","CONTROLE GC NATIVO","REMOVE LIMIT","LARGURA GC (MAIZOGAMECUBE)","POSICAO HORIZONTAL GC"};
- static const char*ps[]={"NUCLEO PS1","CPU (INTERP/DYNAREC)","FRAME SKIP","AUDIO","SAIDA NATIVA 240P","MODO DE VIDEO","PROPORCAO","DEFLICKER","DITHERING","MOSTRAR FPS","LIMITAR FPS"};
+ static const char*gc[]={"MEMORY CARD EMULADA","WIDESCREEN","CHEATS","SKIP IPL","VÍDEO GAMECUBE","MEMCARD MULTI","CONTROLE GC NATIVO","REMOVE LIMIT","LARGURA GC (MAIZOGAMECUBE)","POSIÇÃO HORIZONTAL GC"};
+ static const char*ps[]={"NÚCLEO PS1","CPU (INTERP/DYNAREC)","FRAME SKIP","ÁUDIO","SAÍDA NATIVA 240P","MODO DE VÍDEO","PROPORÇÃO","DEFLICKER","DITHERING","MOSTRAR FPS","LIMITAR FPS"};
  int n=row-(s==SYSTEM_PS1?3:2);
  if(s==SYSTEM_WII&&n>=0&&n<2)return wii[n];
  if(s==SYSTEM_GC&&n>=0&&n<10)return gc[n];
@@ -125,10 +127,11 @@ const char*settings_label(System s,int row){
  if(s==SYSTEM_MEDIA&&row==2)return "VOLUME (MODULO PATCHED)";
  if(s==SYSTEM_MEDIA&&row==3)return "WIIMC: VERSAO";
  if(s==SYSTEM_MEDIA&&row==4)return "WIIMC: ABRIR VIDEO";
- return "OPCOES DO MODULO ORIGINAL";
+ return "Opções do módulo original";
 }
 static unsigned get(const Config*c,System s,int row){
- if(row==0)return c->theme;if(row==1)return c->layout;
+ if(row==0)return c->theme;
+ if(row==1)return c->layout;
  if(s==SYSTEM_COUNT&&row==2)return c->force_vi704;
  if(s==SYSTEM_COUNT&&row==3)return c->video_backend;
  if(s==SYSTEM_COUNT&&row==4)return c->ui_sounds;
@@ -136,7 +139,7 @@ static unsigned get(const Config*c,System s,int row){
  case 6:return c->sort_mode;case 7:return c->hide_empty_systems;
  case 8:return c->cover_source;case 9:return c->cover_art;
  case 10:return c->cover_region;case 11:return c->input_repeat_delay;
- case 12:return c->input_repeat_rate;case 13:return c->input_deadzone;case 14:return c->reduce_motion;
+ case 12:return c->input_repeat_rate;case 13:return c->input_deadzone;case 14:return c->reduce_motion;case 15:return c->language;
  default:break;
  }
  if(row==maizo_standard_row(s))
@@ -166,24 +169,25 @@ static unsigned get(const Config*c,System s,int row){
 void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
  if(row==maizo_standard_row(s)){
   static const char *const global_names[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
-  static const char *const module_names[]={"HERDAR GLOBAL","AUTO","NTSC","PAL50","PAL60","PAL-M"};
+  static const char *const module_names[]={NULL,"AUTO","NTSC","PAL50","PAL60","PAL-M"};
   unsigned v=s==SYSTEM_COUNT?c->tv_global:c->tv_module[s];
-  snprintf(dest,cap,"%s",s==SYSTEM_COUNT?global_names[v%5]:module_names[v%6]);
+  snprintf(dest,cap,"%s",s==SYSTEM_COUNT?global_names[v%5]:(v%6?module_names[v%6]:mz_str(MZ_STR_INHERIT)));
   return;
  }
+ if(s==SYSTEM_COUNT&&row==15){snprintf(dest,cap,"%s",mz_lang_name((int)c->language));return;}
  if(settings_action(s,row)==7){snprintf(dest,cap,"A / B");return;}
- if(settings_action(s,row)){snprintf(dest,cap,"ABRIR");return;}
+ if(settings_action(s,row)){snprintf(dest,cap,"%s",mz_str(MZ_STR_OPEN));return;}
  if(s==SYSTEM_COUNT&&row>=6&&row<=14){
   unsigned v=get(c,s,row);
-  if(row==6){const char*n[]={"NOME A-Z","FAVORITOS PRIMEIRO","ANO + NOME","RECENTES PRIMEIRO","REGIAO + NOME"};
-   snprintf(dest,cap,"%s",n[v%5]);return;}
-  if(row==14){const char*n[]={"NORMAL","CALMO","CALMO + TEXTO GRANDE"};snprintf(dest,cap,"%s",n[v%3]);return;}
-  if(row==7){snprintf(dest,cap,"%s",v?"SIM":"NAO");return;}
+  if(row==6){const int n[]={MZ_STR_NAME_AZ,MZ_STR_FAV_FIRST,MZ_STR_YEAR_NAME,MZ_STR_RECENT_FIRST,MZ_STR_REGION_NAME};
+   snprintf(dest,cap,"%s",mz_str(n[v%5]));return;}
+  if(row==14){const int n[]={MZ_STR_NORMAL,MZ_STR_CALM,MZ_STR_CALM_BIG};snprintf(dest,cap,"%s",mz_str(n[v%3]));return;}
+  if(row==7){snprintf(dest,cap,"%s",mz_str(v?MZ_STR_YES:MZ_STR_NO));return;}
   if(row==8){const char*n[]={"AUTO","GAMETDB","LIBRETRO"};
    snprintf(dest,cap,"%s",n[v%3]);return;}
-  if(row==9){const char*n[]={"FRONTAL","COMPLETA / SNAP","3D / TITULO"};
+  if(row==9){const char*n[]={"FRONTAL","COMPLETA / SNAP","3D / TÍTULO"};
    snprintf(dest,cap,"%s",n[v%3]);return;}
-  if(row==10){const char*n[]={"AUTO","BR/PT","USA","EUROPA","JAPAO"};
+  if(row==10){const char*n[]={"AUTO","BR/PT","USA","EUROPA","JAPÃO"};
    snprintf(dest,cap,"%s",n[v%5]);return;}
   snprintf(dest,cap,"%u",v);return;
  }
@@ -196,19 +200,19 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
  }
  unsigned v=get(c,s,row);
  if(s==SYSTEM_COUNT&&row==4){
-  if(!v||!c->ui_sound_volume)snprintf(dest,cap,"DESLIGADO");
+  if(!v||!c->ui_sound_volume)snprintf(dest,cap,"%s",mz_str(MZ_STR_OFF));
   else snprintf(dest,cap,"%u%%",c->ui_sound_volume);
   return;
  }
  if(s==SYSTEM_COUNT&&row==3){
-  snprintf(dest,cap,"%s",v?"GX (PADRAO)":"VI SEGURO");
+  snprintf(dest,cap,"%s",v?"GX (PADRÃO)":"VI SEGURO");
   return;
  }
  if(s==SYSTEM_PS1&&row>2)row--;
  if(s==SYSTEM_MEDIA&&row>=5&&row<5+MAIZO_WIIMC_OPTION_COUNT){
   const MaizoWiiMCOption *o=&maizo_wiimc_options[row-5];
   unsigned value=c->wiimc_opts[row-5];
-  if(o->type==MAIZO_WIIMC_BOOL)snprintf(dest,cap,"%s",value?"SIM":"NAO");
+  if(o->type==MAIZO_WIIMC_BOOL)snprintf(dest,cap,"%s",value?mz_str(MZ_STR_YES):mz_str(MZ_STR_NO));
   else if(o->type==MAIZO_WIIMC_PERCENT)snprintf(dest,cap,"%u%%",value);
   else if(o->type==MAIZO_WIIMC_SIGNED)snprintf(dest,cap,"%+d",(int)value-40);
   else if(o->type==MAIZO_WIIMC_TENTHS)snprintf(dest,cap,"%+.1f",((int)value-40)/10.0);
@@ -216,12 +220,13 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
   else snprintf(dest,cap,"%u",value);
   return;
  }
- if(row==0){const char*themes[]={"VIOLETA","TURQUESA","CORAL","GRAFITE","OLED","CLASSICO"};snprintf(dest,cap,"%s",themes[v%6]);return;}
+ if(row==0){const char*themes[]={"VIOLETA","TURQUESA","CORAL","GRAFITE","OLED","CLÁSSICO"};snprintf(dest,cap,"%s",themes[v%6]);return;}
  if(row==1){const char *layouts[]={"GRADE","LISTA","MODERNO","ORIGINAL"};snprintf(dest,cap,"%s",layouts[v%4]);return;}
- if(s==SYSTEM_COUNT&&row==2){snprintf(dest,cap,"%s",v?"LIGADO":"DESLIGADO");return;}
+ if(s==SYSTEM_COUNT&&row==2){snprintf(dest,cap,"%s",mz_str(v?MZ_STR_ON:MZ_STR_OFF));return;}
  if(s==SYSTEM_WII){if(row==2)snprintf(dest,cap,"IOS %u",v);
   else if(v==2)snprintf(dest,cap,"AMBAS / AUTO");
-  else snprintf(dest,cap,"USB %u",v);return;}
+  else snprintf(dest,cap,"USB %u",v);
+  return;}
  if(s==SYSTEM_GC){
   if(row==6){snprintf(dest,cap,"%s",v==0?"AUTO":v==1?"PAL-M":v==2?"NTSC":"PAL50");return;}
   if(row==10){if(!v)snprintf(dest,cap,"AUTO");else snprintf(dest,cap,"%u",v);return;}
@@ -232,13 +237,13 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
   if(row==3){snprintf(dest,cap,"%s",v?"INTERPRETADOR":"DYNAREC");return;}
   if(row==7){const char*names[]={"AUTO","NTSC","PAL","480P"};snprintf(dest,cap,"%s",names[v%4]);return;}
   if(row==8){const char*names[]={"4:3","16:9","16:9 BORDAS"};snprintf(dest,cap,"%s",names[v%3]);return;}
-  if(row==10){const char*names[]={"NENHUM","AUTOMATICO","SEMPRE"};snprintf(dest,cap,"%s",names[v%3]);return;}
+  if(row==10){const char*names[]={"NENHUM","AUTOMÁTICO","SEMPRE"};snprintf(dest,cap,"%s",names[v%3]);return;}
  }
  if(s==SYSTEM_MEDIA&&row==2){snprintf(dest,cap,"%u%%",v);return;}
- if(s==SYSTEM_MEDIA&&row==3){snprintf(dest,cap,"%s",v?"SEM HID / COMPAT (ESTAVEL)":"COM HID (EXPERIMENTAL)");return;}
+ if(s==SYSTEM_MEDIA&&row==3){snprintf(dest,cap,"%s",v?"SEM HID / COMPAT (ESTÁVEL)":"COM HID (EXPERIMENTAL)");return;}
  if(s==SYSTEM_MEDIA&&row==4){snprintf(dest,cap,"%s",v?"DIRETO":"NAVEGADOR");return;}
  if(s!=SYSTEM_GC&&s!=SYSTEM_PS1){snprintf(dest,cap,"EXTERNO");return;}
- snprintf(dest,cap,"%s",v?"LIGADO":"DESLIGADO");
+ snprintf(dest,cap,"%s",mz_str(v?MZ_STR_ON:MZ_STR_OFF));
 }
 int settings_change(Config*c,System s,int row,int dir){
  if(row<0||row>=settings_count(s)||settings_action(s,row))return 0;
@@ -257,6 +262,11 @@ int settings_change(Config*c,System s,int row,int dir){
   idx=(idx+5+(dir<0?-1:1))%5;
   c->ui_sound_volume=levels[idx];
   c->ui_sounds=levels[idx]>0;
+  return 1;
+ }
+ if(s==SYSTEM_COUNT&&row==15){
+  c->language=(unsigned)mz_lang_cycle((int)c->language,dir);
+  mz_i18n_set_lang((int)c->language);
   return 1;
  }
  if(s==SYSTEM_COUNT&&row>=6&&row<=14){
@@ -336,58 +346,59 @@ int settings_change(Config*c,System s,int row,int dir){
 
 /* Category headers reflect actual supported parameters, not fake sliders. */
 const char*settings_category(System s,int row){
- if(row==maizo_standard_row(s))return "SINAL CRT / NUCLEO";
- if(s==SYSTEM_COUNT&&row==2)return "VIDEO CRT GLOBAL";
- if(s==SYSTEM_COUNT&&row==3)return "RENDERIZACAO";
- if(s==SYSTEM_COUNT&&row==4)return "AUDIO DA INTERFACE";
- if(row==0||row==1)return "APARENCIA";
- if(s==SYSTEM_COUNT&&row>=6&&row<=7)return "BIBLIOTECA";
- if(s==SYSTEM_COUNT&&row>=8&&row<=10)return "CAPAS";
- if(s==SYSTEM_COUNT&&row>=11&&row<=13)return "CONTROLES";
- if(s==SYSTEM_COUNT&&row==14)return "ACESSIBILIDADE";
- if(settings_action(s,row))return "FERRAMENTAS";
- if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3)return "VIDEO JOGO";
+ if(row==maizo_standard_row(s))return "SINAL CRT / NÚCLEO";
+ if(s==SYSTEM_COUNT&&row==2)return "VÍDEO CRT GLOBAL";
+ if(s==SYSTEM_COUNT&&row==3)return mz_str(MZ_STR_RENDERER);
+ if(s==SYSTEM_COUNT&&row==4)return mz_str(MZ_STR_UI_SOUND);
+ if(row==0||row==1)return mz_str(MZ_STR_APPEARANCE);
+ if(s==SYSTEM_COUNT&&row>=6&&row<=7)return mz_str(MZ_STR_LIBRARY);
+ if(s==SYSTEM_COUNT&&row>=8&&row<=10)return mz_str(MZ_STR_COVERS);
+ if(s==SYSTEM_COUNT&&row>=11&&row<=13)return mz_str(MZ_STR_CONTROLS);
+ if(s==SYSTEM_COUNT&&row==14)return mz_str(MZ_STR_ACCESSIBILITY);
+ if(s==SYSTEM_COUNT&&row==15)return mz_str(MZ_STR_LANGUAGE);
+ if(settings_action(s,row))return mz_str(MZ_STR_TOOLS);
+ if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3)return "VÍDEO JOGO";
  if(s==SYSTEM_PS1&&row>2)row--;
- if(s==SYSTEM_WII)return row==2?"EMULACAO / IOS":"ARMAZENAMENTO";
+ if(s==SYSTEM_WII)return row==2?"EMULAÇÃO / IOS":"ARMAZENAMENTO";
  if(s==SYSTEM_GC){
-  if(row==6||row>=10)return "VIDEO";
-  if(row==8)return "CONTROLES";
+  if(row==6||row>=10)return "VÍDEO";
+  if(row==8)return mz_str(MZ_STR_CONTROLS);
   if(row==2||row==7)return "SAVES";
   if(row==4)return "CHEATS";
-  return "EMULACAO";
+  return "EMULAÇÃO";
  }
  if(s==SYSTEM_PS1){
-  if(row==5)return "AUDIO";
-  if(row>=6)return "VIDEO / QUALIDADE";
-  return "EMULACAO";
+  if(row==5)return "ÁUDIO";
+  if(row>=6)return "VÍDEO / QUALIDADE";
+  return "EMULAÇÃO";
  }
  if(s==SYSTEM_MEDIA){
-  if(row==2)return "AUDIO";
+  if(row==2)return "ÁUDIO";
   if(row>=5&&row<5+MAIZO_WIIMC_OPTION_COUNT){
    int i=row-5;
-   if(i<=6)return "VIDEO E AUDIO";
-   if(i<=16)return "REPRODUCAO";
+   if(i<=6)return "VÍDEO E ÁUDIO";
+   if(i<=16)return "REPRODUÇÃO";
    if(i<=18)return "DVD";
    if(i<=23)return "LEGENDAS";
-   return "AVANCADO WIIMC";
+   return "AVANÇADO WIIMC";
   }
-  return "REPRODUCAO";
+  return "REPRODUÇÃO";
  }
- return "EMULACAO";
+ return "EMULAÇÃO";
 }
 
 const char*menu_label(int row,int favorites_only){
  switch(row){
- case 0:return "OPCOES GERAIS DO FRONTEND";
- case 1:return "OPCOES DESTE SISTEMA";
- case 2:return "OPCOES DESTE JOGO";
- case 3:return "CENTRAL DE CAPAS";
- case 4:return "CALIBRAR TELA / CRT";
- case 5:return "DIAGNOSTICO DE CONTROLES";
- case 6:return "REINDEXAR BIBLIOTECA";
- case 7:return favorites_only?"MOSTRAR TODOS OS JOGOS":"MOSTRAR SO FAVORITOS";
- case 8:return "INFORMACOES E CREDITOS";
- case 9:return "LIMPAR CACHE ORFAO"; /* CP-15, two-step confirm */
- default:return "VOLTAR";
+ case 0:return mz_str(MZ_STR_GENERAL_OPTIONS);
+ case 1:return mz_str(MZ_STR_SYSTEM_OPTIONS);
+ case 2:return mz_str(MZ_STR_GAME_OPTIONS);
+ case 3:return mz_str(MZ_STR_COVER_CENTER);
+ case 4:return mz_str(MZ_STR_CALIBRATE_CRT);
+ case 5:return mz_str(MZ_STR_DIAGNOSTICS);
+ case 6:return mz_str(MZ_STR_REINDEX);
+ case 7:return mz_str(favorites_only?MZ_STR_SHOW_ALL:MZ_STR_SHOW_FAV_ONLY);
+ case 8:return mz_str(MZ_STR_ABOUT);
+ case 9:return mz_str(MZ_STR_CLEAN_ORPHAN); /* CP-15, two-step confirm */
+ default:return mz_str(MZ_STR_BACK);
  }
 }

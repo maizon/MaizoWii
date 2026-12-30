@@ -87,7 +87,7 @@ class IntegrationContracts(unittest.TestCase):
   self.assertIn("g->id[0]=0;",lib)
   self.assertIn("g->lookup_title",dl)
   self.assertIn("current_game.product_code",dl)
-  self.assertIn("requested>=24",dl)
+  self.assertIn("requested>=36",dl)  # CP-02: 3 fontes x 6 candidatos x 2 hosts
   self.assertIn("raw.githubusercontent.com/libretro-thumbnails",dl)
   self.assertIn("REDIRECIONOU - TENTANDO LIBRETRO",dl)
 

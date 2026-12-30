@@ -23,9 +23,9 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("232+slot*96", self.ui)
         self.assertTrue(232 + 3 * 96 + 88 <= 640)
         self.assertIn('xbox_card_focused(recent,28,"R","Continuar jogando"', self.ui)
-        self.assertIn('xbox_card_focused(favorite,177,"F","Favoritos"', self.ui)
+        self.assertIn('xbox_card_focused(favorite,177,"F",mz_str(MZ_STR_FAVORITES)', self.ui)
         self.assertIn('xbox_card_focused(g,326,"Y","Meus jogos e apps"', self.ui)
-        self.assertIn('xbox_card_focused(NULL,475,"S","Configuracoes"', self.ui)
+        self.assertIn('xbox_card_focused(NULL,475,"S",mz_str(MZ_STR_SETTINGS_GENERAL)', self.ui)
         self.assertIn("xbox_backdrop(u,l,c,g);", self.ui)
         self.assertIn("cover_draw_fill(g,0,0,640,480)", self.ui)
 
@@ -72,8 +72,8 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("c->ui_sounds=1;", config)
         self.assertIn('else if(!strcmp(key,"ui_sounds"))c->ui_sounds=!!val;', config)
         self.assertIn("ui_sounds=%u", config)
-        self.assertIn("case SYSTEM_COUNT:return 22", settings)
-        self.assertIn("SOM DA INTERFACE (VOLUME)", settings)
+        self.assertIn("case SYSTEM_COUNT:return 23", settings)
+        self.assertIn("MZ_STR_UI_SOUND", settings)
         self.assertIn("c->ui_sound_volume=levels[idx]", settings)
         self.assertIn("-lasnd", makefile)
 

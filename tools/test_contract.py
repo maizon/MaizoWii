@@ -93,7 +93,7 @@ for marker in ("config_game_load(", "config_game_save(",
 for marker in ("config_game_load(&effective", "config_game_save(",
                "state.settings_for_game"):
     assert marker in main_source, marker
-assert "A INICIAR  Y OPCOES DO JOGO  X FAVORITO  B VOLTAR  START MENU" in ui_source
+assert "A INICIAR  Y OPÇÕES DO JOGO  X FAVORITO  B VOLTAR  START MENU" in ui_source
 assert "game_profile.h" in config_source
 
 # Controller diagnostics are reached and exited solely by gamepad events.
@@ -104,8 +104,8 @@ for mark in ("PAGE_HID", "last_report_id", "connected_ports",
 for mark in ("state.page=PAGE_HID", "if(state.page==PAGE_HID)",
              "state.page=PAGE_SETTINGS"):
     assert mark in main_source, mark
-for mark in ("DIAGNOSTICO DE CONTROLES", "BOT: %04X",
-             "MULTIIN %u", "REMAPEAR BOTOES", "PERFIL HID ASSISTIDO"):
+for mark in ("MZ_STR_DIAGNOSTICS", "BOT: %04X",
+             "MULTIIN %u", "REMAPEAR BOTÕES", "PERFIL HID ASSISTIDO"):
     assert mark in ui_source, mark
 
 # NeoStation-inspired optional graphite palette; no CRT mode switching.

@@ -67,7 +67,13 @@ int mz_index_format_line(const MzIndexEntry *e, char *out, size_t cap){
  if((size_t)n + nl >= cap) return -1;
  memcpy(out + n, num, nl); n += (int)nl; out[n] = 0;
  n = put_field(out, cap, n, e->description, 0); if(n < 0) return -1;
- n = put_field(out, cap, n, e->lookup_title, 1); if(n < 0) return -1;
+ n = put_field(out, cap, n, e->lookup_title, 0); if(n < 0) return -1;
+ n = put_field(out, cap, n, e->publisher, 0); if(n < 0) return -1;
+ n = put_field(out, cap, n, e->genre, 0); if(n < 0) return -1;
+ snprintf(num, sizeof(num), "%u\t%d\n", e->players, e->hostile_error);
+ nl = strlen(num);
+ if((size_t)n + nl >= cap) return -1;
+ memcpy(out + n, num, nl); n += (int)nl; out[n] = 0;
  return n;
 }
 static int get_field(const char **cursor, char *out, size_t cap, int last){
@@ -125,8 +131,33 @@ int mz_index_parse_line(const char *line, MzIndexEntry *e){
  if(!get_ll(&p, &tmp.mtime)) return 0;
  if(!get_field(&p, tmp.description, sizeof(tmp.description), 0))
   return 0;
- if(!get_field(&p, tmp.lookup_title, sizeof(tmp.lookup_title), 1))
-  return 0;
+ /* Appended fields (CP-10 then ES-07): older lines end earlier and
+  * still parse with unknown metadata / hostile_error 0. */
+ if(!get_field(&p, tmp.lookup_title, sizeof(tmp.lookup_title), 0)){
+  const char *retry = p;
+  if(!get_field(&retry, tmp.lookup_title,
+                sizeof(tmp.lookup_title), 1)) return 0;
+  *e = tmp; return 1;
+ }
+ if(!get_field(&p, tmp.publisher, sizeof(tmp.publisher), 0)) return 0;
+ if(!get_field(&p, tmp.genre, sizeof(tmp.genre), 0)) return 0;
+ {
+  char buf[16]; const char *q = p;
+  if(get_field(&q, buf, sizeof(buf), 1)){
+   /* Frente-D line: players is last, no hostile field yet. */
+   char *end = NULL; long players = strtol(buf, &end, 10);
+   if(!end || *end || players < 0 || players > 8) return 0;
+   tmp.players = (unsigned)players; *e = tmp; return 1;
+  }
+  if(!get_field(&p, buf, sizeof(buf), 0)) return 0;
+  char *end = NULL; long players = strtol(buf, &end, 10);
+  if(!end || *end || players < 0 || players > 8) return 0;
+  tmp.players = (unsigned)players;
+  if(!get_field(&p, buf, sizeof(buf), 1) || !buf[0]) return 0;
+  long hostile = strtol(buf, &end, 10);
+  if(!end || *end || hostile < 0 || hostile > 64) return 0;
+  tmp.hostile_error = (int)hostile;
+ }
  *e = tmp;
  return 1;
 }

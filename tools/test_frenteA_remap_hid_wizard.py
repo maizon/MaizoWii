@@ -238,7 +238,7 @@ class FrenteATests(unittest.TestCase):
         self.assertIn("PAGE_HID_WIZARD", main)
         self.assertIn("APERTE O BOTAO", ui)
         self.assertIn("PERFIL HID ASSISTIDO", ui)
-        self.assertIn("REMAPEAR BOTOES", ui)
+        self.assertIn("REMAPEAR BOTÕES", ui)
         # declaracao de onde o modulo nao respeita, visivel na UI
         self.assertIn("mz_remap_support_text", ui)
 

@@ -30,7 +30,7 @@ class MaizoGameCubeDefaultTest(unittest.TestCase):
         self.assertIn("int module_sync_maizogamecube", launch)
         main = (ROOT / "source/main.c").read_text()
         self.assertNotIn("module_sync_nintendont", main)
-        self.assertIn("MAIZOGAMECUBE NAO GRAVOU", main)
+        self.assertIn("MaizoGameCube não gravou", main)
 
     def test_packaging_requires_maizogamecube_dol_no_stock_loader(self):
         pkg = (ROOT / "tools/package_all.py").read_text()

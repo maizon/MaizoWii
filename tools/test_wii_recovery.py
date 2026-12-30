@@ -99,7 +99,7 @@ class WiiRecoverySourceGuards(unittest.TestCase):
         self.assertLess(scan,sync)
         self.assertLess(sync,library)
         self.assertIn("if(nincfg_sync_failed)",main)
-        self.assertIn("NAO FOI POSSIVEL APLICAR CONFIGURACOES AO MAIZOGAMECUBE",main)
+        self.assertIn("Não foi possível aplicar as configurações ao MaizoGameCube",main)
 
 if __name__=="__main__":
     unittest.main()

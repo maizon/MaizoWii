@@ -9,13 +9,13 @@ class ContinuoRound3(unittest.TestCase):
         cfg = read("source/config.c")
         self.assertIn("recovery.txt", cfg)
         main = read("source/main.c")
-        self.assertIn("MODO DE RECUPERACAO", main)
+        self.assertIn("Modo de recuperação", main)
         self.assertIn("config.video_backend=0", main)
     def test_own_apps_identified(self):
         lib = read("source/library.c")
         self.assertIn("[MAIZO]", lib)
     def test_config_recovery_notice(self):
         self.assertIn("config_recovered_from_backup", read("include/app.h"))
-        self.assertIn("CONFIG RECUPERADA DO BACKUP", read("source/main.c"))
+        self.assertIn("Configuração recuperada do backup", read("source/main.c"))
 if __name__ == "__main__":
     unittest.main()

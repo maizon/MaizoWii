@@ -5,6 +5,7 @@
 #include "cover_transport.h"
 #include "download_guard.h"
 #include "wii_id.h"
+#include "cover_match.h"
 #include <curl/curl.h>
 #include <png.h>
 #include <wiisocket.h>
@@ -214,6 +215,50 @@ static int save_png_as_gxt(const Download *download,const char *dest,System syst
  }
  return 1;
 }
+
+/* CP-03 local artwork: homebrew icon.png, media poster sidecar or
+ * user sidecar PNG next to the file. Same bounded PNG validation
+ * and atomic .gxt write as downloads; no network involved. */
+static int import_local_art(const Game*g,const char*dest){
+ char candidates[6][512];
+ int n=mz_local_art_candidates((int)g->system,g->path,candidates,6);
+ for(int i=0;i<n;i++){
+  FILE*f=fopen(candidates[i],"rb");if(!f)continue;
+  unsigned char *bytes=(unsigned char*)malloc(DOWNLOAD_LIMIT);
+  if(!bytes){fclose(f);return 0;}
+  size_t len=fread(bytes,1,DOWNLOAD_LIMIT,f);
+  int extra=fgetc(f)!=EOF;
+  fclose(f);
+  int ok=!extra&&len>0&&
+         maizo_dl_png_ok(bytes,len,NULL,NULL);
+  if(ok){
+   Download local={bytes,len,{0}};
+   ok=save_png_as_gxt(&local,dest,g->system);
+  }
+  free(bytes);
+  if(ok)return 1;
+ }
+ return 0;
+}
+int maizo_cover_import_local(const Game*g){
+ if(!g)return 0;
+ char dest[256];
+ if(!cover_destination(g,dest,sizeof(dest)))return 0;
+ const char *dev=!strncmp(g->path,"sd:/",4)?"sd:":"usb:";
+ char folder[100];
+ snprintf(folder,sizeof(folder),"%s/maizo",dev);mkdir(folder,0777);
+ snprintf(folder,sizeof(folder),"%s/maizo/covers",dev);mkdir(folder,0777);
+ static const char*directories[SYSTEM_COUNT]={"wii","gc","ps1","snes","nes","gba","gb","media","hb"};
+ snprintf(folder,sizeof(folder),"%s/maizo/covers/%s",dev,
+          directories[g->system]);
+ mkdir(folder,0777);
+ if(!import_local_art(g,dest))return 0;
+ cover_forget(g);
+ /* CP-14: an explicit single-game choice locks itself against
+  * every future batch download/update. */
+ cover_lock_set(g,"local");
+ return 1;
+}
 /* GameTDB indexes verified Wii/GC artwork by six-character disc ID.
  * Libretro distributes Boxarts, Snaps and Titles under a separate public
  * thumbnail namespace. Both providers use exact paths, never fuzzy IDs. */
@@ -265,14 +310,17 @@ static int provider_url(const Game *g,int requested,char *url,size_t cap){
  }
  if(chosen_provider==1)return 0;
  requested-=tdb_count;
- /* Three non-fuzzy title sources: original ROM basename (No-Intro),
-  * localized/display database title, then internal cartridge header title.
-  * Each gets CDN first, then the official Libretro GitHub mirror.
-  * No claim of hash-exact identification without a No-Intro DAT database. */
- if(requested>=24)return 0;
- const int source=requested/8;
- const int raw=((requested%8)/4)!=0;
- requested%=4;
+ /* Three title sources: original ROM basename (No-Intro),
+  * localized/display database title, then internal cartridge header
+  * title. CP-02: each source expands to its declared-tag normalized
+  * candidates (exact, declared region/disc, other regions, base --
+  * mz_title_candidates), CDN first then the Libretro GitHub mirror
+  * per candidate. No similarity guessing: only tags written in the
+  * ROM name itself are normalized. */
+ if(requested>=36)return 0;
+ const int source=requested/12;
+ const int raw=(requested%2)!=0;
+ requested=(requested%12)/2;
  const char *repo=raw?retro_repo_raw(g):retro_repo(g);
  if(!repo)return 0;
  const char *kind=chosen_art==1?"Named_Snaps":
@@ -297,16 +345,11 @@ static int provider_url(const Game *g,int requested,char *url,size_t cap){
  }else if(source==1)snprintf(candidate,sizeof(candidate),"%s",g->name);
  else snprintf(candidate,sizeof(candidate),"%s",g->lookup_title);
  if(!candidate[0])return 0;
- if(requested){
-  char *tag=strchr(candidate,'['),*region=strstr(candidate," (");
-  if(region&&(!tag||region<tag))tag=region;
-  if(tag)*tag=0;
-  size_t n=strlen(candidate);
-  while(n&&candidate[n-1]==' ')candidate[--n]=0;
-  const char *suffix=requested==1?" (USA)":requested==2?" (Europe)":" (Japan)";
-  if(chosen_region==4&&requested==1)suffix=" (Japan)";
-  if(chosen_region==3&&requested==1)suffix=" (Europe)";
-  strncat(candidate,suffix,sizeof(candidate)-strlen(candidate)-1);
+ {
+  char variants[6][160];
+  int nvar=mz_title_candidates(candidate,variants,6);
+  if(requested>=nvar)return 0;
+  snprintf(candidate,sizeof(candidate),"%s",variants[requested]);
  }
  CURL *escape=curl_easy_init();if(!escape)return 0;
  char filename[210];snprintf(filename,sizeof(filename),"%s.png",candidate);
@@ -327,7 +370,8 @@ static int provider_url(const Game *g,int requested,char *url,size_t cap){
  return written>0&&(size_t)written<cap;
 }
 static void finish_game(int success,const char *message){
- if(success){job.downloaded++;if(http_legacy)job.legacy_downloads++;cover_forget(&current_game);}
+ if(success){job.downloaded++;if(http_legacy)job.legacy_downloads++;cover_forget(&current_game);
+  if(chosen_mode==1)cover_lock_set(&current_game,"manual");}
  else {job.failed++;if(current_index>=0&&current_index<MAIZO_MAX_GAMES)
     failed_indices[current_index]=1;}
  job.processed++;
@@ -338,14 +382,14 @@ static void finish_game(int success,const char *message){
   if(!success)snprintf(job.message,sizeof(job.message),
             job.tls_errors?"FALHAS SSL/CA: CONFIRA RELOGIO DO WII":
                            "CONCLUIDO COM CAPAS AUSENTES");
-  else snprintf(job.message,sizeof(job.message),"DOWNLOAD CONCLUIDO");
+  else snprintf(job.message,sizeof(job.message),"DOWNLOAD CONCLUÍDO");
  }
 }
 void maizo_cover_download_custom(const Library*library,unsigned mask,int update,
                                 int provider,int art,int region,int mode,int index){
  memset(&job,0,sizeof(job));
  job.transport=transport_setting;
- selected_mask=mask&0x7fu;update_existing=!!update;
+ selected_mask=mask&0x1ffu;update_existing=!!update;
  chosen_provider=provider<0||provider>2?0:provider;
  chosen_art=art<0||art>2?0:art;
  chosen_region=region<0||region>4?0:region;
@@ -365,7 +409,7 @@ void maizo_cover_download_custom(const Library*library,unsigned mask,int update,
  }
  for(int i=0;i<library->count;i++){
   unsigned ss=(unsigned)library->games[i].system;
-  if(ss>=7u||!(selected_mask&(1u<<ss)))continue;
+  if(ss>=(unsigned)SYSTEM_COUNT||!(selected_mask&(1u<<ss)))continue;
   if(chosen_mode==1&&i!=chosen_index)continue;
   if(chosen_mode==2&&!failed_indices[i])continue;
   job.total++;
@@ -378,14 +422,14 @@ void maizo_cover_download_begin_filtered(const Library*l,unsigned mask,int updat
  maizo_cover_download_custom(l,mask,update,0,0,0,0,-1);
 }
 void maizo_cover_download_begin(const Library*l){
- maizo_cover_download_begin_filtered(l,0x7fu,0);
+ maizo_cover_download_begin_filtered(l,0x1ffu,0);
 }
 void maizo_cover_download_cancel(void){
  stop_transfer();
  wait_for_index=0;
  current_index=-1;
  job.active=0;
- snprintf(job.message,sizeof(job.message),"INTERROMPIDO - CAPAS JA BAIXADAS PRESERVADAS");
+ snprintf(job.message,sizeof(job.message),"INTERROMPIDO - CAPAS JÁ BAIXADAS PRESERVADAS");
 }
 MaizoCoverDownloadStatus maizo_cover_download_status(void){return job;}
 void maizo_cover_download_step(const Library *library){
@@ -395,17 +439,21 @@ void maizo_cover_download_step(const Library *library){
   wait_for_index=0;cursor=0;job.total=0;
   for(int i=0;i<library->count;i++){
    unsigned sys=(unsigned)library->games[i].system;
-   if(sys>=7u||!(selected_mask&(1u<<sys)))continue;
+   if(sys>=(unsigned)SYSTEM_COUNT||!(selected_mask&(1u<<sys)))continue;
    if(chosen_mode==1&&i!=chosen_index)continue;
    if(chosen_mode==2&&!failed_indices[i])continue;
    job.total++;
   }
   job.active=job.total>0;
   snprintf(job.message,sizeof(job.message),job.active?
-   "INDEXACAO FINALIZADA - CONECTANDO HTTPS":"NENHUM JOGO NA SELECAO");
+   "INDEXAÇÃO FINALIZADA - CONECTANDO HTTPS":"NENHUM JOGO NA SELEÇÃO");
   if(!job.active)return;
  }
- if(!network_ready){
+ /* CP-03: a media/homebrew-only selection is local-art only and
+  * must work with the network down. */
+ int local_only=selected_mask&&
+   !(selected_mask&~((1u<<SYSTEM_MEDIA)|(1u<<SYSTEM_HB)));
+ if(!network_ready&&!local_only){
   /* Priiloader cold boot may reach the menu before DHCP is ready.
    * Retry three times at ~2 second frame intervals. */
   if(network_retry_frame++%120u==0 && network_attempted<3){
@@ -513,7 +561,7 @@ void maizo_cover_download_step(const Library *library){
    }else if(start_transfer(url))return;
    attempt++;return;
   }
-  finish_game(0,"SEM SERVIDOR DISPONIVEL - CONFIRA DATA/REDE");
+  finish_game(0,"SEM SERVIDOR DISPONÍVEL - CONFIRA DATA/REDE");
   return;
  }
  if((unreachable_hosts&6u)==6u && !easy){
@@ -521,22 +569,22 @@ void maizo_cover_download_step(const Library *library){
    * 'missing cover' when the Wii clock/TLS or its internet is broken. */
   job.active=0;
   snprintf(job.message,sizeof(job.message),
-           "FONTE HTTPS INACESSIVEL: WII DATA/HORA, INTERNET OU CA");
+           "FONTE HTTPS INACESSÍVEL: WII DATA/HORA, INTERNET OU CA");
   return;
  }
  if(job.processed>=job.total){
-  job.active=0;snprintf(job.message,sizeof(job.message),"DOWNLOAD CONCLUIDO");return;
+  job.active=0;snprintf(job.message,sizeof(job.message),"DOWNLOAD CONCLUÍDO");return;
  }
  while(cursor<library->count){
   const Game*g=&library->games[cursor];
   unsigned sys=(unsigned)g->system;
-  if(sys<7u&&(selected_mask&(1u<<sys))&&
+  if(sys<(unsigned)SYSTEM_COUNT&&(selected_mask&(1u<<sys))&&
      (chosen_mode!=1||cursor==chosen_index)&&
      (chosen_mode!=2||failed_indices[cursor]))break;
   cursor++;
  }
  if(cursor>=library->count){
-  job.active=0;snprintf(job.message,sizeof(job.message),"DOWNLOAD CONCLUIDO");return;
+  job.active=0;snprintf(job.message,sizeof(job.message),"DOWNLOAD CONCLUÍDO");return;
  }
  current_index=cursor++;
  current_game=library->games[current_index];
@@ -545,12 +593,21 @@ void maizo_cover_download_step(const Library *library){
  snprintf(job.current,sizeof(job.current),"%.76s [%s]",current_game.name,
           current_game.id[0]?current_game.id:
           current_game.product_code[0]?current_game.product_code:"SEM ID");
+ /* CP-14: batch (mode!=1) never overwrites a locked cover, not
+  * even with "atualizar existentes"; the explicit single-game
+  * choice is the only way through. */
+ if(mz_lock_decision(cover_locked(&current_game),
+                     chosen_mode==1,update_existing)==MZ_LOCK_SKIP){
+  job.existing++;job.processed++;current_index=-1;
+  snprintf(job.message,sizeof(job.message),
+           "CAPA TRAVADA PELO USUARIO - PRESERVADA");return;
+ }
  if(cover_on_disk(&current_game)&&!update_existing){
   job.existing++;job.processed++;current_index=-1;
   snprintf(job.message,sizeof(job.message),"CAPA EXISTENTE - IGNORADA");return;
  }
  if(!cover_destination(&current_game,current_dest,sizeof(current_dest))){
-  finish_game(0,"CAMINHO DE CAPA INVALIDO");return;
+  finish_game(0,"CAMINHO DE CAPA INVÁLIDO");return;
  }
  const char *dev=!strncmp(current_game.path,"sd:/",4)?"sd:":"usb:";
  char folder[100];
@@ -561,6 +618,15 @@ void maizo_cover_download_step(const Library *library){
  static const char*directories[SYSTEM_COUNT]={"wii","gc","ps1","snes","nes","gba","gb","media","hb"};
  snprintf(folder,sizeof(folder),"%s/maizo/covers/%s",dev,directories[current_game.system]);
  mkdir(folder,0777);
+ /* CP-03: local art (icon.png/poster/sidecar) wins over the
+  * network and is the only source for media/homebrew. */
+ if(import_local_art(&current_game,current_dest)){
+  finish_game(1,"ARTE LOCAL IMPORTADA (ICON/POSTER)");return;
+ }
+ if(current_game.system==SYSTEM_MEDIA||
+    current_game.system==SYSTEM_HB){
+  finish_game(0,"SEM ICON.PNG/POSTER LOCAL PARA ESTE ITEM");return;
+ }
  attempt=0;
  snprintf(job.message,sizeof(job.message),"BUSCANDO GAMETDB / LIBRETRO");
 }

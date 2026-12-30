@@ -3,6 +3,7 @@
 /* Shared frontend drawing API. GX is the default renderer; VI/YUYV is the safe fallback. */
 int maizo_video_init(void);
 int maizo_video_backend_select(unsigned backend); /* 0 VI fallback, 1 GX (default) */
+int maizo_video_backend_active(void); /* PF-04: 0 VI, 1 GX actually running */
 int maizo_video_frontend_select(unsigned selection); /* frontend only */
 void maizo_video_frontend_tv_select(unsigned standard); /* AUTO/NTSC/PAL50/PAL60/MPAL */
 void maizo_video_clear(void);

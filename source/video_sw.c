@@ -6,6 +6,7 @@
 #include "app.h"
 #include "video_sw.h"
 #include "video_gx.h"
+#include "prim_budget.h"
 #include <ogc/video.h>
 #include <string.h>
 #include <ogc/system.h>
@@ -100,7 +101,9 @@ void maizo_video_set_calibration(int x,int y,unsigned w,unsigned h){
  cal_h=h<70?70:h>130?130:h;
  apply_vi_geometry();
 }
+int maizo_video_backend_active(void){return gx_active;}
 void maizo_video_clear(void){
+ mz_prim_global_count(MZ_PRIM_CLEAR,640,480);
  if(!mode||!buffers[back])return;
  if(gx_active){
   maizo_video_gx_rect(0,0,640,480,0xff000000u,0xff000000u,255);
@@ -189,6 +192,7 @@ int maizo_video_backend_select(unsigned backend){
  return 1;
 }
 void maizo_video_rect(float x,float y,float w,float h,unsigned a,unsigned b){
+ mz_prim_global_count(MZ_PRIM_RECT,w,h);
  if(gx_active){
   float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
   maizo_video_gx_rect(x,yy,w,h*cal_h/100.0f,a,b,255);
@@ -223,6 +227,7 @@ void maizo_video_rect(float x,float y,float w,float h,unsigned a,unsigned b){
 }
 void maizo_video_rect_alpha(float x,float y,float w,float h,
                             unsigned color,unsigned alpha){
+ mz_prim_global_count(MZ_PRIM_ALPHA,w,h);
  if(alpha>255)alpha=255;
  if(gx_active){
   float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
@@ -257,6 +262,7 @@ void maizo_video_rect_alpha(float x,float y,float w,float h,
 void maizo_video_cover_uv(const unsigned char *source,unsigned tex_w,unsigned tex_h,
                        float x,float y,float w,float h,
                        float u0,float v0,float u1,float v1){
+ mz_prim_global_count(MZ_PRIM_COVER,w,h);
  if(gx_active){
   float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
   maizo_video_gx_cover_uv(source,tex_w,tex_h,x,yy,w,h*cal_h/100.0f,
@@ -314,6 +320,7 @@ void maizo_video_cover_uv_alpha(const unsigned char *source,unsigned tex_w,
                             unsigned tex_h,float x,float y,float w,float h,
                             float u0,float v0,float u1,float v1,
                             unsigned alpha){
+ if(gx_active)mz_prim_global_count(MZ_PRIM_COVER,w,h);
  if(gx_active){
   float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
   maizo_video_gx_cover_uv_alpha(source,tex_w,tex_h,x,yy,w,
@@ -330,6 +337,7 @@ void maizo_video_cover(const unsigned char *source,unsigned tex_w,unsigned tex_h
 void maizo_video_cover_tilt(const unsigned char *source,unsigned tex_w,
                             unsigned tex_h,float x,float y,float w,float h,
                             float tilt,unsigned alpha){
+ if(gx_active)mz_prim_global_count(MZ_PRIM_COVER,w,h);
  if(gx_active){
   float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
   maizo_video_gx_cover_tilt(source,tex_w,tex_h,x,yy,w,
@@ -342,6 +350,7 @@ void maizo_video_cover_tilt(const unsigned char *source,unsigned tex_w,
  * current YUYV framebuffer, leaving transparent areas untouched. */
 void maizo_video_icon(const unsigned char *src,unsigned tw,unsigned th,
                       float x,float y,float w,float h){
+ mz_prim_global_count(MZ_PRIM_ICON,w,h);
  if(gx_active){
   float yy=240.0f+(y-240.0f)*cal_h/100.0f+cal_y;
   maizo_video_gx_icon(src,tw,th,x,yy,w,h*cal_h/100.0f);

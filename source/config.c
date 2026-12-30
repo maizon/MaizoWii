@@ -1,5 +1,7 @@
 #include "app.h"
 #include "game_profile.h"
+#include "i18n.h"
+#include "notice.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -69,6 +71,18 @@ void config_load(Config*c){config_defaults(c);recovered_from_backup=0;char p[80]
   }
   {char vstr[80];
    if(sscanf(line," %63[^=]=%79s",key,vstr)==2&&
+      !strcmp(key,"language")){
+    /* AC-05: accept language=2 and language=es / pt-BR alike. */
+    int parsed=mz_lang_parse(vstr);
+    if(parsed>=0)c->language=(unsigned)parsed;
+    else{
+     unsigned numeric;
+     if(sscanf(vstr,"%u",&numeric)==1)
+      c->language=(unsigned)mz_lang_sanitize(numeric);
+    }
+    continue;
+   }
+   if(sscanf(line," %63[^=]=%79s",key,vstr)==2&&
       !strncmp(key,"remap_",6)){
     MzRemap parsed;
     if(!strcmp(key,"remap_global")){
@@ -127,6 +141,7 @@ void config_load(Config*c){config_defaults(c);recovered_from_backup=0;char p[80]
   else if(!strcmp(key,"sort_mode"))c->sort_mode=val%5;
   else if(!strcmp(key,"hide_empty_systems"))c->hide_empty_systems=!!val;
   else if(!strcmp(key,"reduce_motion"))c->reduce_motion=val%3;
+  else if(!strcmp(key,"language"))c->language=(unsigned)mz_lang_sanitize(val);
   else if(!strcmp(key,"input_repeat_delay"))c->input_repeat_delay=val>=8&&val<=45?val:22;
   else if(!strcmp(key,"input_repeat_rate"))c->input_repeat_rate=val>=2&&val<=14?val:6;
   else if(!strcmp(key,"input_deadzone"))c->input_deadzone=val>=15&&val<=80?val:45;
@@ -153,6 +168,7 @@ void config_load(Config*c){config_defaults(c);recovered_from_backup=0;char p[80]
   * Migrate them once to the GX default; an explicit VI choice made after
   * this marker exists is preserved. */
  if(!backend_v2)c->video_backend=1;
+ mz_i18n_set_lang((int)c->language); /* AC-05 persistent language */
 }
 int config_save(const Config*c){const char*root=where();
  mkdir(root,0777); /* first save must create /maizo, not require it */
@@ -166,7 +182,7 @@ int config_save(const Config*c){const char*root=where();
    if(fprintf(f,"tv_module_%u=%u\n",sys,c->tv_module[sys])<0){fclose(f);remove(tmp);return 0;}
  }else{fclose(f);remove(tmp);return 0;}
  if(fprintf(f,"cover_source=%u\ncover_art=%u\ncover_region=%u\ncover_transport=%u\nwiimc_apply=%u\n",c->cover_source,c->cover_art,c->cover_region,c->cover_transport,c->wiimc_apply)<0){fclose(f);remove(tmp);return 0;}
- if(fprintf(f,"sort_mode=%u\nhide_empty_systems=%u\nreduce_motion=%u\ninput_repeat_delay=%u\ninput_repeat_rate=%u\ninput_deadzone=%u\nui_sound_volume=%u\n",c->sort_mode,c->hide_empty_systems,c->reduce_motion,c->input_repeat_delay,c->input_repeat_rate,c->input_deadzone,c->ui_sound_volume)<0){fclose(f);remove(tmp);return 0;}
+ if(fprintf(f,"sort_mode=%u\nhide_empty_systems=%u\nreduce_motion=%u\nlanguage=%u\ninput_repeat_delay=%u\ninput_repeat_rate=%u\ninput_deadzone=%u\nui_sound_volume=%u\n",c->sort_mode,c->hide_empty_systems,c->reduce_motion,c->language,c->input_repeat_delay,c->input_repeat_rate,c->input_deadzone,c->ui_sound_volume)<0){fclose(f);remove(tmp);return 0;}
  {char remap_text[64];
   if(!mz_remap_serialize(&c->remap_global,remap_text,sizeof(remap_text))||
      fprintf(f,"remap_global=%s\n",remap_text)<0){fclose(f);remove(tmp);return 0;}
@@ -479,4 +495,35 @@ int hid_profile_save(unsigned vid,unsigned pid,const char*text,
   if(path&&cap&&!path[0])snprintf(path,cap,"%s",dest);
  }
  return saved;
+}
+
+/* AC-11: recent notices survive a reboot (maizo/avisos.txt), same
+ * atomic tmp+rename commit as settings/favorites/recents. */
+void notices_load(MzNoticeHistory*h){
+ mz_notice_init(h);
+ char p[80];snprintf(p,sizeof(p),"%s/avisos.txt",where());
+ FILE*f=fopen(p,"rb");
+ if(!f){
+  char backup[100];snprintf(backup,sizeof(backup),"%s.bak",p);
+  f=fopen(backup,"rb");
+ }
+ if(!f)return;
+ static char buf[4096];
+ size_t n=fread(buf,1,sizeof(buf)-1,f);
+ fclose(f);
+ mz_notice_parse(h,buf,n);
+}
+int notices_save(const MzNoticeHistory*h){
+ if(!h)return 0;
+ const char*r=where();mkdir(r,0777);
+ DIR*d=opendir(r);if(!d)return 0;closedir(d);
+ char p[80],tmp[80];snprintf(p,sizeof(p),"%s/avisos.txt",r);
+ snprintf(tmp,sizeof(tmp),"%s/avisos.tmp",r);
+ static char buf[4096];
+ int n=mz_notice_serialize(h,buf,sizeof(buf));
+ FILE*f=fopen(tmp,"wb");if(!f)return 0;
+ int ok=n==0||fwrite(buf,1,(size_t)n,f)==(size_t)n;
+ if(fclose(f))ok=0;
+ if(!ok){remove(tmp);return 0;}
+ return commit_file(tmp,p);
 }

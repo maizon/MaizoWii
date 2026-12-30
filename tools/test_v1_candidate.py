@@ -16,8 +16,8 @@ class CandidateContracts(unittest.TestCase):
         self.assertIn("settings_count(scope)",main)
         self.assertIn("state.page=PAGE_HOME;state.in_system=0",main)
         self.assertIn("if(modern_typography||u->in_system){",ui)
-        self.assertIn("CONFIGURACOES DO SISTEMA",ui)
-        self.assertIn("CONFIGURACOES GERAIS",ui)
+        self.assertIn("MZ_STR_SETTINGS_SYSTEM",ui)
+        self.assertIn("MZ_STR_SETTINGS_GENERAL",ui)
     def test_real_alpha_icons_preserve_home_portraits(self):
         prep=code("tools/prepare_system_icons.py")
         video=code("source/video_sw.c")

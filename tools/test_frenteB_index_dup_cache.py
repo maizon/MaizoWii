@@ -192,7 +192,7 @@ class IntegrationContracts(unittest.TestCase):
         self.assertIn("cover_orphan_report", main)
         self.assertIn("cover_orphan_clean", main)
         settings = read("source/settings.c")
-        self.assertIn("LIMPAR CACHE ORFAO", settings)
+        self.assertIn("MZ_STR_CLEAN_ORPHAN", settings)
 
 
 if __name__ == "__main__":

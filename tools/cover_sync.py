@@ -99,19 +99,64 @@ def cover_key(name):
             buf.append("-")
     return "".join(buf).rstrip("-")[:119]
 
+_REGION_TAGS = {"USA": "USA", "U": "USA", "US": "USA", "NTSC-U": "USA",
+                "EUROPE": "Europe", "EUR": "Europe", "E": "Europe",
+                "PAL": "Europe", "JAPAN": "Japan", "J": "Japan",
+                "JP": "Japan", "BRAZIL": "Brazil", "BR": "Brazil",
+                "WORLD": "World"}
+
+
 def titles_for_lookup(name):
-    """Try an exact Libretro title then normalized fallback variants."""
-    name = name.replace("_", " ").strip()
-    name = re.sub(r"\s+", " ", name)
+    """CP-02 mirror of mz_title_candidates: exact name, then the
+    declared region/disc normalized, other regions, bare base.
+    Only tags declared in the ROM name are normalized (region,
+    revision, disc, hack/translation); nothing is guessed."""
+    name = re.sub(r"\s+", " ", name.replace("_", " ")).strip()
+    region = disc = None
+    base = name
+    for tag in re.findall(r"[\(\[]([^\]\)]*)[\)\]]", name):
+        upper = tag.strip().upper()
+        if upper in _REGION_TAGS and region is None:
+            region = _REGION_TAGS[upper]
+        m = re.fullmatch(r"(?:DISC|DISK|CD)\s*([1-9])", upper)
+        if m:
+            disc = m.group(1)
+    base = re.sub(r"\s*[\(\[][^\]\)]*[\)\]]", "", base).strip()
+    base = re.sub(r"\s+-\s+(?:CD|DISC|DISK)\s*[1-9]$", "", base,
+                  flags=re.I).strip()
     versions = [name]
-    simplified = re.sub(r"\s*\[[^\]]*\]", "", name).strip()
-    simplified = re.sub(r"\s*\((?:PT-?BR|BR|DUB|LEG|HACK|BETA)\)", "", simplified,
-                        flags=re.I).strip()
-    versions.append(simplified)
-    plain = re.sub(r"\s*\((?:USA|U|EUR|EUROPE|E|JAPAN|J|WORLD)\)", "",
-                   simplified, flags=re.I).strip()
-    versions.extend([plain + " (USA)", plain + " (Europe)", plain])
-    return list(dict.fromkeys(t for t in versions if t))[:5]
+    regions = [region] if region else []
+    regions += [r for r in ("USA", "Europe", "Japan") if r != region]
+    for reg in regions:
+        if disc:
+            versions.append(f"{base} ({reg}) (Disc {disc})")
+        versions.append(f"{base} ({reg})")
+    if disc:
+        versions.append(f"{base} (Disc {disc})")
+    versions.append(base)
+    return list(dict.fromkeys(t for t in versions if t))[:10]
+
+
+_LOCK_SYSTEMS = {0: "wii", 1: "gc", 2: "ps1", 3: "snes", 4: "nes",
+                 5: "gba", 6: "gb", 7: "media", 8: "hb"}
+
+
+def load_locked_keys(device):
+    """CP-14: {(folder, KEY)} from maizo/covers/locked.tsv; batch
+    sync never overwrites a cover the user locked in the frontend."""
+    locked = set()
+    registry = device / "maizo" / "covers" / "locked.tsv"
+    try:
+        lines = registry.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return locked
+    for line in lines:
+        bits = line.split("\t")
+        if len(bits) >= 2 and bits[0].isdigit():
+            folder = _LOCK_SYSTEMS.get(int(bits[0]))
+            if folder and bits[1]:
+                locked.add((folder, bits[1].upper()))
+    return locked
 
 def named_roms(device, system):
     """Yield (cover_key, source title) for supported formats, unique by key."""
@@ -155,6 +200,7 @@ def main():
     a = p.parse_args()
     out = a.device / "maizo" / "covers"
     out.mkdir(parents=True, exist_ok=True)
+    locked = load_locked_keys(a.device)
     stats = {"downloaded": 0, "existing": 0, "missing": 0}
     pairs = [
         ("gc", a.device / "games"),
@@ -170,6 +216,9 @@ def main():
             if sum(stats.values()) >= a.limit:
                 break
             target = out / kind / (key + ".png")
+            if (kind, key.upper()) in locked:
+                stats["existing"] += 1
+                continue
             if target.exists() or target.with_suffix(".gxt").exists():
                 stats["existing"] += 1
                 continue
@@ -195,6 +244,9 @@ def main():
             if sum(stats.values()) >= a.limit:
                 break
             target = out / folder / (key + ".png")
+            if (folder, key.upper()) in locked:
+                stats["existing"] += 1
+                continue
             if target.exists() or target.with_suffix(".gxt").exists():
                 stats["existing"] += 1
                 continue
@@ -202,6 +254,36 @@ def main():
             stats["downloaded" if success else "missing"] += 1
             print(f"{system.upper()} {title}: {'OK' if success else 'not found'}")
             time.sleep(0.1)
+    # CP-03: homebrew icon.png and media sidecar posters become
+    # covers/hb|media/<KEY>.png (converted to .gxt with --convert).
+    # Locked covers are never overwritten.
+    for app in sorted((a.device / "apps").glob("*")):
+        icon = app / "icon.png"
+        if not icon.is_file():
+            continue
+        key = cover_key(app.name)
+        target = out / "hb" / (key + ".png")
+        if ("hb", key.upper()) in locked or target.exists():
+            stats["existing"] += 1
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(icon.read_bytes())
+        stats["downloaded"] += 1
+    for folder_name in ("videos", "movies", "media"):
+        root = a.device / folder_name
+        if not root.is_dir():
+            continue
+        for poster in sorted(root.rglob("*.png")):
+            if poster.name.lower() in ("poster.png", "folder.png",
+                                       "cover.png"):
+                continue
+            key = cover_key(poster.stem)
+            target = out / "media" / (key + ".png")
+            if ("media", key.upper()) in locked or target.exists():
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(poster.read_bytes())
+            stats["downloaded"] += 1
     if a.convert:
         from PIL import Image
         from build_cover_cache import pack_rgba, height_for_system

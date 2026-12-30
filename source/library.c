@@ -4,6 +4,8 @@
 #include "text_fold.h"
 #include "library_index.h"
 #include "safe_parse.h"
+#include "cover_match.h"
+#include "hostile_guard.h"
 #include <stdio.h>
 #include <dirent.h>
 #include <sys/stat.h>
@@ -36,7 +38,20 @@ static const struct { System system;const char *path; } roots[]={
  * library reindex and release memory after sorting; never read it in UI. */
 typedef struct {char id[7],title[112];} OfficialTitle;
 static OfficialTitle *titles=NULL;static size_t title_count=0;
-typedef struct {System sys;char key[112],title[112],region[12];unsigned short year;} LocalTitle;
+typedef struct {MzMeta meta;char folded_base[112];} LocalTitle;
+/* CP-11: version/source/date of the offline databases actually
+ * found on storage, shown in settings; never invented. */
+static MzDbInfo db_titles_info,db_wiitdb_info;
+void maizo_database_info(char*out,size_t cap){
+ if(!out||cap<2)return;
+ char a[160],b[160];
+ mz_db_info_format(&db_titles_info,a,sizeof(a));
+ mz_db_info_format(&db_wiitdb_info,b,sizeof(b));
+ if(db_titles_info.source[0]&&db_wiitdb_info.source[0])
+  snprintf(out,cap,"%s | %s",a,b);
+ else if(db_wiitdb_info.source[0])snprintf(out,cap,"%s",b);
+ else snprintf(out,cap,"%s",a);
+}
 static LocalTitle *local_titles=NULL;static size_t local_count=0;
 static int by_id(const void*a,const void*b){
  return strncmp(((const OfficialTitle*)a)->id,((const OfficialTitle*)b)->id,6);
@@ -54,6 +69,12 @@ static void metadata_begin(void){
  FILE *f=NULL;
  for(unsigned i=0;i<sizeof(paths)/sizeof(paths[0])&&!f;i++)f=fopen(paths[i],"rb");
  if(f){
+ char first[320];
+ long start=ftell(f);
+ if(fgets(first,sizeof(first),f)&&
+    mz_db_wiitdb_parse(first,&db_wiitdb_info)){
+  /* header consumed; records follow */
+ }else fseek(f,start,SEEK_SET);
  const size_t max_titles=13000;
  titles=(OfficialTitle*)calloc(max_titles,sizeof(*titles));
  if(titles){
@@ -73,6 +94,7 @@ static void metadata_begin(void){
  fclose(f);
  }
  if(titles)qsort(titles,title_count,sizeof(*titles),by_id);
+ if(title_count)db_wiitdb_info.records=(int)title_count;
  /* Optional strict per-system aliases generated from No-Intro/Redump XML
   * outside the Wii. No fuzzy matching or large ROM hashing on console. */
  const char *alias_paths[]={"usb:/maizo/database/titles.tsv",
@@ -83,30 +105,24 @@ static void metadata_begin(void){
   const size_t max_aliases=3000;
   local_titles=(LocalTitle*)calloc(max_aliases,sizeof(*local_titles));
   if(local_titles){
-   char row[384];
+   char row[768];
    while(fgets(row,sizeof(row),alias) && local_count<max_aliases){
-    if(row[0]=='#'||row[0]=='\n')continue;
-    char *save=NULL;
-    char *sys=strtok_r(row,"\t\r\n",&save);
-    char *key=strtok_r(NULL,"\t\r\n",&save);
-    char *title=strtok_r(NULL,"\t\r\n",&save);
-    char *year=strtok_r(NULL,"\t\r\n",&save);
-    char *region=strtok_r(NULL,"\t\r\n",&save);
-    if(!sys||!key||!title||!key[0]||!title[0])continue;
-    static const char*systems[]={"WII","GC","PS1","SNES","NES","GBA","GB"};
-    for(int system=0;system<7;system++)if(!strcmp(sys,systems[system])){
-     LocalTitle*entry=&local_titles[local_count++];
-     entry->sys=(System)system;
-     snprintf(entry->key,sizeof(entry->key),"%s",key);
-     snprintf(entry->title,sizeof(entry->title),"%s",title);
-     if(year){
-      unsigned y=(unsigned)strtoul(year,NULL,10);
-      if(y>=1970&&y<=2100)entry->year=(unsigned short)y;
-     }
-     if(region)snprintf(entry->region,sizeof(entry->region),"%s",region);
-     break;
-    }
+    if(mz_db_header_parse(row,&db_titles_info))continue;
+    MzMeta meta;
+    if(!mz_meta_parse_line(row,&meta))continue;
+    LocalTitle*entry=&local_titles[local_count++];
+    entry->meta=meta;
+    /* CP-02: folded base of the database key, precomputed once so
+     * per-game matching is a plain strcmp during the scan. */
+    MzTitleInfo parsed;mz_title_parse(meta.key,&parsed);
+    maizo_fold_text(parsed.base,entry->folded_base,
+                    (int)sizeof(entry->folded_base));
    }
+   if(local_count&&!db_titles_info.records)
+    db_titles_info.records=(int)local_count;
+   if(local_count&&!db_titles_info.source[0])
+    snprintf(db_titles_info.source,sizeof(db_titles_info.source),
+             "titles.tsv local");
   }
   fclose(alias);
  }
@@ -119,6 +135,7 @@ static const char *official_title(const char *id){
 }
 static void metadata_apply(Game*g){
  const char*official=NULL;
+ char stem[112];snprintf(stem,sizeof(stem),"%s",g->name);
  if((g->system==SYSTEM_WII||g->system==SYSTEM_GC)&&strlen(g->id)==6){
   official=official_title(g->id);
   if(official)snprintf(g->name,sizeof(g->name),"%s",official);
@@ -127,15 +144,49 @@ static void metadata_apply(Game*g){
     (code=='P'||code=='D'||code=='F'||code=='I'||code=='S')?"EUROPA":NULL;
   if(region)snprintf(g->region,sizeof(g->region),"%s",region);
  }
- for(size_t n=0;n<local_count;n++){
-  const LocalTitle*t=&local_titles[n];
-  if(t->sys!=g->system)continue;
-  /* Match by exact ID6 or exact original file/folder stem. */
-  if(strcmp(t->key,g->id)&&strcasecmp(t->key,g->name))continue;
-  if(!official)snprintf(g->name,sizeof(g->name),"%s",t->title);
-  if(t->region[0])snprintf(g->region,sizeof(g->region),"%s",t->region);
-  if(t->year)g->year=t->year;
-  break;
+ const MzMeta*hit=NULL;
+ for(size_t n=0;n<local_count&&!hit;n++){
+  const MzMeta*t=&local_titles[n].meta;
+  if(t->system!=(int)g->system)continue;
+  /* Exact ID6 or exact original file/folder stem first. */
+  if(!strcmp(t->key,g->id)||!strcasecmp(t->key,stem))hit=t;
+ }
+ if(!hit&&local_count&&(int)g->system<=SYSTEM_GB){
+  /* CP-02: declared-tag normalization (region/revision/disc/hack)
+   * against the database keys of this system. Ambiguous or
+   * disc-mismatched candidates apply NOTHING -- the clean ROM
+   * name stays, never a guessed official title. */
+  static const char*keys[3000];
+  static int owner[3000];
+  int nkeys=0;
+  MzTitleInfo rom;mz_title_parse(stem,&rom);
+  char folded[112];
+  maizo_fold_text(rom.base,folded,(int)sizeof(folded));
+  for(size_t n=0;n<local_count&&nkeys<3000;n++){
+   if(local_titles[n].meta.system!=(int)g->system)continue;
+   if(strcmp(local_titles[n].folded_base,folded))continue;
+   keys[nkeys]=local_titles[n].meta.key;
+   owner[nkeys++]=(int)n;
+  }
+  if(nkeys){
+   int score=0;char why[96];
+   int best=mz_cover_match_best(stem,keys,nkeys,&score,
+                                why,sizeof(why));
+   if(best>=0&&score>=60)hit=&local_titles[owner[best]].meta;
+  }
+ }
+ if(hit){
+  if(!official)snprintf(g->name,sizeof(g->name),"%s",hit->title);
+  if(hit->region[0])snprintf(g->region,sizeof(g->region),"%s",hit->region);
+  if(hit->year)g->year=hit->year;
+  /* CP-10 complete metadata, only from the offline database. */
+  if(hit->publisher[0])
+   snprintf(g->publisher,sizeof(g->publisher),"%s",hit->publisher);
+  if(hit->genre[0])snprintf(g->genre,sizeof(g->genre),"%s",hit->genre);
+  if(hit->players)g->players=hit->players;
+  if(hit->description[0]&&!g->description[0])
+   snprintf(g->description,sizeof(g->description),"%.95s",
+            hit->description);
  }
 }
 static int ext(const char*s,const char*e){const char*d=strrchr(s,'.');return d&&!strcasecmp(d,e);}
@@ -294,6 +345,16 @@ static void fill_game(Library*l,Game*g,System sys,const char*path,const char*fil
   * a PS1 .cue adds its referenced tracks. */
  if(file_size>0)g->size_kb=(unsigned)((file_size+1023)/1024);
  if(sys==SYSTEM_PS1&&ext(filename,".cue"))g->size_kb=cue_total_kb(path,g->size_kb);
+ /* ES-07: hostile/corrupt item is recorded, never fatal to the
+  * scan. Only blocking errors stick to the entry (launch guard in
+  * main.c); a bad meta.xml/cover must not condemn the game. */
+ {MzHostileReport hostile;
+  if(!mz_hostile_probe_file(path,(int)sys,&hostile)&&hostile.blocking){
+   g->hostile_error=hostile.error;
+   if(!g->description[0])
+    snprintf(g->description,sizeof(g->description),
+             "ARQUIVO COM ERRO: %s",hostile.message);
+  }}
  metadata_apply(g);
 }
 static unsigned library_sort_mode=0;
@@ -336,7 +397,7 @@ static int index_load(Library*l,Work*w){
                              "sd:/maizo/library-index.tsv"};
  for(int d=0;d<2;d++){
   FILE*f=fopen(paths[d],"rb");if(!f)continue;
-  char line[1400];
+  char line[1700];
   int want=-1;unsigned want_sum=0;
   if(!fgets(line,sizeof(line),f)||
      sscanf(line,"MZIDX1 %d %x",&want,&want_sum)!=2||want<0){
@@ -366,6 +427,9 @@ static int index_load(Library*l,Work*w){
    snprintf(g->region,sizeof(g->region),"%s",e.region);
    snprintf(g->description,sizeof(g->description),"%s",e.description);
    snprintf(g->lookup_title,sizeof(g->lookup_title),"%s",e.lookup_title);
+   snprintf(g->publisher,sizeof(g->publisher),"%s",e.publisher);
+   snprintf(g->genre,sizeof(g->genre),"%s",e.genre);
+   g->players=e.players;g->hostile_error=e.hostile_error;
    g->year=e.year;g->size_kb=e.size_kb;
    g->scan_size=e.file_size;g->scan_mtime=e.mtime;
    loaded++;
@@ -385,8 +449,12 @@ static void game_to_entry(const Game*g,MzIndexEntry*e){
  snprintf(e->region,sizeof(e->region),"%s",g->region);
  snprintf(e->description,sizeof(e->description),"%s",g->description);
  snprintf(e->lookup_title,sizeof(e->lookup_title),"%s",g->lookup_title);
+ snprintf(e->publisher,sizeof(e->publisher),"%s",g->publisher);
+ snprintf(e->genre,sizeof(e->genre),"%s",g->genre);
+ e->players=g->players;
  e->year=g->year;e->size_kb=g->size_kb;
  e->file_size=g->scan_size;e->mtime=g->scan_mtime;
+ e->hostile_error=g->hostile_error;
 }
 static void index_save(Library*l,Work*w){
  /* Save on a device that was actually scanned this run; writing a
@@ -400,7 +468,7 @@ static void index_save(Library*l,Work*w){
  snprintf(dest,sizeof(dest),"%s:/maizo/library-index.tsv",dev);
  snprintf(bak,sizeof(bak),"%s:/maizo/library-index.bak",dev);
  /* Deterministic formatting: checksum pass, then write pass. */
- unsigned sum=2166136261u;int count=0;char line[1400];
+ unsigned sum=2166136261u;int count=0;char line[1700];
  for(int i=0;i<l->count;i++){
   MzIndexEntry e;game_to_entry(&l->games[i],&e);
   int n=mz_index_format_line(&e,line,sizeof(line));
@@ -451,6 +519,8 @@ static void finish_scan(Library*l,int cancelled){
   }
   l->count=kept;
  }
+ l->hostile_bad=0;
+ for(int i=0;i<l->count;i++)if(l->games[i].hostile_error)l->hostile_bad++;
  favorites_load(l);recents_load(l);
  qsort(l->games,l->count,sizeof(Game),sort_games);
  metadata_end();
@@ -462,9 +532,9 @@ static void finish_scan(Library*l,int cancelled){
  else{
   if(w)index_save(l,w);
   snprintf(l->status,sizeof(l->status),
-   "%d arquivos (%d reaproveitados, %d novos, %d alterados, %d removidos, %d duplicados)",
+   "%d arquivos (%d reaproveitados, %d novos, %d alterados, %d removidos, %d duplicados, %d com erro)",
    l->count,l->index_reused,l->index_new,l->index_changed,
-   l->index_removed,l->dup_count);
+   l->index_removed,l->dup_count,l->hostile_bad);
  }
  free(l->work);l->work=NULL;
 }

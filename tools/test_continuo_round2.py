@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 def read(p): return (ROOT/p).read_text(errors="ignore")
 class ContinuoRound2(unittest.TestCase):
     def test_region_sort_mode(self):
-        self.assertIn("REGIAO + NOME", read("source/settings.c"))
+        self.assertIn("MZ_STR_REGION_NAME", read("source/settings.c"))
         self.assertIn("library_sort_mode==4", read("source/library.c"))
         self.assertIn("c->sort_mode=val%5", read("source/config.c"))
     def test_hb_author_version_from_meta(self):
@@ -20,7 +20,7 @@ class ContinuoRound2(unittest.TestCase):
         self.assertIn("scph", read("source/launch.c").lower())
         ui = read("source/ui.c")
         self.assertIn("BIOS PS1", ui)
-        self.assertIn("NAO DISTRIBUIMOS BIOS", ui)
+        self.assertIn("NÃO DISTRIBUÍMOS BIOS", ui)
     def test_cover_privacy_notice(self):
         ui = read("source/ui.c")
         self.assertIn("PRIVACIDADE", ui)

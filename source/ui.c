@@ -6,6 +6,12 @@
 #include "cover_download.h"
 #include "font8x8.h"
 #include "ui_font.h"
+#include "prim_budget.h"
+#include <stdint.h>
+extern uint64_t gettime(void); /* compat_time.c TB counter */
+static unsigned prim_now_us(void){return (unsigned)(gettime()/60u);}
+#include "i18n.h"
+#include "notice.h"
 #include <asndlib.h>
 #include <math.h>
 #include <string.h>
@@ -282,6 +288,10 @@ static void disc_alpha(int cx,int cy,int radius,unsigned color,unsigned alpha){
  }
 }
 static void glass(float x,float y,float w,float h,unsigned tint,unsigned alpha){
+ /* PF-04 minimal tier: flat panel, glass layers shed first. */
+ if(!mz_prim_allow(mz_prim_global_tier(),MZ_PRIM_FEAT_GLASS)){
+  rounded_alpha(x,y,w,h,0xff0a1710u,alpha);return;
+ }
  /* Frosted panel: drop shadow, translucent body, top light edge,
   * accent spine and a faint diagonal sheen. */
  rounded_alpha(x+3,y+6,w,h,0xff010403u,110);
@@ -294,6 +304,14 @@ static void glass(float x,float y,float w,float h,unsigned tint,unsigned alpha){
 }
 static void glow_frame(float x,float y,float w,float h,unsigned color,
                        unsigned frame){
+ /* PF-04 minimal tier: crisp border only, halo shed. */
+ if(!mz_prim_allow(mz_prim_global_tier(),MZ_PRIM_FEAT_GLOW)){
+  maizo_video_rect_alpha(x-2,y-2,w+4,2,0xfff4fbffu,200);
+  maizo_video_rect_alpha(x-2,y+h,w+4,2,0xfff4fbffu,200);
+  maizo_video_rect_alpha(x-2,y,2,h,0xfff4fbffu,200);
+  maizo_video_rect_alpha(x+w,y,2,h,0xfff4fbffu,200);
+  return;
+ }
  unsigned pulse=focus_pulse(frame);
  /* The halo grows in with the focus animation, then breathes. */
  unsigned grow=(unsigned)(90.0f+165.0f*focus_anim);
@@ -325,6 +343,7 @@ static void title_scrim(float x,float y,float w,float h){
  }
 }
 static void cover_reflection(const Game*g,float x,float y,float w){
+ if(!mz_prim_allow(mz_prim_global_tier(),MZ_PRIM_FEAT_REFLECTION))return;
  /* Mirrored sheen under a focused cover: the cover again, drowned
   * in a dark gradient so only a glossy hint survives. */
  if(!g)return;
@@ -344,6 +363,7 @@ static void backdrop_orbs(unsigned frame,unsigned tint){
  disc_alpha(66-drift,404,96,mix_rgb(tint,0xff0a2e1au,70),18);
  disc_alpha(66-drift,404,56,accent,14);
  if(motion_reduced)return; /* no particles, no sweep */
+ if(!mz_prim_allow(mz_prim_global_tier(),MZ_PRIM_FEAT_PARTICLES))return;
  for(unsigned i=0;i<26;i++){
   unsigned seed=i*2654435761u;
   float px=(float)((seed>>8)%620u)+10.0f+
@@ -388,7 +408,7 @@ static int system_at(const State*u,int home,int pos){
 static const char*item_name(const State*u,const Library*l,int home,int pos){
  if(home)return sys_names[pos];
  const Game*g=game_at(u,l,home,pos);
- return g?g->name:"SEM TITULO";
+ return g?g->name:"SEM TÍTULO";
 }
 static int item_marked(const State*u,int home,int pos){
  return home?(int)u->system==pos:u->selected==pos;
@@ -676,62 +696,62 @@ static void modern_cover_fallback(const Game*g,float x,float y,float w,float h){
 }
 static void footer(const State*u,const Config*c){
  if(c->layout==2&&u->page==PAGE_HOME){
-  if(u->home_row==1)xbox_hint_pill("A","Abrir","UP/DN","Prateleira");
-  else xbox_hint_pill("A","Iniciar","Y","Favoritos");
+  if(u->home_row==1)xbox_hint_pill("A",mz_str(MZ_STR_OPEN),"UP/DN","Prateleira");
+  else xbox_hint_pill("A",mz_str(MZ_STR_START),"Y",mz_str(MZ_STR_FAVORITES));
   return;
  }
  if(c->layout==2&&u->page==PAGE_LIBRARY){
-  xbox_hint_pill("A","Abrir","Y","Detalhes");return;
+  xbox_hint_pill("A",mz_str(MZ_STR_OPEN),"Y",mz_str(MZ_STR_DETAILS));return;
  }
  if(modern_typography){
   rounded_alpha(14,440,612,32,0xff020806u,104);
   rounded_alpha(15,439,610,31,0xff102018u,186);
   rounded_alpha(20,440,600,1,0xffdcffe3u,46);
   if(u->page==PAGE_HOME&&c->layout==2){
-   modern_hint(25,"A","INICIAR",21);
-   modern_hint(139,"Y","BIBLIOTECA",21);
-   modern_hint(286,"UP/DN","CATEGORIAS",39);
-   modern_hint(449,"LEFT/RIGHT","JOGOS",85);
+   modern_hint(25,"A",mz_str(MZ_STR_START),21);
+   modern_hint(139,"Y",mz_str(MZ_STR_LIBRARY),21);
+   modern_hint(286,"UP/DN",mz_str(MZ_STR_CATEGORIES),39);
+   modern_hint(449,"LEFT/RIGHT",mz_str(MZ_STR_GAMES),85);
   }else if(u->page==PAGE_HOME){
-   modern_hint(25,"A","ENTRAR",21);
+   modern_hint(25,"A",mz_str(MZ_STR_ENTER),21);
    modern_hint(139,"SETAS","PLATAFORMAS",39);
    modern_hint(330,"START","MENU",37);
    modern_hint(470,"Z","REINDEXAR",21);
   }else if(u->page==PAGE_LIBRARY){
-   modern_hint(25,"A","ABRIR",21);
-   modern_hint(116,"Y","DETALHES",21);
-   modern_hint(232,"X","BUSCA",21);
-   modern_hint(330,"Z","FAVORITO",21);
+   modern_hint(25,"A",mz_str(MZ_STR_OPEN),21);
+   modern_hint(116,"Y",mz_str(MZ_STR_DETAILS),21);
+   modern_hint(232,"X",mz_str(MZ_STR_SEARCH),21);
+   modern_hint(330,"Z",mz_str(MZ_STR_FAVORITE),21);
    modern_hint(424,"START","MENU",37);
-   modern_hint(540,"L/R","SISTEMA",33);
+   modern_hint(540,"L/R",mz_str(MZ_STR_SYSTEMS),33);
   }else if(u->page==PAGE_SETTINGS){
-   modern_hint(25,"UP/DN","SELECIONAR",39);
-   modern_hint(176,"LEFT/RIGHT","ALTERAR",79);
-   modern_hint(352,"A","APLICAR",21);
-   modern_hint(473,"B","VOLTAR",21);
+   modern_hint(25,"UP/DN",mz_str(MZ_STR_SELECT),39);
+   modern_hint(176,"LEFT/RIGHT",mz_str(MZ_STR_CHANGE),79);
+   modern_hint(352,"A",mz_str(MZ_STR_APPLY),21);
+   modern_hint(473,"B",mz_str(MZ_STR_BACK),21);
   }else if(u->page==PAGE_DETAIL){
-   modern_hint(35,"A","INICIAR",21);
-   modern_hint(156,"Y","OPCOES",21);
-   modern_hint(279,"X","FAVORITO",21);
-   modern_hint(402,"B","BIBLIOTECA",21);
+   modern_hint(35,"A",mz_str(MZ_STR_START),21);
+   modern_hint(156,"Y",mz_str(MZ_STR_MENU),21);
+   modern_hint(279,"X",mz_str(MZ_STR_FAVORITE),21);
+   modern_hint(402,"B",mz_str(MZ_STR_LIBRARY),21);
   }else if(u->page==PAGE_SEARCH){
    modern_hint(25,"D-PAD","NAVEGAR",42);
-   modern_hint(163,"A","ESCREVER",21);
-   modern_hint(291,"B","APAGAR",21);
+   modern_hint(163,"A",mz_str(MZ_STR_WRITE),21);
+   modern_hint(291,"B",mz_str(MZ_STR_ERASE),21);
    modern_hint(407,"START","RESULTADOS",37);
   }else if(u->page==PAGE_MENU){
-   modern_hint(35,"UP/DN","NAVEGAR",39);
-   modern_hint(180,"A","ABRIR",21);
-   modern_hint(300,"B","VOLTAR",21);
+   modern_hint(35,"UP/DN",mz_str(MZ_STR_SELECT),39);
+   modern_hint(180,"A",mz_str(MZ_STR_OPEN),21);
+   modern_hint(300,"B",mz_str(MZ_STR_BACK),21);
  }else if(u->page==PAGE_COVER_PICK){
-   modern_hint(35,"UP/DN","NAVEGAR",39);
+   modern_hint(35,"UP/DN",mz_str(MZ_STR_SELECT),39);
    modern_hint(180,"A","MARCAR",21);
-   modern_hint(300,"B","VOLTAR",21);
+   modern_hint(300,"B",mz_str(MZ_STR_BACK),21);
   }else if(u->page==PAGE_COVERS){
-   modern_hint(35,"B","INTERROMPER",21);
-   modern_hint(190,"A","VOLTAR",21);
+   modern_hint(35,"B",mz_str(MZ_STR_CANCEL),21);
+   modern_hint(190,"A",mz_str(MZ_STR_BACK),21);
   }else if(u->page==PAGE_REMAP){
-   modern_hint(25,"UP/DN","SELECIONAR",39);
+   modern_hint(25,"UP/DN",mz_str(MZ_STR_SELECT),39);
    modern_hint(190,"A","CAPTURAR",21);
    modern_hint(330,"B","VOLTAR",21);
   }else if(u->page==PAGE_HID_WIZARD){
@@ -739,14 +759,14 @@ static void footer(const State*u,const Config*c){
    modern_hint(190,"LEFT/RIGHT","VOLTAR/PULAR",79);
    modern_hint(420,"B","CANCELAR",21);
   }else if(u->page==PAGE_CALIBRATION){
-   modern_hint(25,"UP/DN","SELECIONAR",39);
-   modern_hint(176,"LEFT/RIGHT","AJUSTAR",79);
-   modern_hint(352,"A","APLICAR",21);
-   modern_hint(473,"B","VOLTAR",21);
+   modern_hint(25,"UP/DN",mz_str(MZ_STR_SELECT),39);
+   modern_hint(176,"LEFT/RIGHT",mz_str(MZ_STR_CHANGE),79);
+   modern_hint(352,"A",mz_str(MZ_STR_APPLY),21);
+   modern_hint(473,"B",mz_str(MZ_STR_BACK),21);
   }else{
-   modern_hint(35,"UP/DN","NAVEGAR",39);
-   modern_hint(178,"A","CONFIRMAR",21);
-   modern_hint(326,"B","VOLTAR",21);
+   modern_hint(35,"UP/DN",mz_str(MZ_STR_SELECT),39);
+   modern_hint(178,"A",mz_str(MZ_STR_CONFIRM),21);
+   modern_hint(326,"B",mz_str(MZ_STR_BACK),21);
   }
   return;
  }
@@ -761,9 +781,9 @@ static void footer(const State*u,const Config*c){
    "A INICIAR  Y TODOS OS JOGOS  CIMA/BAIXO CATEGORIAS  ESQ/DIR JOGOS":
    "A ENTRAR  SETAS PLATAFORMAS  START MENU  Z REINDEXAR";
  else if(u->page==PAGE_DETAIL)
-  msg="A INICIAR  Y OPCOES DO JOGO  X FAVORITO  B VOLTAR  START MENU";
+  msg="A INICIAR  Y OPÇÕES DO JOGO  X FAVORITO  B VOLTAR  START MENU";
  else if(u->page==PAGE_SETTINGS)
-  msg="SETAS ALTERAM  A CONFIRMA  B SALVA  Z DIAGNOSTICO";
+  msg="SETAS ALTERAM  A CONFIRMA  B SALVA  Z DIAGNÓSTICO";
  else if(u->page==PAGE_COVER_PICK)
   msg="A MARCAR  B VOLTAR  SELECIONE INICIAR NO FIM";
  else if(u->page==PAGE_COVERS)
@@ -778,16 +798,18 @@ static void footer(const State*u,const Config*c){
 }
 static void game_metadata(const Game *g,float y){
  if(!g)return;
- char region[28]="REGIAO: --";
+ char region[28]="REGIÃO: --";
  if((g->system==SYSTEM_WII||g->system==SYSTEM_GC)&&strlen(g->id)==6){
   char code=g->id[3];
   const char *value=code=='E'?"NTSC-U":code=='J'?"NTSC-J":
     (code=='P'||code=='D'||code=='F'||code=='I'||code=='S')?"PAL":NULL;
-  if(value)snprintf(region,sizeof(region),"REGIAO: %s",value);
+  if(value)snprintf(region,sizeof(region),"REGIÃO: %s",value);
  }
- if(g->region[0])snprintf(region,sizeof(region),"REGIAO: %s",g->region);
+ if(g->region[0])snprintf(region,sizeof(region),"REGIÃO: %s",g->region);
  char year[28]="ANO: --";if(g->year)snprintf(year,sizeof(year),"ANO: %u",(unsigned)g->year);
- const char *values[]={sys_short[g->system],year,"GENERO: --",region};
+ char genre[40]="GÊNERO: --";
+ if(g->genre[0])snprintf(genre,sizeof(genre),"GÊNERO: %s",g->genre);
+ const char *values[]={sys_short[g->system],year,genre,region};
  const float widths[]={96.0f,145.0f,141.0f,164.0f};
  float x=27;
  for(int k=0;k<4;k++){
@@ -981,8 +1003,7 @@ static void carousel(const State*u,const Library*l,int home){
  }
  carousel_deck(u,l,home,focused);
 }
-/* ================= Xbox Series style home / library =================
- * One big square tile on the left, a baseline-aligned row of smaller
+/* ================= Xbox Series style home / library ========== * One big square tile on the left, a baseline-aligned row of smaller
  * square tiles, a second row of wide cards, a minimal top strip and
  * a full-screen backdrop. The backdrop is the focused game's cover
  * blown up and darkened (fake fanart) on the GX renderer; on the VI
@@ -1118,7 +1139,7 @@ static void xbox_game_tile(const State*u,const Library*l,int pos,
  }
  if(focused){
   rounded_alpha(x,y+s-34,s,34,0xff020604u,178);
-  clipped_fit(x+10,y+s-26,g?g->name:"SEM TITULO",0.68f,ink,s-20,0);
+  clipped_fit(x+10,y+s-26,g?g->name:"SEM TÍTULO",0.68f,ink,s-20,0);
   rounded_alpha(x,y,s,2,0xffeaffeeu,70);
  }
  if(g&&g->favorite)disc((int)(x+s-12),(int)(y+12),4,accent);
@@ -1255,9 +1276,9 @@ static void shelf_dashboard(const State*u,const Library*l,const Config*c){
  }else snprintf(recent_detail,sizeof(recent_detail),"Nenhum jogo ainda");
  xbox_card_focused(recent,28,"R","Continuar jogando",
            recent_detail,accent,card_focus==0);
- xbox_card_focused(favorite,177,"F","Favoritos",fav_detail,accent,card_focus==1);
- xbox_card_focused(g,326,"Y","Meus jogos e apps","Biblioteca completa",accent,card_focus==2);
- xbox_card_focused(NULL,475,"S","Configuracoes","Guide / opcoes",accent,card_focus==3);
+ xbox_card_focused(favorite,177,"F",mz_str(MZ_STR_FAVORITES),fav_detail,accent,card_focus==1);
+ xbox_card_focused(g,326,"Y","Meus jogos e apps",mz_str(MZ_STR_LIBRARY),accent,card_focus==2);
+ xbox_card_focused(NULL,475,"S",mz_str(MZ_STR_SETTINGS_GENERAL),"Guide / opções",accent,card_focus==3);
 }
 
 /* Library (layout MODERNO): same Xbox dashboard, focused game big,
@@ -1292,16 +1313,16 @@ static void dashboard(const State*u,const Library*l,const Config*c){
            n==1?"item":"itens");
  if(u->search[0])
   snprintf(line2,sizeof(line2),"Busca: %s  ·  %s",u->search,
-           ready?"Pronto para iniciar":"Modulo ausente");
+           ready?"Pronto para iniciar":"Módulo ausente");
  else
-  snprintf(line2,sizeof(line2),"%s%s",ready?"Pronto para iniciar":"Modulo ausente",
+  snprintf(line2,sizeof(line2),"%s%s",ready?"Pronto para iniciar":"Módulo ausente",
            g&&g->favorite?"  ·  Favorito":"");
- xbox_title_block(g?g->name:"SEM TITULO",line1,line2);
+ xbox_title_block(g?g->name:"SEM TÍTULO",line1,line2);
 
- xbox_card_focused(g,28,"Y","Detalhes do jogo","Capa, dados e opcoes",accent,0);
- xbox_card_focused(NULL,177,"X","Buscar","Todos os sistemas",accent,0);
- xbox_card_focused(NULL,326,"S","Opcoes do sistema","START > Guide",accent,0);
- xbox_card_focused(NULL,475,"B","Voltar","Home do Maizo",accent,0);
+ xbox_card_focused(g,28,"Y",mz_str(MZ_STR_DETAILS),"Capa, dados e opções",accent,0);
+ xbox_card_focused(NULL,177,"X",mz_str(MZ_STR_SEARCH),mz_str(MZ_STR_ALL_GAMES),accent,0);
+ xbox_card_focused(NULL,326,"S",mz_str(MZ_STR_SYSTEM_OPTIONS),"START > Guide",accent,0);
+ xbox_card_focused(NULL,475,"B",mz_str(MZ_STR_BACK),"Home do Maizo",accent,0);
 }
 
 static void no_items(const State*u,const Library*l){
@@ -1314,7 +1335,7 @@ static void no_items(const State*u,const Library*l){
           "Confira o USB/SD, as pastas e os formatos aceitos.",
           0.67f,muted,57);
   rounded_alpha(188,246,168,30,accent,46);
-  clipped(201,257,"START  CONFIGURACOES",0.53f,ink,28);
+  clipped(201,257,"START  CONFIGURAÇÕES",0.53f,ink,28);
   if(!u->storage_usb||!u->storage_sd)
    clipped(188,300,"Os dispositivos conectados aparecem aqui automaticamente.",
            0.60f,muted,56);
@@ -1328,8 +1349,8 @@ static void no_items(const State*u,const Library*l){
  clipped(76,232,l->scanning?l->status:"CONFIRA USB/SD, PASTAS E FORMATOS ACEITOS.",1.02f,muted,56);
  label(75,272,"B  VOLTAR",0.98f,muted);
  label(75,296,"START  AJUSTES",0.98f,muted);
- if(!u->storage_usb)label(75,332,"USB NAO MONTADO: CONECTE E AGUARDE A LEITURA.",0.92f,0xffe7ab89u);
- if(u->storage_usb)label(75,332,"USB PRONTO. SD TAMBEM E SUPORTADO.",0.92f,0xff9fd7b0u);
+ if(!u->storage_usb)label(75,332,"USB NÃO MONTADO: CONECTE E AGUARDE A LEITURA.",0.92f,0xffe7ab89u);
+ if(u->storage_usb)label(75,332,"USB PRONTO. SD TAMBÉM É SUPORTADO.",0.92f,0xff9fd7b0u);
 }
 static void catalog(const State*u,const Library*l,const Config*c,int home){
  if(home&&layout_of(c)==2){shelf_dashboard(u,l,c);return;}
@@ -1350,7 +1371,7 @@ static void detail(const State*u,const Library*l,const Config*c){
  /* Same fanart language as home/library: the game's art fills the
   * screen behind the glass panels (crossfades from the library). */
  xbox_backdrop(u,l,c,g);
- title_text(35,86,"DETALHES",1.52f,ink);
+ title_text(35,86,mz_str(MZ_STR_DETAILS),1.52f,ink);
  panel(32,126,206,288,surface);
  rounded_alpha(44,138,182,252,
                modern_typography?0xff17301fu:0xff2f4550u,
@@ -1370,13 +1391,13 @@ static void detail(const State*u,const Library*l,const Config*c){
   const char*engine=g->system==SYSTEM_PS1?(u->game_config.ps1_engine?"WIISX 4.2.2":"WIISXRX"):
    g->system==SYSTEM_MEDIA?(u->game_config.media_player?"WIIMC ORIGINAL":"WIIMC-SSLC HID"):
    module_name(g->system);
-  char mod[80];snprintf(mod,sizeof(mod),"MODULO  %s  ·  %s",engine,
+  char mod[80];snprintf(mod,sizeof(mod),"MÓDULO  %s  ·  %s",engine,
                         present?"PRESENTE":"AUSENTE");
   clipped(266,184,mod,0.86f,present?muted:0xffe7ab89u,48);}
  {char id[80];
   if(g->id[0])snprintf(id,sizeof(id),"ID  %.6s%s%s",g->id,
-    g->product_code[0]?"  ·  CODIGO ":"",g->product_code);
-  else if(g->product_code[0])snprintf(id,sizeof(id),"CODIGO  %s",g->product_code);
+    g->product_code[0]?"  ·  CÓDIGO ":"",g->product_code);
+  else if(g->product_code[0])snprintf(id,sizeof(id),"CÓDIGO  %s",g->product_code);
   else snprintf(id,sizeof(id),"ID  --");
   /* Clip ID/code to its column: a long product_code must never
    * invade the TAMANHO field at x=430 (continuous round 1). */
@@ -1397,32 +1418,40 @@ static void detail(const State*u,const Library*l,const Config*c){
   static const char*tvnames[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
   char line[72];
   const char *player=u->game_config.media_player?
-    (u->game_config.media_autoboot?"WIIMC COMPAT / SEM HID (ESTAVEL)":"WIIMC ORIGINAL (ESTAVEL)"):
+    (u->game_config.media_autoboot?"WIIMC COMPAT / SEM HID (ESTÁVEL)":"WIIMC ORIGINAL (ESTÁVEL)"):
     "WIIMC HID (EXPERIMENTAL)";
   snprintf(line,sizeof(line),"VIDEO %s  |  %s", tvnames[requested<=4?requested:0],
            requested?(module_variant_available(SYSTEM_MEDIA,&u->game_config)?"WIIMC MOD":"FALTA WIIMC MOD"):
            player);
   clipped(266,274,line,0.82f,requested&&!module_variant_available(SYSTEM_MEDIA,&u->game_config)?0xffe7ab89u:muted,52);
   if(requested && !module_variant_available(SYSTEM_MEDIA,&u->game_config))
-   clipped(266,296,"PAL-M/CRT precisa do WiiMC adaptado (nao original).",0.72f,0xffe7ab89u,58);
+   clipped(266,296,"PAL-M/CRT precisa do WiiMC adaptado (não original).",0.72f,0xffe7ab89u,58);
   rounded(266,306,324,18,0xff15242au);
   quad(266,306,2,18,accent,accent);
   clipped(276,312,u->game_config.media_autoboot?
-          (u->game_config.media_player?"DIRETO  /  SEM HID (ESTAVEL)":"DIRETO  /  HID EXPERIMENTAL"):
+          (u->game_config.media_player?"DIRETO  /  SEM HID (ESTÁVEL)":"DIRETO  /  HID EXPERIMENTAL"):
           (u->game_config.media_player?"NAVEGADOR  /  SEM HID":"NAVEGADOR  /  HID EXPERIMENTAL"),0.72f,accent,40);
  }
  else {
   unsigned requested=u->game_config.tv_module[g->system];
   requested=requested?requested-1:u->game_config.tv_global;
   static const char*tvnames[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
-  char line[96]; snprintf(line,sizeof(line),"VIDEO  %s  (FRONTEND; JOGO SEGUE O MODULO)", tvnames[requested<=4?requested:0]);
+  char line[96]; snprintf(line,sizeof(line),"VÍDEO  %s  (FRONTEND; JOGO SEGUE O MÓDULO)", tvnames[requested<=4?requested:0]);
   clipped_fit(266,274,line,0.82f,muted,332,0);
   if(g->system==SYSTEM_PS1)
    clipped_fit(266,296,ps1_bios_present()?
     "BIOS PS1: ENCONTRADA (SUA COPIA)":
-    "BIOS PS1: AUSENTE - COLOQUE SCPH1001.BIN EM WIISXRX/BIOS (NAO DISTRIBUIMOS BIOS)",
+    "BIOS PS1: AUSENTE - COLOQUE SCPH1001.BIN EM WIISXRX/BIOS (NÃO DISTRIBUÍMOS BIOS)",
     0.72f,ps1_bios_present()?muted:0xffe7ab89u,332,0);
  }
+ {char meta[112]="";
+  if(g->publisher[0]||g->players)
+   snprintf(meta,sizeof(meta),"%s%s%s%u JOGADOR%s",
+    g->publisher,g->publisher[0]&&g->players?"  |  ":"",
+    g->players?"":"",g->players,g->players>1?"ES":"");
+  if(meta[0])clipped_fit(266,318,meta,0.78f,muted,332,0);
+  else if(g->description[0]&&g->system!=SYSTEM_HB)
+   clipped_fit(266,318,g->description,0.78f,muted,332,0);}
  if(g->dup_of>=0&&g->dup_of<l->count){
   /* CP-09: duplicate is visible, never hidden; primary copy path
    * tells the user which file this one duplicates. */
@@ -1444,21 +1473,22 @@ static void detail(const State*u,const Library*l,const Config*c){
                     mix_rgb(0xff2d4a4fu,accent,40)):0xff6a4343u,
                modern_typography?205:255);
  quad(266,330,324,2,can?accent:0xffd07b7bu,can?accent:0xffd07b7bu);
- label(292,348,can?"A   INICIAR":"MODULO NAO INSTALADO",1.24f,ink);
+ char start_label[40];snprintf(start_label,sizeof(start_label),"A   %s",mz_str(MZ_STR_START));
+ label(292,348,can?start_label:"MÓDULO NÃO INSTALADO",1.24f,ink);
  game_metadata(g,393);
 }
 static void search_ui(const State*u,const Library*l){
  const char*alphabet=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
- title_text(36,84,u->search_global?"BUSCA - TODOS OS SISTEMAS":"BUSCA",1.68f,ink);
- char count[45];snprintf(count,sizeof(count),"%d RESULTADOS",count_items(u,l,0));
+ title_text(36,84,mz_str(u->search_global?MZ_STR_SEARCH_ALL:MZ_STR_SEARCH),1.68f,ink);
+ char count[45];snprintf(count,sizeof(count),"%d %s",count_items(u,l,0),mz_str(MZ_STR_RESULTS));
  clipped(450,94,count,0.90f,muted,20);
  panel(34,126,571,44,surface);
  quad(34,126,571,2,accent,accent);
- clipped(50,141,u->search[0]?u->search:"DIGITE UM NOME...",1.10f,u->search[0]?ink:muted,48);
+ clipped(50,141,u->search[0]?u->search:mz_str(MZ_STR_TYPE_NAME),1.10f,u->search[0]?ink:muted,48);
  if(u->search[0]&&!count_items(u,l,0)){
   glass(34,368,571,52,accent,168);
-  clipped(50,378,"Nenhum jogo com esse nome em TODOS OS SISTEMAS.",0.70f,ink,56);
-  clipped(50,398,"Apague uma letra para ampliar a busca global.",0.66f,muted,60);
+  clipped_fit(50,378,mz_str(MZ_STR_NO_RESULTS),0.70f,ink,540,0);
+  clipped_fit(50,398,mz_str(MZ_STR_ERASE_HINT),0.66f,muted,540,0);
  }
  int n=(int)strlen(alphabet);
  for(int i=0;i<n;i++){
@@ -1476,24 +1506,26 @@ static void search_ui(const State*u,const Library*l){
 static void welcome(const State*u,const Config*c){
  /* First-run guide (UI-16), Xbox/PS5 onboarding language: one focused
   * row at a time, value pills, folders and controls stated plainly.
-  * Rows: TEMA / LAYOUT / RENDERIZADOR / CONTINUAR (main.c). */
+  * Rows: IDIOMA / TEMA / LAYOUT / RENDERIZADOR / CONTINUAR (main.c). */
  disc_alpha(520,110,110,accent,26);
- title_text(44,84,"BEM-VINDO AO MAIZO",1.42f,ink);
- clipped(47,124,"SEU WII, SUAS CAPAS, SEUS JOGOS E VIDEOS.",0.68f,muted,60);
+ title_text(44,84,mz_str(MZ_STR_WELCOME),1.42f,ink);
+ clipped_fit(47,124,mz_str(MZ_STR_YOUR_WII),0.68f,muted,540,0);
  glass(42,152,559,238,accent,180);
- const char*labels[4]={"TEMA","LAYOUT","RENDERIZADOR","CONTINUAR"};
- char values[4][40];
- snprintf(values[0],40,"%s",premium_themes[c->theme%6]);
- snprintf(values[1],40,"%s",layout_name[layout_of(c)]);
- snprintf(values[2],40,"%s",c->video_backend?"GX (PADRAO)":"VI SEGURO");
- snprintf(values[3],40,"ABRIR A HOME");
- for(int row=0;row<4;row++){
-  float y=168+row*40;int sel=u->welcome_row==row;
-  if(sel)glow_frame(62,y,515,34,accent,(unsigned)u->frame);
-  rounded_alpha(62,y,515,34,sel?mix_rgb(0xff172d1eu,accent,70):surface,sel?220:150);
-  clipped(80,y+11,labels[row],0.68f,sel?ink:muted,20);
-  clipped(330,y+11,values[row],0.68f,sel?accent:ink,24);
-  if(row<3)clipped(540,y+11,"< >",0.68f,muted,4);
+ const char*labels[5]={mz_str(MZ_STR_LANGUAGE),mz_str(MZ_STR_THEME),
+  mz_str(MZ_STR_LAYOUT),mz_str(MZ_STR_RENDERER),mz_str(MZ_STR_CONTINUE)};
+ char values[5][40];
+ snprintf(values[0],40,"%s",mz_lang_name((int)c->language));
+ snprintf(values[1],40,"%s",premium_themes[c->theme%6]);
+ snprintf(values[2],40,"%s",layout_name[layout_of(c)]);
+ snprintf(values[3],40,"%s",c->video_backend?"GX (PADRÃO)":"VI SEGURO");
+ snprintf(values[4],40,"%s",mz_str(MZ_STR_OPEN_HOME));
+ for(int row=0;row<5;row++){
+  float y=160+row*33;int sel=u->welcome_row==row;
+  if(sel)glow_frame(62,y,515,30,accent,(unsigned)u->frame);
+  rounded_alpha(62,y,515,30,sel?mix_rgb(0xff172d1eu,accent,70):surface,sel?220:150);
+  clipped_fit(80,y+9,labels[row],0.68f,sel?ink:muted,230,0);
+  clipped_fit(330,y+9,values[row],0.68f,sel?accent:ink,200,0);
+  if(row<4)clipped(540,y+9,"< >",0.68f,muted,4);
  }
  clipped(69,340,"JOGOS: wbfs/  games/  roms/  ps1/  media/  (USB ou SD)",0.66f,muted,66);
  clipped(69,364,"CONTROLES: WIIMOTE, CLASSIC, GAMECUBE, USB HID, TECLADO",0.66f,muted,66);
@@ -1503,7 +1535,7 @@ static void hid_page(const State*u){
  HidDiagnostics d;input_hid_diagnostics(&d);
  static const char*devices[]={"WIIMOTE","CLASSIC/NUNCHUK","GAMECUBE",
                               "USB HID","TECLADO USB"};
- title_text(42,90,"DIAGNOSTICO DE CONTROLES",1.50f,ink);
+ title_text(42,90,mz_str(MZ_STR_DIAGNOSTICS),1.50f,ink);
  panel(34,124,572,292,surface);
  char s[160];
  snprintf(s,sizeof(s),"ULTIMO CONTROLE USADO: %s",
@@ -1539,7 +1571,7 @@ static void hid_page(const State*u){
   * receivers needing special init have no USB HID path here. */
  label(48,404,"NAO FUNCIONA: XINPUT SEM HID, BLUETOOTH GENERICO, RECEPTOR ESPECIAL",0.80f,0xffe2a68au);
  /* IN-08/IN-14 entry points: three focusable chips under the panel. */
- {static const char*rows[3]={"REMAPEAR BOTOES","PERFIL HID ASSISTIDO","VOLTAR"};
+ {static const char*rows[3]={"REMAPEAR BOTÕES","PERFIL HID ASSISTIDO","VOLTAR"};
   static const float xs[3]={42,238,452};
   static const float ws[3]={188,206,146};
   for(int row=0;row<3;row++){
@@ -1561,7 +1593,7 @@ static void remap_page(const State*u,const Library*l){
   MZ_RA_SEARCH,MZ_RA_DETAIL,MZ_RA_TAB_PREV,MZ_RA_TAB_NEXT,MZ_RA_SETTINGS,
   MZ_RA_REFRESH,MZ_RA_PAGE_UP,MZ_RA_PAGE_DOWN
  };
- title_text(42,84,"REMAPEAR BOTOES",1.50f,ink);
+ title_text(42,84,"REMAPEAR BOTÕES",1.50f,ink);
  char s[192];
  const char*scope=u->remap_scope==MZ_REMAP_SCOPE_SYSTEM?"SISTEMA":
                   u->remap_scope==MZ_REMAP_SCOPE_GAME?"JOGO":"GLOBAL";
@@ -1645,49 +1677,62 @@ static void wizard_page(const State*u){
   disc(58+i*30,404,i==step?7:5,col);
  }
 }
-static void cover_pick_ui(const State*u,const Config*c){
- label(38,80,"CENTRAL DE CAPAS",1.55f,ink);
- static const char*systems[]={"WII","GAMECUBE","PLAYSTATION 1","SNES","NES","GBA","GB / GBC"};
+static void cover_pick_ui(const State*u,const Library*l,const Config*c){
+ label(38,80,mz_str(MZ_STR_COVER_CENTER),1.55f,ink);
+ static const char*systems[]={"WII","GAMECUBE","PLAYSTATION 1","SNES","NES","GBA","GB / GBC","MIDIA (POSTER LOCAL)","HOMEBREW (ICON.PNG)"};
  static const char*names[]={
   "WII","GAMECUBE","PLAYSTATION 1","SNES","NES","GBA","GB / GBC",
+  "MIDIA (POSTER LOCAL)","HOMEBREW (ICON.PNG)",
   "SELECIONAR TODOS","LIMPAR SELECAO","ATUALIZAR EXISTENTES",
   "FONTE PREFERIDA","TIPO DE IMAGEM","REGIAO PRIORITARIA",
-  "MODO DOWNLOAD","REDE / CERTIFICADO SSL","RECONSTRUIR CACHE RAM","INICIAR DOWNLOAD"
+  "MODO DOWNLOAD","REDE / CERTIFICADO SSL","RECONSTRUIR CACHE RAM",
+  "TRAVAR CAPA DO JOGO SELECIONADO","INICIAR DOWNLOAD"
  };
- int sys=u->covers_row<7?u->covers_row:(int)u->system;
+ int sys=u->covers_row<9?u->covers_row:(int)u->system;
  char stats[104];
- if(sys>=0&&sys<7)
+ if(sys>=0&&sys<SYSTEM_COUNT)
   snprintf(stats,sizeof(stats),"%s: %d JOGOS  /  %d CAPAS  /  %d FALTANDO",
     systems[sys],u->covers_total[sys],u->covers_ready[sys],
     u->covers_total[sys]-u->covers_ready[sys]);
- else snprintf(stats,sizeof(stats),"WII / GC / PS1 / SNES / NES / GBA / GB");
+ else snprintf(stats,sizeof(stats),"WII / GC / PS1 / SNES / NES / GBA / GB / MIDIA / HB");
  clipped(38,109,stats,0.93f,muted,78);
+ /* CP-11: offline database version/source/date, always visible
+  * here; "sem database" is shown honestly when none was found. */
+ {char db[200];maizo_database_info(db,sizeof(db));
+  clipped_fit(38,404,db,0.62f,muted,560,0);}
  clipped_fit(38,428,"PRIVACIDADE: BAIXAR CAPA ENVIA SO O ID/TITULO DO JOGO AO GAMETDB/LIBRETRO. SEM DOWNLOAD, TUDO FUNCIONA OFFLINE.",0.66f,muted,560,0);
  int top=u->covers_row>9?u->covers_row-9:0;
- for(int row=top;row<17&&row<top+10;row++){
+ for(int row=top;row<20&&row<top+10;row++){
   int y=137+(row-top)*27+(int)scroll_slide(u,top);
   if(modern_typography&&u->covers_row==row){
    rounded_alpha(37,y-2,556,29,accent,72);
    rounded_alpha(39,y,552,25,0xff1a3826u,218);
   }else rounded(39,y,552,25,u->covers_row==row?0xff425d61u:surface);
   char mark[52]="";
-  if(row<7)snprintf(mark,sizeof(mark),"[%c]",(u->covers_mask&(1u<<row))?'X':' ');
-  else if(row==9)snprintf(mark,sizeof(mark),"[%c]",u->covers_update?'X':' ');
-  else if(row==10){
+  if(row<9)snprintf(mark,sizeof(mark),"[%c]",(u->covers_mask&(1u<<row))?'X':' ');
+  else if(row==11)snprintf(mark,sizeof(mark),"[%c]",u->covers_update?'X':' ');
+  else if(row==12){
    const char*v[]={"AUTO","GAMETDB","LIBRETRO"};
    snprintf(mark,sizeof(mark),"%s",v[c->cover_source%3]);
-  }else if(row==11){
+  }else if(row==13){
    const char*v[]={"FRONTAL","COMPLETA / SNAP","3D / TITULO"};
    snprintf(mark,sizeof(mark),"%s",v[c->cover_art%3]);
-  }else if(row==12){
+  }else if(row==14){
    const char*v[]={"AUTO","BR/PT","USA","EUROPA","JAPAO"};
    snprintf(mark,sizeof(mark),"%s",v[c->cover_region%5]);
-  }else if(row==13){
+  }else if(row==15){
    const char*v[]={"TODOS/FEITOS","JOGO SELECIONADO","REPETIR FALHAS"};
    snprintf(mark,sizeof(mark),"%s",v[u->covers_mode%3]);
-  }else if(row==14){
+  }else if(row==16){
    const char*v[]={"AUTO HTTPS/LIBRETRO","HTTPS CERTIFICADO","USB LOADER GX HTTP"};
    snprintf(mark,sizeof(mark),"%s",v[c->cover_transport%3]);
+  }else if(row==18){
+   /* CP-14: cached lock state (main refreshes it between frames;
+    * ui_draw never touches FAT). */
+   (void)l;
+   snprintf(mark,sizeof(mark),"%s",
+            u->covers_lock_state>0?"TRAVADA":
+            u->covers_lock_state==0?"LIVRE":"SEM JOGO");
   }
   clipped(52,y+8,names[row],0.91f,ink,30);
   clipped(389,y+8,mark,0.81f,accent,25);
@@ -1695,15 +1740,15 @@ static void cover_pick_ui(const State*u,const Config*c){
 }
 static void downloads_ui(void){
  MaizoCoverDownloadStatus d=maizo_cover_download_status();
- label(38,84,"DOWNLOAD DE CAPAS",1.55f,ink);
+ label(38,84,mz_str(MZ_STR_DOWNLOAD_COVERS),1.55f,ink);
  clipped(38,124,d.transport==1?"HTTPS VERIFICADO - CA MOZILLA":
-                  d.transport==2?"MODO GX: HTTP GAME TDB (SO CAPAS)":
+                  d.transport==2?"MODO GX: HTTP GAME TDB (SÓ CAPAS)":
                   "HTTPS: GAMETDB + LIBRETRO + GITHUB",0.94f,muted,72);
  if(modern_typography)panel(27,132,585,288,surface);
  char line[120];
  snprintf(line,sizeof(line),"VERIFICADOS %d / %d",d.processed,d.total);
  label(38,163,line,1.25f,ink);
- snprintf(line,sizeof(line),"NOVAS: %d   JA EXISTIAM: %d",d.downloaded,d.existing);
+ snprintf(line,sizeof(line),"NOVAS: %d   JÁ EXISTIAM: %d",d.downloaded,d.existing);
  label(38,202,line,1.05f,accent);
  snprintf(line,sizeof(line),"FALHAS %d   SSL %d   HTTP GX %d",d.failed,d.tls_errors,d.legacy_downloads);
  label(38,239,line,0.98f,ink);
@@ -1722,9 +1767,19 @@ static void downloads_ui(void){
    }else quad(41,290,bar,16,accent,accent);
   }
  }
- clipped(38,331,d.current,1.0f,ink,48);
- clipped(38,364,d.message,0.96f,muted,70);
- label(38,417,d.active?"B INTERROMPER DOWNLOAD":"A OU B VOLTAR",1.0f,ink);
+ clipped_fit(38,331,d.current,1.0f,ink,560,0);
+ if(!d.active&&d.failed>0){
+  /* AC-09: plain cause + next step instead of a raw CURL/HTTP code;
+   * the raw message stays in the diagnostic log/history detail. */
+  char plain[256];
+  mz_error_text(mz_i18n_lang(),mz_error_classify(d.message),NULL,
+                plain,sizeof(plain));
+  const char *cursor=plain;char line[160];
+  for(int row=0;row<2&&mz_text_wrap(&cursor,line,sizeof(line),62);row++)
+   clipped_fit(38,358+row*20,line,0.72f,0xffe2a68au,560,0);
+ }else clipped_fit(38,364,d.message,0.96f,muted,560,0);
+ char dl_hint[48];snprintf(dl_hint,sizeof(dl_hint),"%s",d.active?"B INTERROMPER DOWNLOAD":mz_str(MZ_STR_PRESS_AB_BACK));
+ label(38,417,dl_hint,1.0f,ink);
 }
 /* VD-06 test pattern (MIRA): safe-area border, centre cross, grid and
  * circle so CRT overscan/geometry can be judged, not guessed. */
@@ -1804,11 +1859,11 @@ static void guide_overlay(const State*u,const Library*l,const Config*c){
   clipped_fit(x+24,y+7,menu_label(row,u->favorites),0.62f,
               selected?ink:muted,w-48,0);
  }
- clipped(x+24,408,"B / START FECHA O GUIDE",0.52f,muted,36);
+ clipped_fit(x+24,408,mz_str(MZ_STR_CLOSE_GUIDE),0.52f,muted,220,0);
  (void)l;
 }
 static void settings_ui(const State*u,const Config*c){
- title_text(39,82,u->settings_for_game?"OPCOES DESTE JOGO":u->settings_global?"CONFIGURACOES GERAIS":"CONFIGURACOES DO SISTEMA",1.40f,ink);
+ title_text(39,82,mz_str(u->settings_for_game?MZ_STR_GAME_OPTIONS:u->settings_global?MZ_STR_SETTINGS_GENERAL:MZ_STR_SETTINGS_SYSTEM),1.40f,ink);
  char group[96];
  System scope=u->settings_global?SYSTEM_COUNT:u->system;
  snprintf(group,sizeof(group),"%s  /  %s",u->settings_global?"MAIZO":system_title(u->system),settings_category(scope,u->settings_row));
@@ -1840,9 +1895,11 @@ static void settings_ui(const State*u,const Config*c){
    rounded_alpha(43,y+1,554,23,0xff08130cu,140);
   }
   if(selected){quad(42,y,556,1,accent,accent);quad(42,y+24,556,1,accent,accent);quad(42,y+4,3,17,accent,accent);}
-  clipped(54,y+8,settings_label(scope,i),0.96f,ink,36);
+  /* Pixel-fit, not char-count: a longer translation ellipsizes
+   * inside its row instead of overflowing into the value (AC-05). */
+  clipped_fit(54,y+8,settings_label(scope,i),0.96f,ink,388,0);
   char val[56];settings_value(c,scope,i,val,sizeof(val));
-  clipped(452,y+8,val,0.90f,selected?0xfff7f8fau:muted,20);
+  clipped_fit(452,y+8,val,0.90f,selected?0xfff7f8fau:muted,138,0);
  }
  hid_note();
 }
@@ -1866,7 +1923,7 @@ void ui_boot_message(const char*stage){
  disc_alpha(320,150,26,0xff53d878u,60);
  disc(320,150,17,0xff14532du);
  label(314,143,"M",0.72f,0xfff7f8fau);
- title_text(128,214,"PREPARANDO SEU WII",1.56f,0xfff7f8fau);
+ title_text(128,214,mz_str(MZ_STR_PREPARING),1.56f,0xfff7f8fau);
  if(stage)clipped(130,258,stage,0.90f,0xffc2d3d9u,52);
  brand_overlay();
  if(stage){
@@ -1879,7 +1936,42 @@ void ui_boot_message(const char*stage){
  maizo_video_present();
 }
 int ui_init(void){return maizo_video_init();}
+/* AC-08: visual channel of the redundant feedback plan. A pill with
+ * a kind-specific icon/colour appears for confirm/back/error/
+ * download even when sound is off; errors stay until the notice
+ * page is dismissed. AC-11: unseen notices keep a badge visible. */
+static void feedback_overlay(const State*u,const Config*c){
+ static const unsigned role_colors[MZ_NOTICE_COUNT]={
+  0xff82afb2u,0xff53d878u,0xffb1b7c6u,0xffe07c7cu,0xff37b9a4u,0xffe2a68au
+ };
+ int unseen=mz_notice_unseen(&u->notices);
+ if(unseen>0&&u->page!=PAGE_INFO){
+  disc(612,30,11,0xffe07c7cu);
+  char badge[8];snprintf(badge,sizeof(badge),"%d",unseen>9?9:unseen);
+  label(608,23,badge,0.62f,0xff10151au);
+ }
+ if(!u->feedback_active||u->page==PAGE_INFO)return;
+ MzFeedback plan=mz_feedback_plan(u->feedback_kind,
+                                  c->ui_sounds&&c->ui_sound_volume,
+                                  c->reduce_motion>0);
+ unsigned age_frames=(unsigned)(u->frame-(int)u->feedback_frame);
+ unsigned age_ms=age_frames*1000u/60u;
+ if(!plan.sticky&&age_ms>plan.visual_ms)return;
+ unsigned color=role_colors[u->feedback_kind%MZ_NOTICE_COUNT];
+ unsigned alpha=225;
+ if(!plan.sticky&&!c->reduce_motion&&plan.visual_ms>300&&
+    age_ms>plan.visual_ms-300)
+  alpha=225*(plan.visual_ms-age_ms)/300;
+ rounded_alpha(492,44,134,34,color,alpha/3);
+ rounded_alpha(493,45,132,32,0xff08130cu,alpha);
+ disc(514,61,11,color);
+ clipped_fit(508,54,plan.icon,0.62f,0xff10151au,20,0);
+ clipped_fit(532,54,u->feedback_text,0.56f,ink,88,0);
+}
 void ui_draw(const State*u,const Library*l,const Config*c,int hid){
+ /* PF-04: count every primitive this frame emits, by page/backend. */
+ mz_prim_global_begin((int)u->page,maizo_video_backend_active());
+ unsigned prim_frame_start=prim_now_us();
  static const unsigned accents[]={0xff7772dbu,0xff37b9a4u,0xffe07c97u,0xff82afb2u,0xffb1b7c6u,0xffbad0d3u};
  /* One visual language for the whole app: every layout (Grade,
   * Lista, Moderno, Original) and every page share the modern
@@ -1945,34 +2037,40 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  case PAGE_HID:hid_page(u);break;
  case PAGE_REMAP:remap_page(u,l);break;
  case PAGE_HID_WIZARD:wizard_page(u);break;
-  case PAGE_COVER_PICK:cover_pick_ui(u,c);break;
+  case PAGE_COVER_PICK:cover_pick_ui(u,l,c);break;
   case PAGE_COVERS:downloads_ui();break;
  case PAGE_CALIBRATION:calibration_ui(u,c);break;
  case PAGE_WELCOME:welcome(u,c);break;
- case PAGE_INFO:
-  glass(34,118,572,170,accent,186);
-  disc_alpha(84,164,30,accent,44);
-  disc(84,164,19,mix_rgb(0xff0c1a11u,accent,90));
-  label(79,156,"!",0.80f,ink);
-  title_text(118,142,"AVISO MAIZO",1.10f,ink);
-  { /* word-wrap the message: long notices must not lose their tail */
-   char buf[160];snprintf(buf,sizeof(buf),"%s",u->info);
-   char *p=buf;
-   for(int line=0;line<3&&*p;line++){
-    if((int)strlen(p)<=68){clipped(50,202+line*22,p,0.66f,muted,72);break;}
-    char *cut=p+68;
-    while(cut>p&&*cut!=' ')cut--;
-    if(cut==p)cut=p+68;
-    char saved=*cut;*cut=0;
-    clipped(50,202+line*22,p,0.66f,muted,72);
-    *cut=saved;p=cut+1;
-    while(*p==' ')p++;
+ case PAGE_INFO:{
+  glass(34,92,572,262,accent,196);
+  disc_alpha(84,140,30,accent,44);
+  disc(84,140,19,mix_rgb(0xff0c1a11u,accent,90));
+  label(79,132,"!",0.80f,ink);
+  char notice_title[40];
+  snprintf(notice_title,sizeof(notice_title),"%s MAIZO",mz_str(MZ_STR_NOTICE));
+  title_text(118,120,notice_title,1.10f,ink);
+  { /* Word-wrap codepoint-safe: accented notices never split a
+     * UTF-8 sequence or lose their tail (AC-04/AC-11). */
+   const char *cursor=u->info;
+   char line[160];
+   for(int row=0;row<4&&mz_text_wrap(&cursor,line,sizeof(line),64);row++)
+    clipped_fit(50,164+row*21,line,0.66f,muted,540,0);
+  }
+  if(u->notices.count>0){
+   clipped_fit(50,256,mz_str(MZ_STR_RECENT_NOTICES),0.62f,accent,300,0);
+   for(int i=0;i<3;i++){
+    const MzNotice *n=mz_notice_get(&u->notices,i);
+    if(!n)break;
+    MzFeedback plan=mz_feedback_plan(n->kind,1,0);
+    char entry[160];
+    snprintf(entry,sizeof(entry),"%s  %s",plan.icon,n->text);
+    clipped_fit(50,278+i*20,entry,0.58f,muted,540,0);
    }
   }
-  rounded_alpha(50,242,252,30,accent,44);
-  rounded_alpha(51,243,250,28,0xff08130cu,150);
-  label(66,250,"APERTE A OU B PARA VOLTAR",0.62f,accent);
-  break;
+  rounded_alpha(50,316,300,30,accent,44);
+  rounded_alpha(51,317,298,28,0xff08130cu,150);
+  clipped_fit(66,324,mz_str(MZ_STR_PRESS_AB_BACK),0.62f,accent,270,0);
+  break;}
  }
  page_transition(u);
  footer(u,c);
@@ -1985,15 +2083,18 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  else topbar_phase=0;
  /* No extra brand overlay: the topbar already carries the single
   * MAIZO mark (the old overlay duplicated it on the left). */
+ /* Draw time only: present() waits for vsync and would mask cost. */
+ mz_prim_global_end(prim_now_us()-prim_frame_start);
+ feedback_overlay(u,c);
  maizo_video_present();
 }
-static s16 ui_sfx_samples[4][1024*2] __attribute__((aligned(32)));
-static const unsigned ui_sfx_frequency[4]={660,990,440,220};
+static s16 ui_sfx_samples[5][1024*2] __attribute__((aligned(32)));
+static const unsigned ui_sfx_frequency[5]={660,990,440,220,880};
 static int ui_sfx_ready;
 static int ui_sfx_failed;
 static u32 ui_sfx_last_navigation;
 static void ui_sfx_init(void){
- for(unsigned event=0;event<4;event++){
+ for(unsigned event=0;event<5;event++){
   for(unsigned frame=0;frame<1024;frame++){
    float attack=frame<64?(float)frame/64.0f:1.0f;
    float release=frame>768?(float)(1024-frame)/256.0f:1.0f;
@@ -2002,6 +2103,8 @@ static void ui_sfx_init(void){
     * navigation tick; the other events keep a single pitch. */
    float freq=(float)ui_sfx_frequency[event];
    if(event==UI_SFX_ERROR&&frame>=512)freq=165.0f;
+   /* Download done rises (880 -> 1320 Hz): never reads as error. */
+   if(event==UI_SFX_DOWNLOAD&&frame>=512)freq=1320.0f;
    float phase=6.28318530718f*freq*(float)frame/48000.0f;
    s16 sample=(s16)(sinf(phase)*envelope*7800.0f);
    ui_sfx_samples[event][frame*2]=sample;
@@ -2014,7 +2117,7 @@ static void ui_sfx_init(void){
 }
 void ui_sfx_event(const Config*c,UiSfxEvent event){
  if(!c||!c->ui_sounds||!c->ui_sound_volume||ui_sfx_failed||
-    event<UI_SFX_NAVIGATE||event>UI_SFX_ERROR)return;
+    event<UI_SFX_NAVIGATE||event>UI_SFX_DOWNLOAD)return;
  if(!ui_sfx_ready)ui_sfx_init();
  u32 now=ASND_GetTime();
  if(event==UI_SFX_NAVIGATE){

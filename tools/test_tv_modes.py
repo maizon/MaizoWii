@@ -12,7 +12,7 @@ class VideoStandardContracts(unittest.TestCase):
   self.assertIn("tv_global=",cfg)
   self.assertIn("tv_module_%u=",cfg)
   self.assertIn("tv_module=%u",cfg)
-  for option in ("PAL-M","NTSC","PAL50","PAL60","HERDAR GLOBAL"):
+  for option in ("PAL-M","NTSC","PAL50","PAL60","MZ_STR_INHERIT"):
    self.assertIn(option,ui)
   self.assertIn("SYSTEM_HB)return -1",ui)
   main=read("source/main.c")

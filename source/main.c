@@ -2,6 +2,8 @@
 #include "nav.h"
 #include "cover_download.h"
 #include "video_sw.h"
+#include "i18n.h"
+#include "notice.h"
 #include <gccore.h>
 #include <fat.h>
 #include <ogc/disc_io.h>
@@ -17,16 +19,44 @@
 static Library library_state;
 static Config config;
 static State state;
+/* AC-08/AC-11: one entry point for notices. Every notice lands in
+ * the persisted history, raises the visual feedback pill and plays
+ * its sound (when enabled): at least two channels, always. */
+static void notify(int kind,const char*text){
+ mz_notice_push(&state.notices,kind,text,(unsigned)state.frame);
+ state.feedback_kind=kind;
+ state.feedback_active=1;
+ state.feedback_frame=(unsigned)state.frame;
+ mz_text_truncate(text,state.feedback_text,sizeof(state.feedback_text),24);
+ notices_save(&state.notices);
+ MzFeedback plan=mz_feedback_plan(kind,
+  config.ui_sounds&&config.ui_sound_volume,config.reduce_motion>0);
+ ui_sfx_event(&config,(UiSfxEvent)plan.sfx);
+}
+static void show_notice(int kind,const char*text,Page back){
+ snprintf(state.info,sizeof(state.info),"%s",text);
+ state.info_return=back;state.page=PAGE_INFO;
+ notify(kind,text);
+}
+/* AC-09: display the plain-language version; raw detail stays in
+ * the diagnostic log for support. */
+static void show_plain_error(const char*raw,Page back){
+ char plain[256];
+ mz_error_text((int)config.language,mz_error_classify(raw),NULL,
+               plain,sizeof(plain));
+ show_notice(MZ_NOTICE_ERROR,plain,back);
+}
 static void force_safe_vi(void){
  config.video_backend=0;
  maizo_video_backend_select(0);
  if(!config_save(&config))
-  snprintf(state.info,sizeof(state.info),
-           "VI SEGURO ATIVADO. FALHA AO SALVAR RENDERIZADOR.");
+  show_notice(MZ_NOTICE_WARNING,
+   "VI seguro ativado, mas não foi possível salvar. Confira o USB ou SD.",
+   PAGE_HOME);
  else
-  snprintf(state.info,sizeof(state.info),
-           "MODO SEGURO: VI ATIVADO.");
- state.info_return=PAGE_HOME;state.page=PAGE_INFO;
+  show_notice(MZ_NOTICE_WARNING,
+   "Modo seguro ativado: vídeo VI. Você pode continuar usando normalmente.",
+   PAGE_HOME);
 }
 void frontend_release_resources(void){
  maizo_cover_download_cancel();
@@ -116,6 +146,7 @@ static void retry_missing_storage(void){
   * startup + isInserted + fatMountSimple, not the stale root cache. */
  mount_storage(0);
  state.storage_usb=storage_usb;state.storage_sd=storage_sd;
+ notices_load(&state.notices); /* AC-11 history across boots */
  if(old_usb!=storage_usb||old_sd!=storage_sd||lost_usb||lost_sd){
   input_storage_ready(media_ready);
   module_refresh_available();
@@ -130,11 +161,14 @@ static System scope_system(void){return state.search_global?SYSTEM_COUNT:state.s
 static int total(void){return library_total(&library_state,scope_system(),state.search,state.favorites);}
 static int visible_idx(int pos){return library_visible(&library_state,scope_system(),state.search,state.favorites,pos);}
 static void inspect_cover_library(void){
+ state.covers_lock_state=
+  state.covers_single>=0&&state.covers_single<library_state.count?
+  cover_locked(&library_state.games[state.covers_single]):-1;
  memset(state.covers_total,0,sizeof(state.covers_total));
  memset(state.covers_ready,0,sizeof(state.covers_ready));
  for(int n=0;n<library_state.count;n++){
   const Game *g=&library_state.games[n];
-  if(g->system>=SYSTEM_WII&&g->system<=SYSTEM_GB){
+  if(g->system>=SYSTEM_WII&&g->system<SYSTEM_COUNT){
    int sys=(int)g->system;state.covers_total[sys]++;
    if(cover_on_disk(g))state.covers_ready[sys]++;
   }
@@ -234,16 +268,15 @@ static void close_settings(void){
   if(ok&&idx>=0&&idx<library_state.count &&
      library_state.games[idx].system==SYSTEM_GC){
    if(!module_sync_maizogamecube(&state.game_config,&library_state.games[idx])){
-    snprintf(state.info,sizeof(state.info),
-             "PERFIL SALVO, MAS MAIZOGAMECUBE NAO GRAVOU /NINCFG.BIN. CONFIRA SD/USB E INICIE O JOGO PELO MAIZO.");
-    state.info_return=state.settings_return;state.page=PAGE_INFO;return;
+    show_notice(MZ_NOTICE_WARNING,
+     "Perfil salvo, mas o MaizoGameCube não gravou o /nincfg.bin. Confira o SD ou USB e inicie o jogo pelo Maizo.",
+     state.settings_return);return;
    }
   }
   if(ok)state.page=state.settings_return;
   else {
-   snprintf(state.info,sizeof(state.info),
-            "FALHA AO SALVAR OPCOES DESTE JOGO");
-   state.info_return=state.settings_return==PAGE_DETAIL?PAGE_DETAIL:PAGE_LIBRARY;state.page=PAGE_INFO;
+   show_plain_error("FALHA AO SALVAR OPCOES DESTE JOGO",
+    state.settings_return==PAGE_DETAIL?PAGE_DETAIL:PAGE_LIBRARY);
   }
  }else{
   int saved=config_save(&config);
@@ -251,15 +284,14 @@ static void close_settings(void){
    /* MaizoGameCube uses one active nincfg.bin. Sync whenever GC context is active. */
    if((state.settings_global||state.system==SYSTEM_GC) && module_available(SYSTEM_GC)){
     if(!module_sync_maizogamecube(&config,NULL)){
-     snprintf(state.info,sizeof(state.info),
-              "MAIZO SALVO, MAS MAIZOGAMECUBE NAO GRAVOU /NINCFG.BIN. CONFIRA SD/USB E INICIE O JOGO PELO MAIZO.");
-     state.info_return=state.settings_return;state.page=PAGE_INFO;return;
+     show_notice(MZ_NOTICE_WARNING,
+      "Maizo salvo, mas o MaizoGameCube não gravou o /nincfg.bin. Confira o SD ou USB e inicie o jogo pelo Maizo.",
+      state.settings_return);return;
     }
    }
    state.page=state.settings_return;
   }else{
-   snprintf(state.info,sizeof(state.info),"NAO FOI POSSIVEL GRAVAR AJUSTES NO USB/SD");
-   state.info_return=PAGE_SETTINGS;state.page=PAGE_INFO;
+   show_plain_error("NAO FOI POSSIVEL GRAVAR AJUSTES NO USB/SD",PAGE_SETTINGS);
   }
  }
 }
@@ -288,12 +320,13 @@ static void option_change(int dir){
   case 6: /* reset defaults, two-step confirm */
    if(!state.reset_armed){
     state.reset_armed=1;
-    show_info("RESTAURAR PADROES? APERTE A DE NOVO NESTA LINHA PARA CONFIRMAR. B CANCELA.",
+    show_notice(MZ_NOTICE_WARNING,"Restaurar os padrões? Aperte A de novo nesta linha para confirmar. B cancela.",
               PAGE_SETTINGS);
     return;
    }
    state.reset_armed=0;
    config_defaults(&config);
+   mz_i18n_set_lang((int)config.language);
    library_set_sort(config.sort_mode);library_resort(&library_state);
    apply_input_tuning();
    maizo_video_force_vi704(config.force_vi704);
@@ -303,9 +336,9 @@ static void option_change(int dir){
    if(!maizo_video_backend_select(config.video_backend))
     config.video_backend=0;
    if(config_save(&config))
-    show_info("PADROES RESTAURADOS.",PAGE_SETTINGS);
+    show_notice(MZ_NOTICE_SUCCESS,"Padrões restaurados.",PAGE_SETTINGS);
    else
-    show_info("PADROES APLICADOS, MAS NAO SALVOS NO USB/SD.",PAGE_SETTINGS);
+    show_notice(MZ_NOTICE_WARNING,"Padrões aplicados, mas não salvos no USB ou SD.",PAGE_SETTINGS);
    return;
   }
   return;
@@ -332,17 +365,15 @@ static void option_change(int dir){
      config.video_backend=0;
      maizo_video_backend_select(0);
      config_save(&config);
-     snprintf(state.info,sizeof(state.info),
-              "GX NAO INICIOU. VI SEGURO FOI RESTAURADO.");
-     state.info_return=PAGE_SETTINGS;state.page=PAGE_INFO;
+     show_plain_error("GX NAO INICIOU. VI SEGURO FOI ATIVADO.",PAGE_SETTINGS);
      return;
     }
     if(!config_save(&config)){
      config.video_backend=requested?0:1;
      maizo_video_backend_select(config.video_backend);
-     snprintf(state.info,sizeof(state.info),
-              "FALHA AO SALVAR O RENDERIZADOR. VALOR ANTERIOR RESTAURADO.");
-     state.info_return=PAGE_SETTINGS;state.page=PAGE_INFO;
+     show_notice(MZ_NOTICE_ERROR,
+      "Não foi possível salvar o renderizador, então o valor anterior foi restaurado. Confira o USB ou SD e tente de novo.",
+      PAGE_SETTINGS);
     }
     return;
    }
@@ -390,16 +421,24 @@ static void play_game(int index,Page back){
  if(index<0||index>=library_state.count)return;
  const Game*g=&library_state.games[index];
  state.detail=index;
+ /* ES-07: a blocking hostile/corrupt item never reaches launch. */
+ if(g->hostile_error){
+  snprintf(state.info,sizeof(state.info),
+   "ARQUIVO COM ERRO (%s): NAO VOU ABRIR PARA NAO TRAVAR. "
+   "APERTE A OU B PARA VOLTAR, TROQUE O ARQUIVO E REINDEXE.",
+   g->description[0]?g->description:"CORROMPIDO");
+  state.info_return=back;state.page=PAGE_INFO;return;
+ }
  struct stat st;
  if(stat(g->path,&st)!=0 || !S_ISREG(st.st_mode)){
-  snprintf(state.info,sizeof(state.info),"JOGO INDISPONIVEL. CONFIRA USB/SD E REINDEXE");
-  state.info_return=back;state.page=PAGE_INFO;return;
+  show_plain_error("JOGO INDISPONIVEL. CONFIRA USB/SD E REINDEXE",back);
+  return;
  }
  Config effective;config_game_load(&effective,&config,g);
  /* Loading a large DOL can take a moment on a cold USB device. Show an
   * actual stage rather than leaving the last cover frozen. */
  char stage[128];
- snprintf(stage,sizeof(stage),"ABRINDO %s...",module_name(g->system));
+ snprintf(stage,sizeof(stage),"ABRINDO %s... SE TRAVAR, HOME/RESET VOLTA AO MAIZO",module_name(g->system));
  ui_boot_message(stage);
  char error[160]="";
  /* A successful launch never returns (bootstub handoff), so the
@@ -410,8 +449,7 @@ static void play_game(int index,Page back){
  if(!module_launch(g,&effective,error,sizeof(error))){
   maizo_log("launch-error",error);
   recents_forget(&library_state,g);
-  snprintf(state.info,sizeof(state.info),"%s",error[0]?error:"FALHA NA INICIALIZACAO DO JOGO");
-  state.info_return=back;state.page=PAGE_INFO;
+  show_plain_error(error[0]?error:"FALHA NA INICIALIZACAO DO JOGO",back);
  }
 }
 
@@ -432,22 +470,21 @@ static void reindex_library(void){
 }
 static void open_covers(int global){
  state.settings_global=global;
- if(global)state.settings_row=15;
+ if(global)state.settings_row=16;
  state.covers_row=0;
- state.covers_mask=global?0x7fu:(1u<<state.system);
+ state.covers_mask=global?0x1ffu:(1u<<state.system);
  state.covers_mode=0;
  state.covers_single=global?-1:
   visible_idx(state.selected);
  inspect_cover_library();state.page=PAGE_COVER_PICK;
 }
 static void show_info(const char*text,Page back){
- snprintf(state.info,sizeof(state.info),"%s",text);
- state.info_return=back;state.page=PAGE_INFO;
+ show_notice(MZ_NOTICE_INFO,text,back);
 }
 static void show_about(Page back){
- show_info("MAIZOWII - FRONTEND HOMEBREW PARA WII. "
-  "CONTROLES: WIIMOTE, NUNCHUK, CLASSIC, GAMECUBE, USB HID E TECLADO USB. "
-  "START ABRE O MENU DE OPCOES; HOME VOLTA PARA A TELA INICIAL.",back);
+ show_info("MaizoWii - frontend homebrew para Wii. "
+  "Controles: Wiimote, Nunchuk, Classic, GameCube, USB HID e teclado USB. "
+  "Start abre o menu de opções; Home volta para a tela inicial.",back);
 }
 static int current_game_index(void){
  if(state.page==PAGE_DETAIL)return state.detail;
@@ -457,7 +494,7 @@ static void toggle_favorite(int idx){
  if(idx<0||idx>=library_state.count)return;
  library_state.games[idx].favorite=!library_state.games[idx].favorite;
  if(!favorites_save(&library_state))
-  show_info("FAVORITO ALTERADO, MAS NAO SALVO NO USB/SD.",state.page);
+  show_notice(MZ_NOTICE_WARNING,"Favorito alterado, mas não salvo no USB ou SD. Confira o dispositivo e tente de novo.",state.page);
  else if(config.sort_mode==1)library_resort(&library_state);
 }
 static void open_menu(void){
@@ -642,11 +679,11 @@ static void handle_wizard(const Input*i){
   input_hid_raw_capture_arm(0);
   if(saved){
    input_hid_reattach(); /* reload profile without restarting */
-   snprintf(state.info,sizeof(state.info),
-    "PERFIL SALVO EM %s. RECONECTANDO HID PARA USAR JA; SE NAO PEGAR, REINICIE O MAIZO.",path);
-  }else snprintf(state.info,sizeof(state.info),
-   "NAO SALVOU O PERFIL: CONFIRA USB/SD MONTADO E TENTE DE NOVO.");
-  state.info_return=PAGE_HID;state.page=PAGE_INFO;
+   char saved_msg[160];
+   snprintf(saved_msg,sizeof(saved_msg),
+    "Perfil salvo em %s. Reconectando o HID para usar já; se não pegar, reinicie o Maizo.",path);
+   show_notice(MZ_NOTICE_SUCCESS,saved_msg,PAGE_HID);
+  }else show_plain_error("NAO SALVOU O PERFIL: CONFIRA USB/SD",PAGE_HID);
  }
 }
 static void apply_remap_scope(void){
@@ -733,13 +770,17 @@ static void handle(const Input*i){
   /* First-run guide (UI-16): theme/layout/renderer rows, then continue.
    * Every controller maps to the same abstract Input, so Wiimote,
    * Classic, GameCube, USB HID and keyboard all drive this page. */
-  if(i->up)state.welcome_row=(state.welcome_row+3)%4;
-  if(i->down)state.welcome_row=(state.welcome_row+1)%4;
-  int dir=i->left?-1:(i->right||(i->accept&&state.welcome_row<3))?1:0;
+  if(i->up)state.welcome_row=(state.welcome_row+4)%5;
+  if(i->down)state.welcome_row=(state.welcome_row+1)%5;
+  int dir=i->left?-1:(i->right||(i->accept&&state.welcome_row<4))?1:0;
   if(dir){
-   if(state.welcome_row==0)config.theme=(config.theme+6+dir)%6;
-   else if(state.welcome_row==1)config.layout=(config.layout+4+dir)%4;
-   else if(state.welcome_row==2){
+   if(state.welcome_row==0){
+    config.language=(unsigned)mz_lang_cycle((int)config.language,dir);
+    mz_i18n_set_lang((int)config.language);
+   }
+   else if(state.welcome_row==1)config.theme=(config.theme+6+dir)%6;
+   else if(state.welcome_row==2)config.layout=(config.layout+4+dir)%4;
+   else if(state.welcome_row==3){
     unsigned want=config.video_backend?0:1;
     if(maizo_video_backend_select(want))config.video_backend=want;
     else{config.video_backend=0;maizo_video_backend_select(0);}
@@ -747,12 +788,11 @@ static void handle(const Input*i){
   }
   /* B/Start never save-and-exit from an option row (accidental
    * press); they jump focus to CONTINUAR, A there confirms. */
-  if((i->back||i->settings)&&state.welcome_row<3)state.welcome_row=3;
-  else if(i->accept&&state.welcome_row==3){
-   if(!config_save(&config)){
-    snprintf(state.info,sizeof(state.info),"BEM-VINDO! AJUSTES NAO SALVOS NO DISPOSITIVO");
-    state.info_return=PAGE_HOME;state.page=PAGE_INFO;
-   }else state.page=PAGE_HOME;
+  if((i->back||i->settings)&&state.welcome_row<4)state.welcome_row=4;
+  else if(i->accept&&state.welcome_row==4){
+   if(!config_save(&config))
+    show_plain_error("FALHA AO SALVAR AJUSTES NO USB/SD",PAGE_HOME);
+   else state.page=PAGE_HOME;
   }
   return;
  }
@@ -790,7 +830,7 @@ static void handle(const Input*i){
    if(state.calibration_row==4 && state.video_preview_frames>0){
     state.video_preview_frames=0;config_save(&config);
    }else if(state.calibration_row==6){
-    state.video_preview_frames=0;config_save(&config);if(state.settings_global)state.settings_row=16;state.page=PAGE_SETTINGS;
+    state.video_preview_frames=0;config_save(&config);if(state.settings_global)state.settings_row=17;state.page=PAGE_SETTINGS;
    }else adjust_calibration(1);
   }
   if(i->back){
@@ -807,13 +847,13 @@ static void handle(const Input*i){
   if(i->up||i->left)state.hid_row=(state.hid_row+2)%3;
   if(i->down||i->right)state.hid_row=(state.hid_row+1)%3;
   if(i->back||i->settings){
-   if(state.settings_global)state.settings_row=14;
+   if(state.settings_global)state.settings_row=15;
    state.page=PAGE_SETTINGS;
   }else if(i->accept){
    if(state.hid_row==0)open_remap();
    else if(state.hid_row==1)open_wizard();
    else{
-    if(state.settings_global)state.settings_row=14;
+    if(state.settings_global)state.settings_row=15;
     state.page=PAGE_SETTINGS;
    }
   }
@@ -830,27 +870,48 @@ static void handle(const Input*i){
  if(state.page==PAGE_COVER_PICK){
   if(i->back||i->settings){state.page=PAGE_SETTINGS;return;}
   if(i->up&&state.covers_row>0)state.covers_row--;
-  if(i->down&&state.covers_row<16)state.covers_row++;
+  if(i->down&&state.covers_row<19)state.covers_row++;
   if(i->accept||i->left||i->right){
    int row=state.covers_row,dir=i->left?-1:1;
-   if(row<7)state.covers_mask^=(1u<<row);
-   else if(row==7)state.covers_mask=0x7fu;
-   else if(row==8)state.covers_mask=0;
-   else if(row==9)state.covers_update=!state.covers_update;
-   else if(row==10)config.cover_source=(config.cover_source+3+dir)%3;
-   else if(row==11)config.cover_art=(config.cover_art+3+dir)%3;
-   else if(row==12)config.cover_region=(config.cover_region+5+dir)%5;
-   else if(row==13)state.covers_mode=(state.covers_mode+3+dir)%3;
-   else if(row==14)config.cover_transport=(config.cover_transport+3+dir)%3;
-   else if(row==15){
+   if(row<9)state.covers_mask^=(1u<<row);
+   else if(row==9)state.covers_mask=0x1ffu;
+   else if(row==10)state.covers_mask=0;
+   else if(row==11)state.covers_update=!state.covers_update;
+   else if(row==12)config.cover_source=(config.cover_source+3+dir)%3;
+   else if(row==13)config.cover_art=(config.cover_art+3+dir)%3;
+   else if(row==14)config.cover_region=(config.cover_region+5+dir)%5;
+   else if(row==15)state.covers_mode=(state.covers_mode+3+dir)%3;
+   else if(row==16)config.cover_transport=(config.cover_transport+3+dir)%3;
+   else if(row==17){
     cover_reset();
-    snprintf(state.info,sizeof(state.info),
-         "CACHE DE MEMORIA LIMPO. CAPAS NO SD/USB PRESERVADAS.");
-    state.info_return=PAGE_COVER_PICK;state.page=PAGE_INFO;
-   }else if(row==16){
+    show_notice(MZ_NOTICE_SUCCESS,
+     "Cache de memória limpo. As capas no SD ou USB foram preservadas.",
+     PAGE_COVER_PICK);
+   }else if(row==18){
+    int idx=state.covers_single;
+    if(idx<0||idx>=library_state.count){
+     show_notice(MZ_NOTICE_WARNING,
+      "Abra as capas a partir de um jogo para travar a capa dele.",PAGE_COVER_PICK);
+    }else if(cover_locked(&library_state.games[idx])){
+     cover_lock_clear(&library_state.games[idx]);
+     show_notice(MZ_NOTICE_SUCCESS,"Capa destravada: o lote pode atualizar de novo.",PAGE_COVER_PICK);
+    }else{
+     cover_lock_set(&library_state.games[idx],"manual");
+     show_notice(MZ_NOTICE_SUCCESS,"Capa travada: download em lote não sobrescreve.",PAGE_COVER_PICK);
+    }
+    state.covers_lock_state=
+     idx>=0&&idx<library_state.count?
+     cover_locked(&library_state.games[idx]):-1;
+   }else if(row==19){
     if(!state.covers_mask){
-     snprintf(state.info,sizeof(state.info),"SELECIONE PELO MENOS UM SISTEMA");
-     state.info_return=PAGE_COVER_PICK;state.page=PAGE_INFO;
+     show_notice(MZ_NOTICE_WARNING,"Selecione pelo menos um sistema.",PAGE_COVER_PICK);
+    }else if(state.covers_mode==1&&state.covers_single>=0&&
+             state.covers_single<library_state.count&&
+             maizo_cover_import_local(
+               &library_state.games[state.covers_single])){
+     inspect_cover_library();
+     show_notice(MZ_NOTICE_SUCCESS,
+      "Arte local importada e travada (icon.png/poster).",PAGE_COVER_PICK);
     }else{
      maizo_cover_download_set_transport(config.cover_transport);
      maizo_cover_download_custom(&library_state,state.covers_mask,state.covers_update,
@@ -859,13 +920,18 @@ static void handle(const Input*i){
      state.page=PAGE_COVERS;
     }
    }
-   if((row>=10&&row<=12)||row==14)config_save(&config);
+   if((row>=12&&row<=14)||row==16)config_save(&config);
   }
   return;
  }
  if(state.page==PAGE_INFO){
   if(i->back)state.reset_armed=0; /* B really cancels the reset */
-  if(i->back||i->accept)state.page=state.info_return;
+  if(i->back||i->accept){
+   mz_notice_mark_seen(&state.notices);
+   state.feedback_active=0;
+   notices_save(&state.notices);
+   state.page=state.info_return;
+  }
   return;
  }
  if(!state.settings_for_game && !state.search_global &&
@@ -1128,6 +1194,9 @@ int main(int argc,char**argv){
   config.force_vi704=0;config.video_x=50;config.video_y=50;
   config.video_w=100;config.video_h=100;first_run=0;
  }
+ char pending_notice[160]="";
+ int has_pending=storage_ready&&
+  launch_pending_notice(pending_notice,sizeof(pending_notice));
  cover_cache_migrate();
  library_set_sort(config.sort_mode);
  apply_input_tuning();
@@ -1149,7 +1218,7 @@ int main(int argc,char**argv){
                         !module_sync_maizogamecube(&config,NULL);
  memset(&state,0,sizeof(state));
  state.system=SYSTEM_WII;
- state.covers_mask=0x7fu;
+ state.covers_mask=0x1ffu;
  state.info_return=PAGE_HOME;
  state.settings_return=PAGE_HOME;
  state.settings_global=1;
@@ -1160,21 +1229,25 @@ int main(int argc,char**argv){
   state.page=first_run?PAGE_WELCOME:PAGE_HOME;
  if(nincfg_sync_failed){
   snprintf(state.info,sizeof(state.info),gx_fallback?
-           "GX FALHOU, VI ATIVADO. MAIZOGAMECUBE NAO GRAVOU CONFIG; CONFIRA SD/USB.":
-           "NAO FOI POSSIVEL APLICAR CONFIGURACOES AO MAIZOGAMECUBE. VERIFIQUE SD/USB.");
+           "GX falhou e o VI foi ativado. O MaizoGameCube não gravou a configuração; confira o SD ou USB.":
+           "Não foi possível aplicar as configurações ao MaizoGameCube. Verifique o SD ou USB.");
   state.info_return=state.page;state.page=PAGE_INFO;
  }else if(recovery){
   snprintf(state.info,sizeof(state.info),
-           "MODO DE RECUPERACAO: VIDEO SEGURO VI + AUTO + CALIBRACAO PADRAO. AJUSTE E SALVE NAS CONFIGURACOES.");
+           "Modo de recuperação: vídeo seguro VI, automático e calibração padrão. Ajuste e salve nas configurações.");
+  state.info_return=state.page;state.page=PAGE_INFO;
+ }else if(has_pending){
+  snprintf(state.info,sizeof(state.info),"%s",pending_notice);
   state.info_return=state.page;state.page=PAGE_INFO;
  }else if(config_recovered_from_backup()){
   snprintf(state.info,sizeof(state.info),
-           "CONFIG RECUPERADA DO BACKUP (SETTINGS.INI ILEGIVEL). CONFIRA OS AJUSTES.");
+           "Configuração recuperada do backup, pois o settings.ini estava ilegível. Confira os ajustes.");
   state.info_return=state.page;state.page=PAGE_INFO;
  }else if(gx_fallback){
   snprintf(state.info,sizeof(state.info),
-           "GX NAO INICIOU. VI SEGURO FOI ATIVADO.");
+           "O modo gráfico rápido não iniciou, então o modo seguro foi ativado. Você pode continuar usando normalmente.");
   state.info_return=state.page;state.page=PAGE_INFO;
+  notify(MZ_NOTICE_WARNING,state.info);
  }
  ui_boot_message("VERIFICANDO LISTA DE JOGOS...");
  if(media_ready)library_begin(&library_state);
@@ -1215,10 +1288,20 @@ int main(int argc,char**argv){
   int previous_system=(int)state.system,previous_selected=state.selected;
   int previous_settings_row=state.settings_row,previous_search_index=state.search_index;
   int previous_covers_row=state.covers_row,previous_calibration_row=state.calibration_row;
-  if(in.accept||in.favorite||in.settings||in.search)
+  if(in.accept||in.favorite||in.settings||in.search){
    ui_sfx_event(&config,UI_SFX_CONFIRM);
-  else if(in.back&&state.page!=PAGE_HOME)
+   /* AC-08 visual channel even with sound off. */
+   state.feedback_kind=MZ_NOTICE_SUCCESS;state.feedback_active=1;
+   state.feedback_frame=(unsigned)state.frame;
+   snprintf(state.feedback_text,sizeof(state.feedback_text),"%s",
+            mz_str(MZ_STR_CONFIRM));
+  }else if(in.back&&state.page!=PAGE_HOME){
    ui_sfx_event(&config,UI_SFX_BACK);
+   state.feedback_kind=MZ_NOTICE_BACK;state.feedback_active=1;
+   state.feedback_frame=(unsigned)state.frame;
+   snprintf(state.feedback_text,sizeof(state.feedback_text),"%s",
+            mz_str(MZ_STR_BACK));
+  }
   if(library_state.scanning&&in.back&&
      (state.page==PAGE_HOME||state.page==PAGE_LIBRARY)){
    library_cancel(&library_state);in.back=0; /* CP-07 cancelavel */
@@ -1249,6 +1332,26 @@ int main(int argc,char**argv){
   }
   if(state.page==PAGE_COVERS)maizo_cover_download_step(&library_state);
   else prefetch_covers();
+  { /* AC-08: download completion is announced on every channel,
+     * not only by the progress page going quiet. */
+   static int download_was_active=0;
+   MaizoCoverDownloadStatus dl=maizo_cover_download_status();
+   if(download_was_active&&!dl.active&&dl.total>0){
+    char done[160];
+    if(dl.failed>0&&!dl.downloaded&&!dl.existing){
+     mz_error_text((int)config.language,mz_error_classify(dl.message),
+                   NULL,done,sizeof(done));
+     maizo_log("download-error",dl.message);
+     notify(MZ_NOTICE_ERROR,done);
+    }else{
+     snprintf(done,sizeof(done),"%s: %d novas, %d já existiam, %d falhas.",
+              mz_str(MZ_STR_DOWNLOAD_DONE),dl.downloaded,dl.existing,
+              dl.failed);
+     notify(MZ_NOTICE_DOWNLOAD_DONE,done);
+    }
+   }
+   download_was_active=dl.active;
+  }
   state.frame++;
  }
 }

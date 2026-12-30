@@ -1,6 +1,8 @@
 #include "app.h"
 #include "launch_args.h"
 #include "ps1_cue.h"
+#include "hostile_guard.h"
+#include "launch_watchdog.h"
 #include <gccore.h>
 #include <ogcsys.h>
 #include <ogc/machine/processor.h>
@@ -35,10 +37,6 @@ typedef struct {
 } NIN_CFG;
 /* Compile-time layout check against fix94/Nintendont CommonConfig.h v0x0B. */
 typedef char MaizoNinCfgSizeCheck[(sizeof(NIN_CFG)==548)?1:-1];
-typedef struct {
- u32 text_pos[7],data_pos[11],text_start[7],data_start[11];
- u32 text_size[7],data_size[11],bss_start,bss_size,entry_point;
-} DolHeader;
 static int file_exists(const char*p){FILE*f=fopen(p,"rb");if(!f)return 0;fclose(f);return 1;}
 /* Every system has its own executable; emulators are not merged into the frontend. */
 static const char*paths[SYSTEM_COUNT][10]={
@@ -178,7 +176,7 @@ const char*module_name(System sys){
  case SYSTEM_WII:return "USB LOADER GX";case SYSTEM_GC:return "MAIZOGAMECUBE";
  case SYSTEM_PS1:return "WIISXRX / WIISX 4.2.2";case SYSTEM_SNES:return "SNES9X GX";
  case SYSTEM_NES:return "FCE ULTRA GX";case SYSTEM_GBA:case SYSTEM_GB:return "VBA GX";
- case SYSTEM_MEDIA:return "WIIMC-SSLC";case SYSTEM_HB:return "HOMEBREW CHANNEL";default:return "SEM MODULO";
+ case SYSTEM_MEDIA:return "WIIMC-SSLC";case SYSTEM_HB:return "HOMEBREW CHANNEL";default:return "SEM MÓDULO";
  }
 }
 /* Nintendont's LoadNinCFG() reads /nincfg.bin from its PRIMARY device,
@@ -434,11 +432,6 @@ extern const unsigned maizo_bootstub_len;
 #define MAIZO_DOL_IMAGE 0x92000000u
 #define MAIZO_BOOT_ADDR 0x93000000u
 #define MAIZO_ARG_ADDR 0x93200000u
-static int overlap(u32 a,u32 n,u32 b,u32 len){
- if(!n||!len)return 0;
- return (uint64_t)a<(uint64_t)b+len && (uint64_t)b<(uint64_t)a+n;
-}
-
 /* MaizoGameCube (Nintendont kernel) embeds the literal 'argsboot' marker in its loader and
  * USB Loader GX uses the same check to avoid sending NIN_CFG to an
  * incompatible/outdated DOL. Do not launch into a game browser silently. */
@@ -448,35 +441,72 @@ static int maizo_nin_supports_args(const unsigned char *image,size_t length){
   if(!memcmp(image+i,marker,sizeof(marker)-1))return 1;
  return 0;
 }
-static int valid_dol(const unsigned char*image,size_t len){
- if(len<sizeof(DolHeader))return 0;const DolHeader*h=(const DolHeader*)image;
- /* Modern devkitPro DOLs (including our frontend and adapted SNES9x GX)
-  * start at 0x80003F00, not 0x80004000. Verified against build #166. */
- if(h->entry_point<0x80003F00u||h->entry_point>=0x94000000u)return 0;
- int sections=0,entry_in_text=0;
- for(int i=0;i<18;i++){
-  u32 off=i<7?h->text_pos[i]:h->data_pos[i-7];
-  u32 sz=i<7?h->text_size[i]:h->data_size[i-7];
-  u32 addr=i<7?h->text_start[i]:h->data_start[i-7];
-  if(!sz)continue;
-  sections++;
-  if(off<0x100u||off>=len||sz>len-off||addr<0x80003F00u||addr>=0x94000000u||sz>0x94000000u-addr)return 0;
-  if(i<7 && h->entry_point>=addr && h->entry_point<addr+sz)entry_in_text=1;
-  if(overlap(addr,sz,MAIZO_DOL_IMAGE,12*1024*1024u)||
-     overlap(addr,sz,MAIZO_BOOT_ADDR,0x20000u)||
-     overlap(addr,sz,MAIZO_ARG_ADDR,0x10000u))return 0;
+/* ES-07/ES-09: DOL validation is the shared host-tested core
+ * (big-endian, wrap-safe); reserved MEM2 bootstrap regions must
+ * stay clear of every load range including BSS. */
+static int valid_dol(const unsigned char*image,size_t len,char*error,size_t cap){
+ MzDolInfo info;MzHostileReport report;
+ if(!mz_dol_parse(image,len,len,&info,&report)){
+  snprintf(error,cap,"%s",report.message);return 0;
  }
- if(h->bss_size &&
-   (h->bss_start<0x80003F00u||h->bss_start>=0x94000000u||
-    h->bss_size>0x94000000u-h->bss_start||
-    overlap(h->bss_start,h->bss_size,MAIZO_DOL_IMAGE,12*1024*1024u)||
-    overlap(h->bss_start,h->bss_size,MAIZO_BOOT_ADDR,0x20000u)||
-    overlap(h->bss_start,h->bss_size,MAIZO_ARG_ADDR,0x10000u)))return 0;
- return sections>0 && entry_in_text;
+ if(mz_dol_check_reserved(&info,MAIZO_DOL_IMAGE,12*1024*1024u)||
+    mz_dol_check_reserved(&info,MAIZO_BOOT_ADDR,0x20000u)||
+    mz_dol_check_reserved(&info,MAIZO_ARG_ADDR,0x10000u)){
+  snprintf(error,cap,"DOL invalido: secao sobre a area de boot");
+  return 0;
+ }
+ return 1;
+}
+/* ES-09 breadcrumb + watchdog clock (TB counter via compat_time.c;
+ * Wii timebase runs at bus_clock/4 ~= 60.75 MHz). */
+extern uint64_t gettime(void);
+static uint32_t wd_now_ms(void){return (uint32_t)(gettime()/60750u);}
+static MzWatchdog launch_wd;
+static void breadcrumb_clear(void){
+ remove("usb:/maizo/launch-pending.txt");
+ remove("sd:/maizo/launch-pending.txt");
+}
+static void breadcrumb_write(const Game*g){
+ const char*root=(g->path[0]=='s')?"sd:":"usb:";
+ const char*stale=(g->path[0]=='s')?"usb:":"sd:";
+ char path[96];snprintf(path,sizeof(path),"%s/maizo/launch-pending.txt",stale);
+ remove(path);
+ snprintf(path,sizeof(path),"%s/maizo/launch-pending.txt",root);
+ FILE*f=fopen(path,"wb");if(!f)return;
+ char buf[384];
+ if(mz_wd_breadcrumb_format(&launch_wd,buf,sizeof(buf)))
+  fputs(buf,f);
+ fclose(f);
+}
+int launch_pending_notice(char*out,size_t cap){
+ if(!out||!cap)return 0;
+ static const char*paths[2]={"usb:/maizo/launch-pending.txt",
+                              "sd:/maizo/launch-pending.txt"};
+ for(int i=0;i<2;i++){
+  FILE*f=fopen(paths[i],"rb");if(!f)continue;
+  char buf[512];size_t n=fread(buf,1,sizeof(buf)-1,f);fclose(f);
+  MzWatchdog pending;
+  int parsed=mz_wd_breadcrumb_parse(buf,n,&pending);
+  breadcrumb_clear(); /* one notice, never a boot loop */
+  if(mz_wd_boot_decision(1,parsed)!=MZ_WD_BOOT_SHOW_NOTICE)return 0;
+  snprintf(out,cap,
+   "ULTIMO LANCAMENTO: %s%s%s. SE ABRIU NORMAL, IGNORE. "
+   "SE TRAVOU EM TELA PRETA, O CAMINHO DE VOLTA E HOME/RESET "
+   "ATE O MAIZO, SEM DESLIGAR NA TOMADA.",
+   pending.module[0]?pending.module:"MODULO",
+   pending.game[0]?" - ":"",pending.game);
+  return 1;
+ }
+ return 0;
 }
 int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  if(!g||!c||!error||!cap)return 0;
  error[0]=0;
+ /* ES-09: 120 s ceiling for the whole pre-handoff path (slow USB
+  * DOL reads included); each stage checkpoints against it and a
+  * timeout returns to the info page instead of hanging black. */
+ mz_wd_arm(&launch_wd,wd_now_ms(),120000u,(int)g->system,
+           g->name,module_name(g->system));
  const char*exe=g->system==SYSTEM_HB?g->path:
                 (g->system==SYSTEM_PS1&&c->ps1_engine)?resolve_ps1_wiisx_for(g):
                 (g->system==SYSTEM_MEDIA&&c->media_player&&
@@ -486,7 +516,7 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  if(!exe){
   /* Name the selected engine and where it belongs; never silently
    * launch the other PS1 engine or a fallback the user did not pick. */
-  snprintf(error,cap,"Modulo ausente: instale apps/%s/boot.dol no SD ou USB%s",
+  snprintf(error,cap,"Módulo ausente: instale apps/%s/boot.dol no SD ou USB%s",
    module_folder(g->system,c),
    g->system==SYSTEM_PS1?" (ou troque o nucleo PS1 nas opcoes)":"");
   return 0;
@@ -494,7 +524,7 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  if(g->system==SYSTEM_PS1){
   const char*e=strrchr(g->path,'.');
   if(e&&(!strcasecmp(e,".chd")||!strcasecmp(e,".m3u"))){
-   snprintf(error,cap,"Formato PS1 nao validado para autoboot. Use BIN/CUE ou ISO");return 0;
+   snprintf(error,cap,"Formato PS1 não validado para autoboot. Use BIN/CUE ou ISO");return 0;
   }
  }
  /* Fail before reboot when CUE tracks/PS1 image are missing or malformed. */
@@ -513,13 +543,19 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  spec.media_autoboot=c->media_autoboot;
  MaizoLaunchArgs command;
  if(!maizo_build_args(&spec,&command,error,cap))return 0;
- FILE*f=fopen(exe,"rb");if(!f){snprintf(error,cap,"Nao abre o modulo");return 0;}
+ if(!mz_wd_checkpoint(&launch_wd,MZ_WD_READ_DOL,wd_now_ms())){
+  mz_wd_recovery_text(&launch_wd,error,cap);return 0;
+ }
+ FILE*f=fopen(exe,"rb");if(!f){snprintf(error,cap,"Não abre o módulo. Confira se o módulo está instalado.");return 0;}
  if(fseek(f,0,SEEK_END)!=0){fclose(f);snprintf(error,cap,"Seek falhou");return 0;}
  long size=ftell(f);rewind(f);
- if(size<256||size>12*1024*1024){fclose(f);snprintf(error,cap,"DOL muito grande/invalido");return 0;}
+ if(size<256||size>12*1024*1024){fclose(f);snprintf(error,cap,"DOL muito grande/inválido");return 0;}
  unsigned char*image=(unsigned char*)0x92000000;
  if(fread(image,1,(size_t)size,f)!=(size_t)size){fclose(f);snprintf(error,cap,"Falha ao ler DOL");return 0;}fclose(f);
- if(!valid_dol(image,(size_t)size)){snprintf(error,cap,"DOL invalido: cabecalho/secoes");return 0;}
+ if(!mz_wd_checkpoint(&launch_wd,MZ_WD_VALIDATE,wd_now_ms())){
+  mz_wd_recovery_text(&launch_wd,error,cap);return 0;
+ }
+ if(!valid_dol(image,(size_t)size,error,cap))return 0;
  if(g->system==SYSTEM_GC&&!maizo_nin_supports_args(image,(size_t)size)){
   snprintf(error,cap,"Motor GC sem argsboot (%s): use o boot.dol atual do MaizoGameCube",exe);
   return 0;
@@ -548,17 +584,20 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
   command.data[command.length+sizeof(nin)]=0;
   command.length+=count;command.argc++;
  }
+ if(!mz_wd_checkpoint(&launch_wd,MZ_WD_WRITE_RECORD,wd_now_ms())){
+  mz_wd_recovery_text(&launch_wd,error,cap);return 0;
+ }
  save_launch_record(g,c,exe);
  /* The stand-alone bootstub executes from MEM2 so its memory copy cannot
   * overwrite the frontend while the child DOL is being installed. */
  if(maizo_bootstub_len==0||maizo_bootstub_len>65536u){
-  snprintf(error,cap,"Bootstub ausente/invalido");return 0;
+  snprintf(error,cap,"Bootstub ausente/inválido");return 0;
  }
  struct __argv *args=(struct __argv*)(uintptr_t)MAIZO_ARG_ADDR;
  const u32 argv_base=(MAIZO_ARG_ADDR+sizeof(struct __argv)+31u)&~31u;
  char*line=(char*)(uintptr_t)argv_base;
  if(command.length>0x10000u-(argv_base-MAIZO_ARG_ADDR)){
-  snprintf(error,cap,"Argumentos excedem regiao reservada");return 0;
+  snprintf(error,cap,"Argumentos excedem região reservada");return 0;
  }
  /* Official USB Loader GX and the Nintendont autoboot forwarder both
   * leave one EXTRA terminal NUL after their NUL-separated argv payload.
@@ -579,6 +618,11 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  DCFlushRange(image,(u32)((size+31L)&~31L));
  /* Preserve the IOS/HBC privileges as far as the standard libogc handoff
   * allows. USB and FAT must be shut down before the child reinitializes. */
+ /* Breadcrumb at the last reversible moment: any failure above
+  * returns to the info page with no breadcrumb left behind; from
+  * here the frontend is gone and the breadcrumb is the record. */
+ mz_wd_checkpoint(&launch_wd,MZ_WD_HANDOFF,wd_now_ms());
+ breadcrumb_write(g);
  frontend_release_resources();
  VIDEO_WaitVSync();
  input_shutdown();
@@ -587,5 +631,6 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  u32 level;_CPU_ISR_Disable(level);
  ((void(*)(void))(uintptr_t)MAIZO_BOOT_ADDR)();
  _CPU_ISR_Restore(level);
+ mz_wd_fail(&launch_wd,"Bootstub retornou inesperadamente");
  snprintf(error,cap,"Bootstub retornou inesperadamente");return 0;
 }

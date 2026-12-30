@@ -60,8 +60,11 @@ class CoverTests(unittest.TestCase):
     def test_libretro_game_title_and_gx_key(self):
         self.assertEqual(mod.cover_key("Super Mario World (USA)"),
                          "SUPER-MARIO-WORLD-USA")
-        self.assertEqual(mod.titles_for_lookup("Super_Mario_World (PT-BR)")[1],
-                         "Super Mario World")
+        # CP-02: traducao declarada (PT-BR) casa com a capa do
+        # original; regiao do provedor vem antes do titulo base.
+        lookup=mod.titles_for_lookup("Super_Mario_World (PT-BR)")
+        self.assertEqual(lookup[1],"Super Mario World (USA)")
+        self.assertIn("Super Mario World",lookup)
 
     def test_non_disc_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:

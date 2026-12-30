@@ -106,12 +106,12 @@ class UiIntegration(unittest.TestCase):
     def test_info_returns_to_relevant_context(self):
         main=self.read("source/main.c")
         self.assertIn("state.page=state.info_return",main)
-        self.assertIn("state.info_return=state.settings_return==PAGE_DETAIL?PAGE_DETAIL:PAGE_LIBRARY",main)
-        self.assertIn("state.info_return=PAGE_SETTINGS",main)
+        self.assertIn("state.settings_return==PAGE_DETAIL?PAGE_DETAIL:PAGE_LIBRARY",main)
+        self.assertIn("show_plain_error",main)
 
     def test_media_detail_explains_direct_and_no_hid_modes(self):
         ui=self.read("source/ui.c")
-        self.assertIn("DIRETO  /  SEM HID (ESTAVEL)",ui)
+        self.assertIn("DIRETO  /  SEM HID (ESTÁVEL)",ui)
         self.assertIn("DIRETO  /  HID EXPERIMENTAL",ui)
         self.assertIn("NAVEGADOR  /  HID EXPERIMENTAL",ui)
 

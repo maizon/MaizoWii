@@ -16,4 +16,8 @@ void maizo_cover_download_custom(const Library *,unsigned,int,int,int,int,int,in
 void maizo_cover_download_step(const Library *library);
 void maizo_cover_download_cancel(void);
 MaizoCoverDownloadStatus maizo_cover_download_status(void);
+/* CP-03/CP-14: import local art (homebrew icon.png, media poster,
+ * user sidecar PNG) for one game without network; locks the cover
+ * as the user's explicit choice. Returns 1 when art was saved. */
+int maizo_cover_import_local(const Game*);
 #endif
