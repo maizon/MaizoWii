@@ -62,7 +62,7 @@ class PremiumUpdateContracts(unittest.TestCase):
         self.assertIn("xbox_game_tile(u,l,selected,XB_BIG_X", ui)
         self.assertIn("cover_draw_fill(g,x,y,s,s)", ui)
         self.assertIn("play_game(idx,PAGE_HOME)", main)
-        self.assertIn('xbox_hint_pill("A","Iniciar","Y","Biblioteca")', ui)
+        self.assertIn('xbox_hint_pill("A","Iniciar","Y","Favoritos")', ui)
 
     def test_system_scoped_covers_and_both_devices(self):
         covers = source("source/covers.c")

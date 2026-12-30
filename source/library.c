@@ -223,6 +223,7 @@ static void insert(Library*l,System sys,const char*path,const char*filename,cons
  }
  if(verified&&internal[0])
   snprintf(g->lookup_title,sizeof(g->lookup_title),"%s",internal);
+ {struct stat st;if(stat(path,&st)==0&&st.st_size>0)g->size_kb=(unsigned)((st.st_size+1023)/1024);}
  metadata_apply(g);
 }
 static unsigned library_sort_mode=0;

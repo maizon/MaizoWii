@@ -349,11 +349,11 @@ static const char *sys_names[SYSTEM_COUNT]={
 };
 static int layout_of(const Config*c){return c->layout<4?(int)c->layout:2;}
 static int count_items(const State*u,const Library*l,int home){
- return home?SYSTEM_COUNT:library_total(l,u->system,u->search,0);
+ return home?SYSTEM_COUNT:library_total(l,u->system,u->search,u->favorites);
 }
 static const Game *game_at(const State*u,const Library*l,int home,int pos){
  int idx=home?library_visible(l,(System)pos,"",0,0):
-  library_visible(l,u->system,u->search,0,pos);
+  library_visible(l,u->system,u->search,u->favorites,pos);
  return idx>=0&&idx<l->count?&l->games[idx]:NULL;
 }
 static int system_at(const State*u,int home,int pos){
@@ -650,7 +650,7 @@ static void modern_cover_fallback(const Game*g,float x,float y,float w,float h){
 }
 static void footer(const State*u,const Config*c){
  if(c->layout==2&&u->page==PAGE_HOME){
-  xbox_hint_pill("A","Iniciar","Y","Biblioteca");return;
+  xbox_hint_pill("A","Iniciar","Y","Favoritos");return;
  }
  if(c->layout==2&&u->page==PAGE_LIBRARY){
   xbox_hint_pill("A","Abrir","Y","Detalhes");return;
@@ -1277,11 +1277,25 @@ static void detail(const State*u,const Library*l,const Config*c){
  }else cover_draw(g,47,141,176,236);
  panel(248,126,360,288,0xff1a262du);
  clipped_fit(266,146,g->name,1.42f,ink,332,0);
- clipped(266,184,module_name(g->system),0.98f,muted,42);
- if(g->id[0]){
-  char id[32];snprintf(id,sizeof(id),"ID  %.6s",g->id);
-  label(266,212,id,1.00f,0xffd4e4e8u);
- }
+ {int present=module_variant_available(g->system,&u->game_config);
+  const char*engine=g->system==SYSTEM_PS1?(u->game_config.ps1_engine?"WIISX 4.2.2":"WIISXRX"):
+   g->system==SYSTEM_MEDIA?(u->game_config.media_player?"WIIMC ORIGINAL":"WIIMC-SSLC HID"):
+   module_name(g->system);
+  char mod[80];snprintf(mod,sizeof(mod),"MODULO  %s  ·  %s",engine,
+                        present?"PRESENTE":"AUSENTE");
+  clipped(266,184,mod,0.86f,present?muted:0xffe7ab89u,48);}
+ {char id[80];
+  if(g->id[0])snprintf(id,sizeof(id),"ID  %.6s%s%s",g->id,
+    g->product_code[0]?"  ·  CODIGO ":"",g->product_code);
+  else if(g->product_code[0])snprintf(id,sizeof(id),"CODIGO  %s",g->product_code);
+  else snprintf(id,sizeof(id),"ID  --");
+  label(266,212,id,0.92f,0xffd4e4e8u);}
+ {char sz[64];
+  if(g->size_kb>=1024*1024)snprintf(sz,sizeof(sz),"TAMANHO  %u.%u GB",g->size_kb/(1024*1024),(g->size_kb/(1024*1024/10))%10);
+  else if(g->size_kb>=1024)snprintf(sz,sizeof(sz),"TAMANHO  %u MB",g->size_kb/1024);
+  else if(g->size_kb)snprintf(sz,sizeof(sz),"TAMANHO  %u KB",g->size_kb);
+  else snprintf(sz,sizeof(sz),"TAMANHO  --");
+  label(430,212,sz,0.92f,0xffd4e4e8u);}
  clipped(266,242,g->path,0.82f,muted,52);
  if(g->system==SYSTEM_HB && g->description[0])
   clipped(266,274,g->description,0.84f,muted,50);
@@ -1356,18 +1370,30 @@ static void search_ui(const State*u,const Library*l){
   txt(x+21,y+11,t,1.25f,sel?0xff0f171bu:ink,1);
  }
 }
-static void welcome(const Config*c){
+static void welcome(const State*u,const Config*c){
+ /* First-run guide (UI-16), Xbox/PS5 onboarding language: one focused
+  * row at a time, value pills, folders and controls stated plainly.
+  * Rows: TEMA / LAYOUT / RENDERIZADOR / CONTINUAR (main.c). */
  disc_alpha(520,110,110,accent,26);
- title_text(44,96,"BEM-VINDO AO MAIZO",1.42f,ink);
- clipped(47,140,"SEU WII, SUAS CAPAS, SEUS JOGOS E VIDEOS.",0.68f,muted,60);
- glass(42,190,559,198,accent,180);
- label(69,220,"100% GAMEPAD",0.88f,ink);
- label(69,254,"PRATELEIRAS POR SISTEMA  |  CAPAS  |  CONTROLE",0.66f,muted);
- label(69,286,"WII  |  GAMECUBE  |  RETRO  |  VIDEO  |  HOMEBREWS",0.60f,muted);
- char s[65];snprintf(s,sizeof(s),"TEMA: %s   <  >",premium_themes[c->theme%6]);
- rounded_alpha(69,322,240,30,accent,44);
- rounded_alpha(70,323,238,28,0xff08130cu,150);
- label(84,330,s,0.66f,accent);
+ title_text(44,84,"BEM-VINDO AO MAIZO",1.42f,ink);
+ clipped(47,124,"SEU WII, SUAS CAPAS, SEUS JOGOS E VIDEOS.",0.68f,muted,60);
+ glass(42,152,559,238,accent,180);
+ const char*labels[4]={"TEMA","LAYOUT","RENDERIZADOR","CONTINUAR"};
+ char values[4][40];
+ snprintf(values[0],40,"%s",premium_themes[c->theme%6]);
+ snprintf(values[1],40,"%s",layout_name[layout_of(c)]);
+ snprintf(values[2],40,"%s",c->video_backend?"GX (PADRAO)":"VI SEGURO");
+ snprintf(values[3],40,"ABRIR A HOME");
+ for(int row=0;row<4;row++){
+  float y=168+row*40;int sel=u->welcome_row==row;
+  if(sel)glow_frame(62,y,515,34,accent,(unsigned)u->frame);
+  rounded_alpha(62,y,515,34,sel?mix_rgb(0xff172d1eu,accent,70):surface,sel?220:150);
+  clipped(80,y+11,labels[row],0.68f,sel?ink:muted,20);
+  clipped(330,y+11,values[row],0.68f,sel?accent:ink,24);
+  if(row<3)clipped(540,y+11,"< >",0.68f,muted,4);
+ }
+ clipped(69,340,"JOGOS: wbfs/  games/  roms/  ps1/  media/  (USB ou SD)",0.60f,muted,66);
+ clipped(69,364,"CONTROLES: WIIMOTE, CLASSIC, GAMECUBE, USB HID, TECLADO",0.60f,muted,66);
 }
 static void hid_page(const State*u){
  HidDiagnostics d;input_hid_diagnostics(&d);
@@ -1674,7 +1700,7 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   case PAGE_COVER_PICK:cover_pick_ui(u,c);break;
   case PAGE_COVERS:downloads_ui();break;
  case PAGE_CALIBRATION:calibration_ui(u,c);break;
- case PAGE_WELCOME:welcome(c);break;
+ case PAGE_WELCOME:welcome(u,c);break;
  case PAGE_INFO:
   glass(34,118,572,170,accent,186);
   disc_alpha(84,164,30,accent,44);

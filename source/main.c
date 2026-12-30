@@ -502,8 +502,22 @@ static void handle_menu(const Input*i){
 }
 static void handle(const Input*i){
  if(state.page==PAGE_WELCOME){
-  if(i->left||i->right)config.theme=(config.theme+6+(i->left?-1:1))%6;
-  if(i->accept||i->back||i->settings){
+  /* First-run guide (UI-16): theme/layout/renderer rows, then continue.
+   * Every controller maps to the same abstract Input, so Wiimote,
+   * Classic, GameCube, USB HID and keyboard all drive this page. */
+  if(i->up)state.welcome_row=(state.welcome_row+3)%4;
+  if(i->down)state.welcome_row=(state.welcome_row+1)%4;
+  int dir=i->left?-1:(i->right||(i->accept&&state.welcome_row<3))?1:0;
+  if(dir){
+   if(state.welcome_row==0)config.theme=(config.theme+6+dir)%6;
+   else if(state.welcome_row==1)config.layout=(config.layout+4+dir)%4;
+   else if(state.welcome_row==2){
+    unsigned want=config.video_backend?0:1;
+    if(maizo_video_backend_select(want))config.video_backend=want;
+    else{config.video_backend=0;maizo_video_backend_select(0);}
+   }
+  }
+  if((i->accept&&state.welcome_row==3)||i->back||i->settings){
    if(!config_save(&config)){
     snprintf(state.info,sizeof(state.info),"BEM-VINDO! AJUSTES NAO SALVOS NO DISPOSITIVO");
     state.info_return=PAGE_HOME;state.page=PAGE_INFO;
@@ -660,7 +674,11 @@ static void handle(const Input*i){
   if(i->down)change_system(1);
   count=library_total(&library_state,state.system,"",0);
   state.home_selected[state.system]=state.selected;
-  if(i->favorite||(!count&&(i->accept))){
+  if(i->favorite){
+   /* Favorites shelf (UI-08): jump straight to the filtered library. */
+   state.favorites=1;state.page=PAGE_LIBRARY;state.in_system=1;
+   state.selected=state.scroll=0;
+  }else if(!count&&(i->accept)){
    state.page=PAGE_LIBRARY;state.in_system=1;
    state.selected=state.home_selected[state.system];state.scroll=0;
   }else if(i->accept){
@@ -830,7 +848,9 @@ int main(int argc,char**argv){
  ui_boot_message(storage_ready?
   (storage_usb?"USB MONTADO - CARREGANDO DADOS":"SD MONTADO - CARREGANDO DADOS"):
   "ERRO USB E SD - REINSIRA, START/SELECT REVER");
+ int first_run=storage_ready&&!config_has_settings();
  config_load(&config);
+ cover_cache_migrate();
  library_set_sort(config.sort_mode);
  apply_input_tuning();
  /* GX is the default renderer. Boot stages above already ran on the safe
@@ -857,17 +877,18 @@ int main(int argc,char**argv){
  state.settings_global=1;
  state.in_system=0;
  state.storage_usb=storage_usb;state.storage_sd=storage_sd;
- /* Start on the Wii shelf, without the first-run wizard. */
-  state.page=PAGE_HOME;
+ /* First run only (no settings.ini): guided welcome (UI-16).
+  * Existing installs go straight to the Wii shelf, never interrupted. */
+  state.page=first_run?PAGE_WELCOME:PAGE_HOME;
  if(nincfg_sync_failed){
   snprintf(state.info,sizeof(state.info),gx_fallback?
            "GX FALHOU, VI ATIVADO. MAIZOGAMECUBE NAO GRAVOU CONFIG; CONFIRA SD/USB.":
            "NAO FOI POSSIVEL APLICAR CONFIGURACOES AO MAIZOGAMECUBE. VERIFIQUE SD/USB.");
-  state.info_return=PAGE_HOME;state.page=PAGE_INFO;
+  state.info_return=state.page;state.page=PAGE_INFO;
  }else if(gx_fallback){
   snprintf(state.info,sizeof(state.info),
            "GX NAO INICIOU. VI SEGURO FOI ATIVADO.");
-  state.info_return=PAGE_HOME;state.page=PAGE_INFO;
+  state.info_return=state.page;state.page=PAGE_INFO;
  }
  ui_boot_message("VERIFICANDO LISTA DE JOGOS...");
  if(media_ready)library_begin(&library_state);

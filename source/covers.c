@@ -232,3 +232,18 @@ void cover_forget(const Game*g){
   }
  }
 }
+
+/* UI-06: migrate obsolete platform-icon caches left by older packages.
+ * The pre-IGC2 GameCube art showed a handheld; stale IGC/TGC files must
+ * never shadow the versioned IGC2/TGC2 icons again. Only these known
+ * obsolete icon keys are removed -- user game covers are never touched.
+ * Called once at boot between frames, never from the render path. */
+void cover_cache_migrate(void){
+ static const char *stale[]={"IGC.gxt","TGC.gxt"};
+ static const char *devs[]={"usb","sd"};
+ for(unsigned d=0;d<2;d++)for(unsigned i=0;i<2;i++){
+  char p[160];
+  snprintf(p,sizeof(p),"%s:/maizo/covers/gc/%s",devs[d],stale[i]);remove(p);
+  snprintf(p,sizeof(p),"%s:/maizo/covers/%s",devs[d],stale[i]);remove(p);
+ }
+}
