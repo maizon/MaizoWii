@@ -32,6 +32,13 @@ static void key_for(const Game*g,char*key,size_t cap){
 /* Disk I/O is strictly forbidden from the render path. The first
  * request for a new cover is handled in cover_prefetch between frames.
  * A negative cache entry avoids repeatedly opening missing files. */
+/* CP-05: a truncated/corrupt .gxt (FAT write interrupted) is renamed
+ * to .bad once, so it is never retried every boot and the downloader
+ * can refetch it; placeholder renders meanwhile, never a black tile. */
+static void cover_quarantine(const char*path){
+ char bad[240];if(snprintf(bad,sizeof(bad),"%s.bad",path)>=(int)sizeof(bad))return;
+ remove(bad);if(rename(path,bad)==0)maizo_log("cover-corrupt",path);
+}
 static Cache*lookup(const Game*g,int allow_io){
  if(!g||g->system<0||g->system>=SYSTEM_COUNT)return NULL;
  char key[120];key_for(g,key,sizeof(key));if(!*key)return NULL;
@@ -71,11 +78,11 @@ static Cache*lookup(const Game*g,int allow_io){
  }
  if(!f)return NULL;
  unsigned char hdr[8];
- if(fread(hdr,1,8,f)!=8||memcmp(hdr,"MZG1",4)||hdr[4]!=0||hdr[5]!=COV_W||hdr[6]!=0||(hdr[7]!=128&&hdr[7]!=160&&hdr[7]!=176)){fclose(f);return NULL;}
+ if(fread(hdr,1,8,f)!=8||memcmp(hdr,"MZG1",4)||hdr[4]!=0||hdr[5]!=COV_W||hdr[6]!=0||(hdr[7]!=128&&hdr[7]!=160&&hdr[7]!=176)){fclose(f);cover_quarantine(p);return NULL;}
  c->height=hdr[7];
  size_t bytes=(size_t)COV_W*c->height*4u;
  c->pixels=memalign(32,bytes);if(!c->pixels){fclose(f);return NULL;}
- if(fread(c->pixels,1,bytes,f)!=bytes){free(c->pixels);c->pixels=NULL;fclose(f);return NULL;}
+ if(fread(c->pixels,1,bytes,f)!=bytes){free(c->pixels);c->pixels=NULL;fclose(f);cover_quarantine(p);return NULL;}
  fclose(f);
  /* Compute a muted ambient palette once, never on the hot drawing path. */
  unsigned rs=0,gs=0,bs=0,samples=0;
@@ -246,4 +253,59 @@ void cover_cache_migrate(void){
   snprintf(p,sizeof(p),"%s:/maizo/covers/gc/%s",devs[d],stale[i]);remove(p);
   snprintf(p,sizeof(p),"%s:/maizo/covers/%s",devs[d],stale[i]);remove(p);
  }
+}
+
+/* CP-15 orphan cache cleanup. Scans only Maizo's own cover folders
+ * (usb/sd :/maizo/covers[/<system>]) and classifies each file with
+ * mz_cache_classify: unreferenced .gxt and abandoned .part are the
+ * only candidates; platform icons and any user file stay. Report
+ * deletes nothing; clean is called only after the two-step user
+ * confirmation in main.c. Refuses to run on an empty/scanning
+ * library, where every cover would look orphaned. */
+#include "library_index.h"
+#include <dirent.h>
+static int orphan_walk(const Library*l,int clean,unsigned*bytes_out){
+ if(bytes_out)*bytes_out=0;
+ if(!l||l->scanning||l->count<=0)return -1;
+ char (*keys)[120]=(char(*)[120])calloc((size_t)l->count,sizeof(*keys));
+ const char**refs=(const char**)calloc((size_t)l->count,sizeof(*refs));
+ if(!keys||!refs){free(keys);free(refs);return -1;}
+ int nref=0;
+ for(int i=0;i<l->count;i++){
+  key_for(&l->games[i],keys[nref],sizeof(keys[nref]));
+  if(keys[nref][0])refs[nref]=keys[nref],nref++;
+ }
+ static const char*devs[2]={"usb","sd"};
+ int found=0;unsigned bytes=0;
+ for(int d=0;d<2;d++)for(int sub=-1;sub<SYSTEM_COUNT;sub++){
+  char dir[160];
+  if(sub<0)snprintf(dir,sizeof(dir),"%s:/maizo/covers",devs[d]);
+  else snprintf(dir,sizeof(dir),"%s:/maizo/covers/%s",devs[d],cover_folder[sub]);
+  DIR*dp=opendir(dir);if(!dp)continue;
+  struct dirent*de;
+  while((de=readdir(dp))!=NULL){
+   if(de->d_name[0]=='.')continue;
+   int cls=mz_cache_classify(de->d_name,refs,nref);
+   if(cls==MZ_CACHE_KEEP)continue;
+   char full[320];
+   if(snprintf(full,sizeof(full),"%s/%s",dir,de->d_name)>=(int)sizeof(full))continue;
+   struct stat st;
+   if(stat(full,&st)!=0||!S_ISREG(st.st_mode))continue;
+   if(clean){
+    if(remove(full)!=0)continue; /* count only real deletions */
+   }
+   found++;bytes+=(unsigned)st.st_size;
+  }
+  closedir(dp);
+ }
+ free(keys);free(refs);
+ if(bytes_out)*bytes_out=bytes;
+ if(clean&&found)cover_reset(); /* drop stale negative entries */
+ return found;
+}
+int cover_orphan_report(const Library*l,unsigned*bytes_out){
+ return orphan_walk(l,0,bytes_out);
+}
+int cover_orphan_clean(const Library*l,unsigned*bytes_out){
+ return orphan_walk(l,1,bytes_out);
 }

@@ -3,6 +3,7 @@
  * Only user-selected game artwork is downloaded; never ROM/BIOS data. */
 #include "cover_download.h"
 #include "cover_transport.h"
+#include "download_guard.h"
 #include "wii_id.h"
 #include <curl/curl.h>
 #include <png.h>
@@ -20,7 +21,7 @@
 #define ART_HEIGHT 176
 #define ART_PIXELS (ART_WIDTH*ART_HEIGHT*4u)
 #define DOWNLOAD_LIMIT (3u*1024u*1024u)
-typedef struct {unsigned char *bytes;size_t length;} Download;
+typedef struct {unsigned char *bytes;size_t length;MaizoDlBudget budget;} Download;
 /* Mozilla CA roots are embedded from the pinned Wii-curl sample bundle;
  * never disable peer or hostname verification to work around TLS errors. */
 extern const unsigned char maizo_ca_bundle[],maizo_ca_bundle_end[];
@@ -41,7 +42,8 @@ static size_t receive_image(char *source,size_t size,size_t count,void *user){
  Download *d=(Download*)user;
  if(size && count>((size_t)-1)/size)return 0;
  size_t bytes=size*count;
- if(bytes>DOWNLOAD_LIMIT-d->length)return 0;
+ /* RD-10: streaming byte budget, sticky once exceeded. */
+ if(!maizo_dl_budget_feed(&d->budget,bytes))return 0;
  unsigned char *new_bytes=(unsigned char*)realloc(d->bytes,d->length+bytes);
  if(!new_bytes)return 0;
  d->bytes=new_bytes;
@@ -87,6 +89,11 @@ static void stop_transfer(void){
 static int start_transfer(const char*url){
  stop_transfer();
  if(!url)return 0;
+ /* RD-10: HTTPS URLs must be on the cover host allowlist. The one
+  * legacy HTTP path below stays GameTDB-cover-only and opt-in. */
+ if(strncmp(url,"http://",7)&&
+    !maizo_dl_url_ok(url,maizo_dl_cover_policy()))return 0;
+ maizo_dl_budget_init(&received.budget,DOWNLOAD_LIMIT);
  http_legacy=!strncmp(url,"http://",7);
  if(http_legacy){
   /* Reject arbitrary HTTP redirects, hosts or file names. */
@@ -108,6 +115,7 @@ static int start_transfer(const char*url){
  curl_easy_setopt(easy,CURLOPT_USERAGENT,"MaizoWii/1.1 (Wii cover art)");
  curl_easy_setopt(easy,CURLOPT_FOLLOWLOCATION,http_legacy?0L:1L);
  curl_easy_setopt(easy,CURLOPT_MAXREDIRS,3L);
+ curl_easy_setopt(easy,CURLOPT_MAXFILESIZE_LARGE,(curl_off_t)DOWNLOAD_LIMIT);
  /* Real Wii networking took >8 seconds to connect. Use a finite 15s
   * connection budget, 32s total, and skip a failed host afterwards. */
  curl_easy_setopt(easy,CURLOPT_CONNECTTIMEOUT,15L);
@@ -426,8 +434,15 @@ void maizo_cover_download_step(const Library *library){
    if(msg->msg==CURLMSG_DONE&&msg->easy_handle==easy)result=msg->data.result;
   }
   curl_easy_getinfo(easy,CURLINFO_RESPONSE_CODE,&http);
-  int valid=mc==CURLM_OK&&result==CURLE_OK&&http==200 &&
-     received.length>=8&&memcmp(received.bytes,"\x89PNG\r\n\x1a\n",8)==0;
+  /* RD-10: a redirect must not land off-allowlist or downgrade to
+   * HTTP, and the body must be a structurally valid PNG (not an HTML
+   * error page with a PNG-ish prefix) before anything is written. */
+  char *effective=NULL;
+  curl_easy_getinfo(easy,CURLINFO_EFFECTIVE_URL,&effective);
+  int url_ok=http_legacy?1:
+     (effective&&maizo_dl_url_ok(effective,maizo_dl_cover_policy()));
+  int valid=mc==CURLM_OK&&result==CURLE_OK&&http==200&&url_ok &&
+     maizo_dl_png_ok(received.bytes,received.length,NULL,NULL);
   if(valid){
    if(save_png_as_gxt(&received,current_dest,current_game.system)){
     finish_game(1,"CAPA VERIFICADA E SALVA");return;

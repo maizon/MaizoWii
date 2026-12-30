@@ -53,7 +53,7 @@ class Xbox360XInputTests(unittest.TestCase):
         self.assertIn("scaled=(v*96)/127", hid)
         self.assertIn("mh_ry[chan]=-mh_x360_axis(d[13]);", hid)
         self.assertNotIn("mh_ry[chan]=-mh_x360_axis(d[13]);}", hid)
-        self.assertIn("mh_report_buttons[chan]=mask;", hid)
+        self.assertIn("mh_report_buttons[chan]=mz_remap_apply_pad(&mh_launch_remap,mask);", hid)  # IN-08: identity in frontend
         self.assertIn("d[4]>=30", hid)
         self.assertIn("d[5]>=30", hid)
         self.assertIn("it->bInterfaceSubClass!=0x5D", hid)

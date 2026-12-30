@@ -67,3 +67,19 @@ repo desde 2026-12-25 em vendor/MaizoGameCube/{overlay,upstream}/,
 com os 29 icones PNG pre-renderizados em overlay/assets/generated/
 (SVGs Lucide ISC em overlay/assets/icons/). Detalhes em
 docs/BUILD_OFFLINE.md e docs/MAIZOGAMECUBE.md.
+
+## Inventário complementar (LD-01, 2026-12-30)
+
+- Ícones de sistema PS1/SNES/NES/GBA/GB: retro-game-console-icons de
+  KyleBing (https://github.com/KyleBing/retro-game-console-icons),
+  CC BY 4.0, adaptados por `tools/prepare_system_icons.py` com atribuição
+  gravada nos arquivos gerados.
+- Fonte da UI: Liberation Sans (SIL Open Font License 1.1), gerada por
+  `tools/generate_ui_font.c`; copyright em
+  `assets/fonts/LiberationFonts-COPYRIGHT.txt`.
+- Base de títulos Wii/GC `data/wiitdb-en.txt`: GameTDB
+  (https://www.gametdb.com), snapshot offline; capas baixadas em tempo de
+  execução vêm de GameTDB/Libretro Thumbnails e não são redistribuídas.
+- Bundle CA `data/cacert.pem`: Mozilla CA bundle via curl.se
+  (https://curl.se/docs/caextract.html), MPL-2.0 para o arquivo de dados.
+- libogc/devkitPPC: toolchain de compilação (não redistribuída no pacote).

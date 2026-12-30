@@ -12,7 +12,7 @@ class PS1DiscTests(unittest.TestCase):
         lib=Path(cls.tmp.name)/"libps1.so"
         subprocess.run([cc,"-std=c99","-Wall","-Wextra","-Werror","-shared",
                         "-fPIC","-I",str(ROOT/"include"),
-                        str(ROOT/"source/ps1_cue.c"),"-o",str(lib)],
+                        str(ROOT/"source/ps1_cue.c"),str(ROOT/"source/safe_parse.c"),"-o",str(lib)],
                        check=True,capture_output=True,text=True)
         cls.fn=ctypes.CDLL(str(lib)).maizo_probe_ps1_image
         cls.fn.argtypes=(ctypes.c_char_p,ctypes.c_void_p,ctypes.c_size_t)

@@ -3,22 +3,37 @@
 #include <gccore.h>
 #include <stddef.h>
 #include "wiimc_options.h"
+#include "input_remap.h"
+#include "hid_wizard.h"
 #define MAIZO_MAX_GAMES 1500
 #define MAIZO_PATH 512
 #define MAIZO_DEPTH 8
 typedef enum { SYSTEM_WII=0, SYSTEM_GC, SYSTEM_PS1, SYSTEM_SNES, SYSTEM_NES, SYSTEM_GBA, SYSTEM_GB, SYSTEM_MEDIA, SYSTEM_HB, SYSTEM_COUNT } System;
-typedef enum { PAGE_HOME=0, PAGE_LIBRARY, PAGE_DETAIL, PAGE_SEARCH, PAGE_SETTINGS, PAGE_INFO, PAGE_HID, PAGE_CALIBRATION, PAGE_COVERS, PAGE_COVER_PICK, PAGE_WELCOME, PAGE_MENU } Page;
+typedef enum { PAGE_HOME=0, PAGE_LIBRARY, PAGE_DETAIL, PAGE_SEARCH, PAGE_SETTINGS, PAGE_INFO, PAGE_HID, PAGE_CALIBRATION, PAGE_COVERS, PAGE_COVER_PICK, PAGE_WELCOME, PAGE_MENU, PAGE_REMAP, PAGE_HID_WIZARD } Page;
 typedef enum { UI_SFX_NAVIGATE=0, UI_SFX_CONFIRM, UI_SFX_BACK, UI_SFX_ERROR } UiSfxEvent;
-typedef struct { System system; char path[MAIZO_PATH],name[112],id[8],description[96],region[12],product_code[16],lookup_title[112];unsigned short year;unsigned favorite;unsigned recent_rank;unsigned size_kb; } Game;
-typedef struct { Game games[MAIZO_MAX_GAMES];int count,scanning,root,depth,entries;char status[128];void *work; } Library;
+typedef struct { System system; char path[MAIZO_PATH],name[112],id[8],description[96],region[12],product_code[16],lookup_title[112];unsigned short year;unsigned favorite;unsigned recent_rank;unsigned size_kb;
+int dup_of; /* CP-09: primary copy index, -1 = primary/unique; never hidden */
+long long scan_size,scan_mtime; /* CP-07 incremental index fingerprint */ } Game;
+typedef struct { Game games[MAIZO_MAX_GAMES];int count,scanning,root,depth,entries;char status[128];void *work;
+int index_reused,index_new,index_removed,index_changed,dup_count,scan_cancelled; } Library;
 typedef struct { unsigned theme,layout,ui_sounds,cover_source,cover_art,cover_region,wii_ios,wii_usb_port,gc_memcard,gc_wide,gc_cheats,gc_skip_ipl,gc_video,gc_mc_multi,gc_native_si,gc_rem_limit,ps1_interpreter,ps1_frameskip,ps1_audio,media_volume,ps1_engine,ps1_native,ps1_video,ps1_aspect,ps1_deflicker,ps1_dither,ps1_fps,ps1_limit,gc_scale,gc_offset,video_x,video_y,video_w,video_h,media_player,media_autoboot,frontend_video_mode,video_backend,game_x240,game_x480,game_w240,game_w480;unsigned wiimc_opts[MAIZO_WIIMC_OPTION_COUNT],wiimc_apply,force_vi704;unsigned tv_global,tv_module[SYSTEM_COUNT];unsigned cover_transport;
-unsigned sort_mode,hide_empty_systems,input_repeat_delay,input_repeat_rate,input_deadzone,ui_sound_volume; } Config;
+unsigned sort_mode,hide_empty_systems,reduce_motion,input_repeat_delay,input_repeat_rate,input_deadzone,ui_sound_volume;
+/* IN-08 remap layers: global + per-system (mask bit = layer present)
+ * in settings.ini; per-game layer in the game profile file. */
+MzRemap remap_global,remap_system[SYSTEM_COUNT],remap_game;
+unsigned remap_system_mask,remap_game_set; } Config;
 typedef struct { Page page;System system;int selected,scroll,home_selected[SYSTEM_COUNT],settings_row,calibration_row,detail,search_index,favorites,frame,settings_for_game;Page info_return,settings_return;int storage_usb,storage_sd,video_preview_frames,settings_global,in_system;unsigned covers_mask;int covers_row,covers_update,covers_mode,covers_single;
 int covers_total[7],covers_ready[7];int menu_row,menu_return_page,reset_armed,welcome_row;
-int home_row,home_card,search_global; /* home_row 0=games 1=cards; search_global=all systems */unsigned video_previous_mode,video_previous_tv;int tv_preview_pending;Config game_config;char search[40],info[160]; } State;
+int home_row,home_card,search_global;int cache_clean_armed;
+int hid_row,remap_row,remap_scope,remap_capturing,remap_target;
+MzRemap remap_edit;MzWiz wiz;unsigned wiz_seq;
+char remap_msg[128],wiz_msg[128]; /* home_row 0=games 1=cards; search_global=all systems */unsigned video_previous_mode,video_previous_tv;int tv_preview_pending;Config game_config;char search[40],info[160]; } State;
 /* device: 0 wiimote, 1 classic/nunchuk, 2 gamecube, 3 usb hid, 4 keyboard */
 typedef struct { int up,down,left,right,accept,back,search,settings,tab_prev,tab_next,refresh,favorite;
-int home,page_up,page_down,hid_present,device;char typed; } Input;
+int home,page_up,page_down,hid_present,device;char typed;
+/* Raw pre-remap action masks: capture screens must see the physical
+ * button's default action, not the remapped result. */
+unsigned raw_held,raw_pressed; } Input;
 typedef struct {
  unsigned vid,pid,reports,read_errors,last_report_id;
  unsigned endpoint,packet_size,multiin,connected_ports;
@@ -27,8 +42,12 @@ typedef struct {
  int connected,profile_loaded; /* 0=unknown, 1=controller.ini, 2=HID descriptor */
  int keyboard_connected;unsigned keyboard_vid,keyboard_pid,keyboard_reports;
  int last_device;unsigned wpad_held,pad_held,keyboard_held;
+ unsigned raw_len,raw_seq,raw_vid,raw_pid;int raw_capture_armed;
 } HidDiagnostics;
 void library_begin(Library*);void library_step(Library*,int);void library_end(Library*);
+/* CP-07: cancel an in-progress scan; partial list stays usable,
+ * nothing is compacted away and the saved index is untouched. */
+void library_cancel(Library*);
 /* sys==SYSTEM_COUNT searches every system (global search). */
 int library_visible(const Library*,System,const char*,int,int);int library_total(const Library*,System,const char*,int);
 void library_set_sort(unsigned mode); /* 0 name, 1 favorites, 2 year, 3 recents */
@@ -41,10 +60,10 @@ int settings_change(Config*,System,int,int);
 int settings_is_tv_standard(System,int);
 /* 0=value row, 1=covers, 2=calibration, 3=hid, 4=reindex, 5=info, 6=reset, 7=back */
 int settings_action(System,int);
-#define MAIZO_MENU_COUNT 10
+#define MAIZO_MENU_COUNT 11
 const char*menu_label(int row,int favorites_only);
 void config_defaults(Config*);void config_load(Config*);int config_save(const Config*);int config_has_settings(void);
-int config_recovery_requested(void);int config_recovered_from_backup(void);
+int config_recovery_requested(void);void maizo_log(const char*stage,const char*detail);int config_recovered_from_backup(void);
 void config_game_load(Config*,const Config*,const Game*);int config_game_save(const Config*,const Game*);
 void favorites_load(Library*);int favorites_save(const Library*);
 /* Launch history (recents.txt, most recent first, capped). Recorded
@@ -56,6 +75,13 @@ void input_init(void);void input_poll(Input*);void input_shutdown(void);
 void input_set_tuning(unsigned repeat_delay,unsigned repeat_rate,unsigned deadzone);
 void input_storage_ready(int);
 void input_hid_diagnostics(HidDiagnostics*);
+void input_set_remap(const MzRemap*);
+/* IN-14: raw HID report capture for the assisted profile wizard. */
+void input_hid_raw_capture_arm(int);
+void input_hid_reattach(void);
+int input_hid_raw_snapshot(unsigned char*,size_t,int*,unsigned*,unsigned*,unsigned*);
+void config_remap_effective(const Config*,System,int,MzRemap*,int*);
+int hid_profile_save(unsigned,unsigned,const char*,char*,size_t);
 void module_refresh_available(void);
 int cover_draw(const Game*,float,float,float,float);
 int cover_draw_fill(const Game*,float,float,float,float);
@@ -64,6 +90,11 @@ int cover_draw_fill_alpha(const Game*,float,float,float,float,unsigned);
 int cover_draw_icon(const Game*,float,float,float,float);
 void cover_prefetch(const Game*);
 void cover_reset(void);void cover_cache_migrate(void);
+/* CP-15: report counts orphan .gxt/.part in maizo/covers without
+ * deleting; clean deletes ONLY those, after user confirmation,
+ * and reports bytes actually freed. User files are never touched. */
+int cover_orphan_report(const Library*,unsigned *bytes_out);
+int cover_orphan_clean(const Library*,unsigned *bytes_out);
 int cover_destination(const Game*,char*,size_t);
 int cover_on_disk(const Game*);
 void cover_forget(const Game*);

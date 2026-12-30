@@ -282,7 +282,7 @@ static void option_change(int dir){
    }
    open_covers(state.settings_global);return;
   case 2:state.calibration_row=0;state.page=PAGE_CALIBRATION;return;
-  case 3:state.page=PAGE_HID;return;
+  case 3:state.hid_row=0;state.page=PAGE_HID;return;
   case 4:reindex_library();state.page=PAGE_HOME;state.in_system=0;return;
   case 5:show_about(PAGE_SETTINGS);return;
   case 6: /* reset defaults, two-step confirm */
@@ -405,8 +405,10 @@ static void play_game(int index,Page back){
  /* A successful launch never returns (bootstub handoff), so the
   * "continue playing" history is written now and rolled back only
   * when the launch actually comes back with an error. */
+ maizo_log("launch",g->path);
  recents_record(&library_state,g);
  if(!module_launch(g,&effective,error,sizeof(error))){
+  maizo_log("launch-error",error);
   recents_forget(&library_state,g);
   snprintf(state.info,sizeof(state.info),"%s",error[0]?error:"FALHA NA INICIALIZACAO DO JOGO");
   state.info_return=back;state.page=PAGE_INFO;
@@ -460,11 +462,206 @@ static void toggle_favorite(int idx){
 }
 static void open_menu(void){
  state.menu_return_page=state.page;
- state.menu_row=0;state.reset_armed=0;
+ state.menu_row=0;state.reset_armed=0;state.cache_clean_armed=0;
  state.page=PAGE_MENU;
 }
+/* ---- IN-08 remap capture + IN-14 HID wizard (Frente A) ---- */
+static const int remap_row_action[14]={
+ MZ_RA_UP,MZ_RA_DOWN,MZ_RA_LEFT,MZ_RA_RIGHT,MZ_RA_ACCEPT,MZ_RA_BACK,
+ MZ_RA_SEARCH,MZ_RA_DETAIL,MZ_RA_TAB_PREV,MZ_RA_TAB_NEXT,MZ_RA_SETTINGS,
+ MZ_RA_REFRESH,MZ_RA_PAGE_UP,MZ_RA_PAGE_DOWN
+}; /* HOME is pinned: recovery out of any remap */
+static MzRemapCapture remap_capture;
+static int remap_game_valid(void){
+ return state.detail>=0&&state.detail<library_state.count;
+}
+static void remap_load_edit(void){
+ if(state.remap_scope==MZ_REMAP_SCOPE_SYSTEM){
+  /* A new system layer starts from the inherited global map, so
+   * capturing one button does not silently drop the global remap. */
+  state.remap_edit=(config.remap_system_mask&(1u<<state.system))?
+   config.remap_system[state.system]:config.remap_global;
+ }else if(state.remap_scope==MZ_REMAP_SCOPE_GAME){
+  if(remap_game_valid()){
+   config_game_load(&state.game_config,&config,
+                    &library_state.games[state.detail]);
+   if(state.game_config.remap_game_set)
+    state.remap_edit=state.game_config.remap_game;
+   else config_remap_effective(&config,state.system,0,
+                               &state.remap_edit,NULL);
+  }else mz_remap_identity(&state.remap_edit);
+ }else state.remap_edit=config.remap_global;
+}
+static int remap_persist_edit(int reset){
+ if(state.remap_scope==MZ_REMAP_SCOPE_SYSTEM){
+  config.remap_system[state.system]=state.remap_edit;
+  if(reset)config.remap_system_mask&=~(1u<<state.system);
+  else config.remap_system_mask|=1u<<state.system;
+  return config_save(&config);
+ }
+ if(state.remap_scope==MZ_REMAP_SCOPE_GAME){
+  if(!remap_game_valid())return 0;
+  state.game_config.remap_game=state.remap_edit;
+  state.game_config.remap_game_set=!reset;
+  return config_game_save(&state.game_config,
+                          &library_state.games[state.detail]);
+ }
+ config.remap_global=state.remap_edit;
+ return config_save(&config);
+}
+static void open_remap(void){
+ state.remap_scope=MZ_REMAP_SCOPE_GLOBAL;
+ state.remap_row=0;state.remap_capturing=0;
+ remap_load_edit();
+ snprintf(state.remap_msg,sizeof(state.remap_msg),
+  "A CAPTURA O BOTAO NOVO. HOME NUNCA MUDA (RECUPERACAO).");
+ state.page=PAGE_REMAP;
+}
+static void open_wizard(void){
+ mz_wiz_init(&state.wiz,0,0);
+ state.wiz_seq=0;
+ input_hid_raw_capture_arm(1);
+ snprintf(state.wiz_msg,sizeof(state.wiz_msg),
+  "CONECTE O CONTROLE USB. NAVEGUE COM WIIMOTE/GC/TECLADO.");
+ state.page=PAGE_HID_WIZARD;
+}
+static void handle_remap(const Input*i){
+ if(state.remap_capturing){
+  int got=mz_remap_capture_step(&remap_capture,i->raw_held,
+                                i->raw_pressed,600);
+  if(got>=0){
+   state.remap_capturing=0;
+   if(mz_remap_assign_capture(&state.remap_edit,state.remap_target,got))
+    snprintf(state.remap_msg,sizeof(state.remap_msg),"%s",
+     remap_persist_edit(0)?"SALVO. VALE NO FRONTEND E, ONDE DECLARADO, NO MODULO.":
+                           "MUDOU, MAS NAO SALVOU NO USB/SD.");
+   else snprintf(state.remap_msg,sizeof(state.remap_msg),
+                 "CAPTURA RECUSADA (HOME E FIXO).");
+  }else if(got==-2){
+   state.remap_capturing=0;
+   snprintf(state.remap_msg,sizeof(state.remap_msg),"CAPTURA CANCELADA.");
+  }else if(got==-3)
+   snprintf(state.remap_msg,sizeof(state.remap_msg),
+            "DOIS BOTOES JUNTOS: SOLTE E APERTE SO UM.");
+  return;
+ }
+ if(i->back||i->settings){state.page=PAGE_HID;return;}
+ if(i->up)state.remap_row=(state.remap_row+16)%17;
+ if(i->down)state.remap_row=(state.remap_row+1)%17;
+ if(state.remap_row==0&&(i->left||i->right)){
+  int dir=i->left?-1:1;
+  int scope=state.remap_scope+dir;
+  if(scope<MZ_REMAP_SCOPE_GLOBAL)scope=MZ_REMAP_SCOPE_GAME;
+  if(scope>MZ_REMAP_SCOPE_GAME)scope=MZ_REMAP_SCOPE_GLOBAL;
+  state.remap_scope=scope;
+  remap_load_edit();
+  snprintf(state.remap_msg,sizeof(state.remap_msg),"%s",
+   scope==MZ_REMAP_SCOPE_GAME&&!remap_game_valid()?
+   "SEM JOGO SELECIONADO: ABRA DETALHES DE UM JOGO ANTES.":
+   "ESCOPO TROCADO. A CAPTURA, B VOLTA.");
+  return;
+ }
+ if(!i->accept)return;
+ if(state.remap_row==0)return;
+ if(state.remap_row==16){state.page=PAGE_HID;return;}
+ if(state.remap_row==15){
+  mz_remap_identity(&state.remap_edit);
+  snprintf(state.remap_msg,sizeof(state.remap_msg),"%s",
+   remap_persist_edit(1)?"ESCOPO RESTAURADO AO PADRAO E SALVO.":
+                         "PADRAO APLICADO, MAS NAO SALVO NO USB/SD.");
+  return;
+ }
+ state.remap_target=remap_row_action[state.remap_row-1];
+ mz_remap_capture_begin(&remap_capture,state.remap_target);
+ state.remap_capturing=1;
+ snprintf(state.remap_msg,sizeof(state.remap_msg),
+  "APERTE O BOTAO PARA %s (HOME/TEMPO CANCELA).",
+  mz_remap_action_label(state.remap_target));
+}
+static void handle_wizard(const Input*i){
+ unsigned char report[64];int len=0;unsigned vid=0,pid=0,seq=0;
+ int have=input_hid_raw_snapshot(report,sizeof(report),&len,&vid,&pid,&seq);
+ /* Feed the latest raw report each frame (change-only pads send
+  * one report per press; confirmation counts stable frames). UI
+  * commands come from another
+  * controller so pressing the pad being profiled never confirms. */
+ if(have){
+  state.wiz_seq=seq;
+  if(state.wiz.step>MZ_WIZ_BASELINE&&state.wiz.step<MZ_WIZ_DONE){
+   if(vid!=state.wiz.vid||pid!=state.wiz.pid)
+    snprintf(state.wiz_msg,sizeof(state.wiz_msg),
+     "CONTROLE TROCOU NO MEIO: B CANCELA E RECOMECE.");
+   else{
+    int got=mz_wiz_feed(&state.wiz,report,len);
+    if(got==1)snprintf(state.wiz_msg,sizeof(state.wiz_msg),
+                       "CAPTURADO. SOLTE E SIGA O PROXIMO PASSO.");
+    else if(got==-1)snprintf(state.wiz_msg,sizeof(state.wiz_msg),
+                             "%s",mz_wiz_error_text(state.wiz.last_error));
+   }
+  }
+ }
+ if(i->device==3)return; /* USB HID being profiled does not drive UI */
+ if(i->back){
+  input_hid_raw_capture_arm(0);
+  state.page=PAGE_HID;return;
+ }
+ if(i->left&&mz_wiz_back(&state.wiz)){
+  snprintf(state.wiz_msg,sizeof(state.wiz_msg),"PASSO ANTERIOR LIMPO.");
+  return;
+ }
+ if(i->right&&state.wiz.step>MZ_WIZ_BASELINE&&
+    state.wiz.step<MZ_WIZ_DONE&&mz_wiz_skip(&state.wiz)){
+  snprintf(state.wiz_msg,sizeof(state.wiz_msg),"PASSO PULADO.");
+  return;
+ }
+ if(!i->accept)return;
+ if(state.wiz.step==MZ_WIZ_BASELINE){
+  if(!have||len<4){
+   snprintf(state.wiz_msg,sizeof(state.wiz_msg),
+    "SEM RELATORIO USB AINDA: CONECTE O CONTROLE E ESPERE.");
+   return;
+  }
+  mz_wiz_init(&state.wiz,(uint16_t)vid,(uint16_t)pid);
+  if(mz_wiz_set_baseline(&state.wiz,report,len))
+   snprintf(state.wiz_msg,sizeof(state.wiz_msg),
+    "NEUTRO GRAVADO %04X:%04X. APERTE A NO CONTROLE USB.",vid,pid);
+  else snprintf(state.wiz_msg,sizeof(state.wiz_msg),
+                "RELATORIO INVALIDO PARA BASELINE.");
+  return;
+ }
+ if(state.wiz.step>=MZ_WIZ_DONE){
+  char ini[1024],path[96]="";
+  int n=mz_wiz_serialize(&state.wiz,ini,sizeof(ini));
+  if(!n||!mz_wiz_validate_ini(ini,state.wiz.vid,state.wiz.pid)){
+   snprintf(state.wiz_msg,sizeof(state.wiz_msg),"%s",
+    mz_wiz_error_text(MZ_WIZ_ERR_TOO_FEW));
+   return;
+  }
+  int saved=hid_profile_save(state.wiz.vid,state.wiz.pid,ini,
+                             path,sizeof(path));
+  input_hid_raw_capture_arm(0);
+  if(saved){
+   input_hid_reattach(); /* reload profile without restarting */
+   snprintf(state.info,sizeof(state.info),
+    "PERFIL SALVO EM %s. RECONECTANDO HID PARA USAR JA; SE NAO PEGAR, REINICIE O MAIZO.",path);
+  }else snprintf(state.info,sizeof(state.info),
+   "NAO SALVOU O PERFIL: CONFIRA USB/SD MONTADO E TENTE DE NOVO.");
+  state.info_return=PAGE_HID;state.page=PAGE_INFO;
+ }
+}
+static void apply_remap_scope(void){
+ if(state.page==PAGE_REMAP){input_set_remap(&state.remap_edit);return;}
+ const Config*src=&config;int use_game=0;
+ if((state.page==PAGE_DETAIL||state.settings_for_game)&&remap_game_valid()){
+  src=&state.game_config;use_game=1;
+ }
+ MzRemap effective;
+ config_remap_effective(src,state.system,use_game,&effective,NULL);
+ input_set_remap(&effective);
+}
 static void handle_menu(const Input*i){
- if(i->back||i->settings){state.page=(Page)state.menu_return_page;return;}
+ if(i->back||i->settings){state.cache_clean_armed=0;state.page=(Page)state.menu_return_page;return;}
+ if(i->up||i->down||i->page_up||i->page_down)state.cache_clean_armed=0;
  if(i->up)state.menu_row=(state.menu_row+MAIZO_MENU_COUNT-1)%MAIZO_MENU_COUNT;
  if(i->down)state.menu_row=(state.menu_row+1)%MAIZO_MENU_COUNT;
  if(i->page_up)state.menu_row=0;
@@ -494,17 +691,44 @@ static void handle_menu(const Input*i){
   state.calibration_row=0;state.page=PAGE_CALIBRATION;break;
  case 5:
   state.settings_global=1;state.settings_return=from;
-  state.page=PAGE_HID;break;
+  state.hid_row=0;state.page=PAGE_HID;break;
  case 6:reindex_library();state.page=PAGE_HOME;state.in_system=0;break;
  case 7:
   state.favorites=!state.favorites;
   state.selected=state.scroll=0;
   state.page=PAGE_LIBRARY;state.in_system=1;break;
  case 8:show_about(PAGE_MENU);break;
+ case 9:{ /* CP-15: first press only reports, second confirms.
+           * Nothing of the user is deleted without this step. */
+  unsigned bytes=0;
+  if(!state.cache_clean_armed){
+   int n=cover_orphan_report(&library_state,&bytes);
+   if(n<0)show_info("LIMPEZA INDISPONIVEL: BIBLIOTECA VAZIA OU AINDA INDEXANDO. AGUARDE E TENTE DE NOVO.",PAGE_MENU);
+   else if(!n)show_info("NENHUM CACHE ORFAO: CAPAS E ICONES ESTAO TODOS EM USO.",PAGE_MENU);
+   else{
+    char msg[160];
+    state.cache_clean_armed=1;
+    snprintf(msg,sizeof(msg),"%d ARQUIVOS ORFAOS DE CACHE (%u KB): CAPAS DE JOGOS REMOVIDOS E DOWNLOADS .PART. APERTE A DE NOVO NESTA LINHA PARA APAGAR SO ESSES. B CANCELA.",n,bytes/1024);
+    show_info(msg,PAGE_MENU);
+   }
+  }else{
+   state.cache_clean_armed=0;
+   int n=cover_orphan_clean(&library_state,&bytes);
+   char msg[160];
+   if(n<0)snprintf(msg,sizeof(msg),"LIMPEZA CANCELADA: BIBLIOTECA MUDOU DURANTE A CONFIRMACAO. NADA FOI APAGADO.");
+   else snprintf(msg,sizeof(msg),"CACHE LIMPO: %d ARQUIVOS ORFAOS APAGADOS, %u KB LIBERADOS. JOGOS E CAPAS EM USO NAO FORAM TOCADOS.",n,bytes/1024);
+   show_info(msg,PAGE_MENU);
+  }
+  break;}
  default:state.page=from;break;
  }
 }
 static void handle(const Input*i){
+ if(state.page==PAGE_REMAP&&state.remap_capturing){
+  handle_remap(i);return; /* HOME cancels capture, not the page */
+ }
+ if(state.page==PAGE_HID_WIZARD&&i->home)
+  input_hid_raw_capture_arm(0);
  if(state.page==PAGE_WELCOME){
   /* First-run guide (UI-16): theme/layout/renderer rows, then continue.
    * Every controller maps to the same abstract Input, so Wiimote,
@@ -580,12 +804,23 @@ static void handle(const Input*i){
   return;
  }
  if(state.page==PAGE_HID){
-  if(i->back||i->settings||i->accept){
+  if(i->up||i->left)state.hid_row=(state.hid_row+2)%3;
+  if(i->down||i->right)state.hid_row=(state.hid_row+1)%3;
+  if(i->back||i->settings){
    if(state.settings_global)state.settings_row=14;
    state.page=PAGE_SETTINGS;
+  }else if(i->accept){
+   if(state.hid_row==0)open_remap();
+   else if(state.hid_row==1)open_wizard();
+   else{
+    if(state.settings_global)state.settings_row=14;
+    state.page=PAGE_SETTINGS;
+   }
   }
   return;
  }
+ if(state.page==PAGE_REMAP){handle_remap(i);return;}
+ if(state.page==PAGE_HID_WIZARD){handle_wizard(i);return;}
  if(state.page==PAGE_COVERS){
   MaizoCoverDownloadStatus d=maizo_cover_download_status();
   if(i->back||i->settings){maizo_cover_download_cancel();inspect_cover_library();state.page=PAGE_COVER_PICK;}
@@ -750,7 +985,7 @@ static void handle(const Input*i){
     return;
    }
   }
-  if(i->refresh){state.page=PAGE_HID;return;}
+  if(i->refresh){state.hid_row=0;state.page=PAGE_HID;return;}
   if(i->settings){close_settings();return;}
   int min_row=state.settings_global?0:2;
   if(i->up&&state.settings_row>min_row){state.settings_row--;state.reset_armed=0;}
@@ -883,6 +1118,7 @@ int main(int argc,char**argv){
  ui_boot_message(storage_ready?
   (storage_usb?"USB MONTADO - CARREGANDO DADOS":"SD MONTADO - CARREGANDO DADOS"):
   "ERRO USB E SD - REINSIRA, START/SELECT REVER");
+ maizo_log("boot",storage_ready?(storage_usb?"usb":"sd"):"sem-storage");
  int first_run=storage_ready&&!config_has_settings();
  config_load(&config);
  int recovery=storage_ready&&config_recovery_requested();
@@ -962,6 +1198,7 @@ int main(int argc,char**argv){
  int safe_boot_checked=0;
  for(;;){
   Input in;
+  apply_remap_scope();
   input_poll(&in);
   if(config.video_backend&&in.back&&in.settings){
    force_safe_vi();
@@ -982,6 +1219,10 @@ int main(int argc,char**argv){
    ui_sfx_event(&config,UI_SFX_CONFIRM);
   else if(in.back&&state.page!=PAGE_HOME)
    ui_sfx_event(&config,UI_SFX_BACK);
+  if(library_state.scanning&&in.back&&
+     (state.page==PAGE_HOME||state.page==PAGE_LIBRARY)){
+   library_cancel(&library_state);in.back=0; /* CP-07 cancelavel */
+  }
   handle(&in);
   if(!in.accept&&!in.favorite&&!in.settings&&!in.search&&!in.back&&
      (in.up||in.down||in.left||in.right||in.tab_prev||in.tab_next)&&

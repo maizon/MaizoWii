@@ -60,13 +60,13 @@ int settings_is_tv_standard(System s,int row){
 int settings_action(System s,int row){
  if(s==SYSTEM_COUNT){
   switch(row){
-  case 14:return 3; /* controller diagnostic */
-  case 15:return 1; /* covers */
-  case 16:return 2; /* calibration */
-  case 17:return 4; /* reindex */
-  case 18:return 5; /* info/credits */
-  case 19:return 6; /* reset defaults */
-  case 20:return 7; /* back */
+  case 15:return 3; /* controller diagnostic */
+  case 16:return 1; /* covers */
+  case 17:return 2; /* calibration */
+  case 18:return 4; /* reindex */
+  case 19:return 5; /* info/credits */
+  case 20:return 6; /* reset defaults */
+  case 21:return 7; /* back */
   default:return 0;
   }
  }
@@ -76,7 +76,7 @@ int settings_action(System s,int row){
  return 0;
 }
 int settings_count(System s){
- switch(s){case SYSTEM_COUNT:return 21;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
+ switch(s){case SYSTEM_COUNT:return 22;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
  case SYSTEM_PS1:return 21;case SYSTEM_SNES:return 10;
  case SYSTEM_MEDIA:return 9+MAIZO_WIIMC_OPTION_COUNT;
  case SYSTEM_HB:return 5;default:return 6;}
@@ -95,13 +95,14 @@ const char*settings_label(System s,int row){
  case 11:return "CONTROLE: ATRASO DA REPETICAO";
  case 12:return "CONTROLE: VELOCIDADE REPETICAO";
  case 13:return "CONTROLE: ZONA MORTA ANALOGICO";
- case 14:return "DIAGNOSTICO DE CONTROLES";
- case 15:return "GERENCIAR CAPAS";
- case 16:return "CALIBRAR TELA MAIZO";
- case 17:return "REINDEXAR BIBLIOTECA";
- case 18:return "INFORMACOES E CREDITOS";
- case 19:return "RESTAURAR PADROES";
- case 20:return "VOLTAR";
+ case 14:return "ACESSIBILIDADE MOVIMENTO/TEXTO";
+ case 15:return "DIAGNOSTICO DE CONTROLES";
+ case 16:return "GERENCIAR CAPAS";
+ case 17:return "CALIBRAR TELA MAIZO";
+ case 18:return "REINDEXAR BIBLIOTECA";
+ case 19:return "INFORMACOES E CREDITOS";
+ case 20:return "RESTAURAR PADROES";
+ case 21:return "VOLTAR";
  }
  if(s==SYSTEM_MEDIA&&row>=5&&row<5+MAIZO_WIIMC_OPTION_COUNT)
   return maizo_wiimc_options[row-5].label;
@@ -135,7 +136,7 @@ static unsigned get(const Config*c,System s,int row){
  case 6:return c->sort_mode;case 7:return c->hide_empty_systems;
  case 8:return c->cover_source;case 9:return c->cover_art;
  case 10:return c->cover_region;case 11:return c->input_repeat_delay;
- case 12:return c->input_repeat_rate;case 13:return c->input_deadzone;
+ case 12:return c->input_repeat_rate;case 13:return c->input_deadzone;case 14:return c->reduce_motion;
  default:break;
  }
  if(row==maizo_standard_row(s))
@@ -172,10 +173,11 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
  }
  if(settings_action(s,row)==7){snprintf(dest,cap,"A / B");return;}
  if(settings_action(s,row)){snprintf(dest,cap,"ABRIR");return;}
- if(s==SYSTEM_COUNT&&row>=6&&row<=13){
+ if(s==SYSTEM_COUNT&&row>=6&&row<=14){
   unsigned v=get(c,s,row);
   if(row==6){const char*n[]={"NOME A-Z","FAVORITOS PRIMEIRO","ANO + NOME","RECENTES PRIMEIRO","REGIAO + NOME"};
    snprintf(dest,cap,"%s",n[v%5]);return;}
+  if(row==14){const char*n[]={"NORMAL","CALMO","CALMO + TEXTO GRANDE"};snprintf(dest,cap,"%s",n[v%3]);return;}
   if(row==7){snprintf(dest,cap,"%s",v?"SIM":"NAO");return;}
   if(row==8){const char*n[]={"AUTO","GAMETDB","LIBRETRO"};
    snprintf(dest,cap,"%s",n[v%3]);return;}
@@ -257,7 +259,7 @@ int settings_change(Config*c,System s,int row,int dir){
   c->ui_sounds=levels[idx]>0;
   return 1;
  }
- if(s==SYSTEM_COUNT&&row>=6&&row<=13){
+ if(s==SYSTEM_COUNT&&row>=6&&row<=14){
   unsigned *v=NULL,lim=2,lo=0,hi=0;
   switch(row){
   case 6:v=&c->sort_mode;lim=5;break;
@@ -268,6 +270,7 @@ int settings_change(Config*c,System s,int row,int dir){
   case 11:v=&c->input_repeat_delay;lo=8;hi=45;break;
   case 12:v=&c->input_repeat_rate;lo=2;hi=14;break;
   case 13:v=&c->input_deadzone;lo=15;hi=80;break;
+  case 14:v=&c->reduce_motion;lim=3;break;
   }
   if(!v)return 0;
   if(hi){ /* bounded numeric: clamp, never wrap past the ends */
@@ -341,6 +344,7 @@ const char*settings_category(System s,int row){
  if(s==SYSTEM_COUNT&&row>=6&&row<=7)return "BIBLIOTECA";
  if(s==SYSTEM_COUNT&&row>=8&&row<=10)return "CAPAS";
  if(s==SYSTEM_COUNT&&row>=11&&row<=13)return "CONTROLES";
+ if(s==SYSTEM_COUNT&&row==14)return "ACESSIBILIDADE";
  if(settings_action(s,row))return "FERRAMENTAS";
  if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3)return "VIDEO JOGO";
  if(s==SYSTEM_PS1&&row>2)row--;
@@ -383,6 +387,7 @@ const char*menu_label(int row,int favorites_only){
  case 6:return "REINDEXAR BIBLIOTECA";
  case 7:return favorites_only?"MOSTRAR TODOS OS JOGOS":"MOSTRAR SO FAVORITOS";
  case 8:return "INFORMACOES E CREDITOS";
+ case 9:return "LIMPAR CACHE ORFAO"; /* CP-15, two-step confirm */
  default:return "VOLTAR";
  }
 }

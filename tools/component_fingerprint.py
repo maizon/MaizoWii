@@ -31,6 +31,7 @@ HID_FILES = (
     "integrations/maizo_hid.inc",
     "integrations/maizo_report.h",
     "integrations/maizo_multi.h",
+    "integrations/maizo_remap.h",
 )
 # Integration sources copied into a specific upstream by its patch
 # function. Editing one must invalidate exactly that module's cache;

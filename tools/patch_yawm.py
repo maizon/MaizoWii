@@ -23,7 +23,7 @@ def apply(source: Path) -> None:
     if not source.is_dir() or not (source / "source/menu.c").is_file():
         raise ValueError("YAWM source checkout is missing")
     dest = source / "source"
-    for name in ("maizo_hid.inc", "maizo_report.h", "maizo_multi.h", "yawm_cache_compat.c"):
+    for name in ("maizo_hid.inc", "maizo_report.h", "maizo_multi.h", "maizo_remap.h", "yawm_cache_compat.c"):
         shutil.copyfile(ROOT / "integrations" / name, dest / name)
 
     menu = dest / "menu.c"

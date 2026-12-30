@@ -9,6 +9,7 @@
  */
 #include "app.h"
 #include "input_map.h"
+#include "input_remap.h"
 #include <wiiuse/wpad.h>
 #include <ogc/usb.h>
 #include <string.h>
@@ -25,10 +26,22 @@ _Static_assert(MZ_PAD_A==PAD_BUTTON_A&&MZ_PAD_B==PAD_BUTTON_B&&
                MZ_PAD_UP==PAD_BUTTON_UP&&MZ_PAD_DOWN==PAD_BUTTON_DOWN&&
                MZ_PAD_LEFT==PAD_BUTTON_LEFT&&MZ_PAD_RIGHT==PAD_BUTTON_RIGHT,
                "PAD bits drifted");
+_Static_assert((1u<<MZ_RA_ACCEPT)==MZ_ACT_ACCEPT&&
+               (1u<<MZ_RA_HOME)==MZ_ACT_HOME&&
+               (1u<<MZ_RA_PAGE_DOWN)==MZ_ACT_PAGE_DOWN&&
+               (int)MZ_REMAP_PAD_A==(int)MZ_PAD_A,
+               "remap action bits drifted");
 enum { DEV_WIIMOTE=0,DEV_EXPANSION=1,DEV_GC=2,DEV_USB=3,DEV_KEYBOARD=4 };
 static int last_device=DEV_WIIMOTE;
 static unsigned diag_wpad_held=0,diag_pad_held=0,diag_kbd_held=0;
 static unsigned tuning_delay=22,tuning_rate=6,tuning_deadzone=45;
+static MzRemap active_remap;
+static int active_remap_ready=0;
+void input_set_remap(const MzRemap*r){
+ if(r&&mz_remap_validate(r))active_remap=*r;
+ else mz_remap_identity(&active_remap);
+ active_remap_ready=1;
+}
 void input_set_tuning(unsigned delay,unsigned rate,unsigned deadzone){
  tuning_delay=delay<8?8:delay>45?45:delay;
  tuning_rate=rate<2?2:rate>14?14:rate;
@@ -60,6 +73,17 @@ void input_hid_diagnostics(HidDiagnostics*out){
  out->wpad_held=diag_wpad_held;
  out->pad_held=diag_pad_held;
  out->keyboard_held=diag_kbd_held;
+ out->raw_len=mh_raw_len;out->raw_seq=mh_raw_seq;
+ out->raw_vid=mh_raw_vid;out->raw_pid=mh_raw_pid;
+ out->raw_capture_armed=mh_raw_capture;
+}
+void input_hid_raw_capture_arm(int armed){
+ maizo_hid_raw_capture_arm(armed);
+}
+void input_hid_reattach(void){maizo_hid_force_reattach();}
+int input_hid_raw_snapshot(unsigned char*buf,size_t cap,int*len,
+                           unsigned*vid,unsigned*pid,unsigned*seq){
+ return maizo_hid_raw_snapshot(buf,cap,len,vid,pid,seq);
 }
 static unsigned input_frames=0;
 static int skip_hid=0;
@@ -201,8 +225,17 @@ void input_poll(Input*out){
   if(c&&!out->typed)out->typed=c;
   if(usage==0x2a)out->typed='\b';
  }
- uint32_t held=0;
- for(int d=0;d<5;d++)held|=per_device[d];
+ uint32_t raw_held=0;
+ for(int d=0;d<5;d++)raw_held|=per_device[d];
+ if(!active_remap_ready)input_set_remap(NULL);
+ /* IN-08: one abstract mask for every device, remapped once here.
+  * Wiimote/Nunchuk/Classic/GameCube/HID/keyboard paths above are
+  * untouched; capture screens read raw_* instead. */
+ uint32_t held=mz_remap_apply(&active_remap,raw_held);
+ static uint32_t previous_raw=0;
+ out->raw_held=raw_held;
+ out->raw_pressed=raw_held&~previous_raw;
+ previous_raw=raw_held;
  static MzRepeat repeat={0,0};
  uint32_t pressed=mz_repeat_step(&repeat,held,tuning_delay,tuning_rate);
  static uint32_t previous_per_device[5]={0,0,0,0,0};

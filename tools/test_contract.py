@@ -105,7 +105,7 @@ for mark in ("state.page=PAGE_HID", "if(state.page==PAGE_HID)",
              "state.page=PAGE_SETTINGS"):
     assert mark in main_source, mark
 for mark in ("DIAGNOSTICO DE CONTROLES", "BOT: %04X",
-             "MULTIIN %u", "B OU START"):
+             "MULTIIN %u", "REMAPEAR BOTOES", "PERFIL HID ASSISTIDO"):
     assert mark in ui_source, mark
 
 # NeoStation-inspired optional graphite palette; no CRT mode switching.

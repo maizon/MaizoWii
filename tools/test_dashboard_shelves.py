@@ -72,7 +72,7 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("c->ui_sounds=1;", config)
         self.assertIn('else if(!strcmp(key,"ui_sounds"))c->ui_sounds=!!val;', config)
         self.assertIn("ui_sounds=%u", config)
-        self.assertIn("case SYSTEM_COUNT:return 21", settings)
+        self.assertIn("case SYSTEM_COUNT:return 22", settings)
         self.assertIn("SOM DA INTERFACE (VOLUME)", settings)
         self.assertIn("c->ui_sound_volume=levels[idx]", settings)
         self.assertIn("-lasnd", makefile)

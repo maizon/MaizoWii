@@ -1,6 +1,7 @@
 /* Prevent PS1 autoboot of missing or malformed disc/track images.
  * This is not a replacement for the WiiSXRX disc decoder. */
 #include "ps1_cue.h"
+#include "safe_parse.h"
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
@@ -42,7 +43,10 @@ int maizo_probe_ps1_image(const char*path,char*error,size_t cap){
    p++;
   }
   name[n]=0;
-  if(!n || (quoted&&*p!='"') || name[0]=='/' || ++count>64){
+  /* ES-14: reject absolute/drive/".." track paths; a cue must only
+   * reference tracks beside itself, never escape its folder. */
+  if(!n || (quoted&&*p!='"') || !maizo_cue_track_name_ok(name) ||
+     ++count>64){
    fclose(f);return fail(error,cap,"Arquivo CUE invalido ou trilhas em excesso");
   }
   char full[1024];

@@ -38,7 +38,7 @@ int config_has_settings(void){
   if(stat(paths[i],&st)==0)return 1;
  return 0;
 }
-void config_defaults(Config*c){memset(c,0,sizeof(*c));c->theme=5;c->layout=2;c->ui_sounds=1;c->video_backend=1;c->media_player=1;/* fresh install: stable sem-HID path; HID is opt-in experimental (MD-04). Existing settings.ini keeps its saved choice. */c->wii_ios=249;c->wii_usb_port=0;c->gc_memcard=1;c->gc_skip_ipl=1;c->ps1_audio=1;c->media_volume=75;c->gc_offset=20;c->media_autoboot=1;c->video_x=50;c->video_y=50;c->video_w=100;c->video_h=100;c->game_x240=c->game_x480=50;c->game_w240=c->game_w480=100;c->force_vi704=0;c->sort_mode=0;c->hide_empty_systems=0;c->input_repeat_delay=22;c->input_repeat_rate=6;c->input_deadzone=45;c->ui_sound_volume=75;for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)c->wiimc_opts[i]=maizo_wiimc_options[i].default_value;}
+void config_defaults(Config*c){memset(c,0,sizeof(*c));c->theme=5;c->layout=2;c->ui_sounds=1;c->video_backend=1;c->media_player=1;/* fresh install: stable sem-HID path; HID is opt-in experimental (MD-04). Existing settings.ini keeps its saved choice. */c->wii_ios=249;c->wii_usb_port=0;c->gc_memcard=1;c->gc_skip_ipl=1;c->ps1_audio=1;c->media_volume=75;c->gc_offset=20;c->media_autoboot=1;c->video_x=50;c->video_y=50;c->video_w=100;c->video_h=100;c->game_x240=c->game_x480=50;c->game_w240=c->game_w480=100;c->force_vi704=0;c->sort_mode=0;c->hide_empty_systems=0;c->input_repeat_delay=22;c->input_repeat_rate=6;c->input_deadzone=45;c->ui_sound_volume=75;for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)c->wiimc_opts[i]=maizo_wiimc_options[i].default_value;mz_remap_identity(&c->remap_global);mz_remap_identity(&c->remap_game);for(unsigned i=0;i<SYSTEM_COUNT;i++)mz_remap_identity(&c->remap_system[i]);}
 static int recovered_from_backup=0;
 int config_recovered_from_backup(void){return recovered_from_backup;}
 /* Video recovery (VD-15): a recovery.txt flag in maizo/ on either
@@ -66,6 +66,22 @@ void config_load(Config*c){config_defaults(c);recovered_from_backup=0;char p[80]
   if(!strchr(line,'\n')&&!feof(f)){
    int ch;while((ch=fgetc(f))!=EOF&&ch!='\n'){} /* skip overlong line */
    continue;
+  }
+  {char vstr[80];
+   if(sscanf(line," %63[^=]=%79s",key,vstr)==2&&
+      !strncmp(key,"remap_",6)){
+    MzRemap parsed;
+    if(!strcmp(key,"remap_global")){
+     if(mz_remap_parse(vstr,&parsed))c->remap_global=parsed;
+    }else if(!strncmp(key,"remap_sys_",10)){
+     unsigned sys=99;
+     if(sscanf(key+10,"%u",&sys)==1&&sys<SYSTEM_COUNT&&
+        mz_remap_parse(vstr,&parsed)){
+      c->remap_system[sys]=parsed;c->remap_system_mask|=1u<<sys;
+     }
+    }
+    continue;
+   }
   }
   if(sscanf(line," %63[^=]=%u",key,&val)!=2)continue;
   if(!strcmp(key,"theme"))c->theme=val%6;
@@ -110,6 +126,7 @@ void config_load(Config*c){config_defaults(c);recovered_from_backup=0;char p[80]
   else if(!strcmp(key,"force_vi704"))c->force_vi704=!!val;
   else if(!strcmp(key,"sort_mode"))c->sort_mode=val%5;
   else if(!strcmp(key,"hide_empty_systems"))c->hide_empty_systems=!!val;
+  else if(!strcmp(key,"reduce_motion"))c->reduce_motion=val%3;
   else if(!strcmp(key,"input_repeat_delay"))c->input_repeat_delay=val>=8&&val<=45?val:22;
   else if(!strcmp(key,"input_repeat_rate"))c->input_repeat_rate=val>=2&&val<=14?val:6;
   else if(!strcmp(key,"input_deadzone"))c->input_deadzone=val>=15&&val<=80?val:45;
@@ -149,7 +166,16 @@ int config_save(const Config*c){const char*root=where();
    if(fprintf(f,"tv_module_%u=%u\n",sys,c->tv_module[sys])<0){fclose(f);remove(tmp);return 0;}
  }else{fclose(f);remove(tmp);return 0;}
  if(fprintf(f,"cover_source=%u\ncover_art=%u\ncover_region=%u\ncover_transport=%u\nwiimc_apply=%u\n",c->cover_source,c->cover_art,c->cover_region,c->cover_transport,c->wiimc_apply)<0){fclose(f);remove(tmp);return 0;}
- if(fprintf(f,"sort_mode=%u\nhide_empty_systems=%u\ninput_repeat_delay=%u\ninput_repeat_rate=%u\ninput_deadzone=%u\nui_sound_volume=%u\n",c->sort_mode,c->hide_empty_systems,c->input_repeat_delay,c->input_repeat_rate,c->input_deadzone,c->ui_sound_volume)<0){fclose(f);remove(tmp);return 0;}
+ if(fprintf(f,"sort_mode=%u\nhide_empty_systems=%u\nreduce_motion=%u\ninput_repeat_delay=%u\ninput_repeat_rate=%u\ninput_deadzone=%u\nui_sound_volume=%u\n",c->sort_mode,c->hide_empty_systems,c->reduce_motion,c->input_repeat_delay,c->input_repeat_rate,c->input_deadzone,c->ui_sound_volume)<0){fclose(f);remove(tmp);return 0;}
+ {char remap_text[64];
+  if(!mz_remap_serialize(&c->remap_global,remap_text,sizeof(remap_text))||
+     fprintf(f,"remap_global=%s\n",remap_text)<0){fclose(f);remove(tmp);return 0;}
+  for(unsigned sys=0;sys<SYSTEM_COUNT;sys++){
+   if(!(c->remap_system_mask&(1u<<sys)))continue;
+   if(!mz_remap_serialize(&c->remap_system[sys],remap_text,sizeof(remap_text))||
+      fprintf(f,"remap_sys_%u=%s\n",sys,remap_text)<0){fclose(f);remove(tmp);return 0;}
+  }
+ }
  for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)
   if(fprintf(f,"wiimc_%s=%u\n",maizo_wiimc_options[i].key,c->wiimc_opts[i])<0){fclose(f);remove(tmp);return 0;}
  if(fclose(f)){remove(tmp);return 0;}
@@ -256,6 +282,9 @@ int recents_forget(Library*l,const Game*g){
 void config_game_load(Config*out,const Config*defaults,const Game*g){
  if(!out||!defaults)return;
  *out=*defaults;
+ /* The per-game remap layer belongs to this game only; never inherit
+  * a stale one from the global config copy. */
+ mz_remap_identity(&out->remap_game);out->remap_game_set=0;
  if(!g)return;
  char dest[112];
  if(!maizo_game_profile_path((unsigned)g->system,g->path,dest,sizeof(dest)))return;
@@ -269,6 +298,16 @@ void config_game_load(Config*out,const Config*defaults,const Game*g){
  char line[128],key[48];
  unsigned value;
  while(fgets(line,sizeof(line),f)){
+  {char vstr[80];
+   if(sscanf(line," %47[^=]=%79s",key,vstr)==2&&
+      !strcmp(key,"remap_game")){
+    MzRemap parsed;
+    if(mz_remap_parse(vstr,&parsed)){
+     out->remap_game=parsed;out->remap_game_set=1;
+    }
+    continue;
+   }
+  }
   if(sscanf(line," %47[^=]=%u",key,&value)!=2)continue;
   if(!strcmp(key,"tv_module")&&value<=5&&g->system<SYSTEM_COUNT)
    out->tv_module[g->system]=value;
@@ -336,6 +375,11 @@ int config_game_save(const Config*c,const Game*g){
    c->game_x240,c->game_x480,c->game_w240,c->game_w480)>0;
  if(g->system<SYSTEM_COUNT)
   ok &= fprintf(f,"tv_module=%u\n",c->tv_module[g->system])>0;
+ if(c->remap_game_set){
+  char remap_text[64];
+  ok &= mz_remap_serialize(&c->remap_game,remap_text,sizeof(remap_text))>0 &&
+        fprintf(f,"remap_game=%s\n",remap_text)>0;
+ }
  switch(g->system){
   case SYSTEM_WII:
    ok &= fprintf(f,"wii_ios=%u\nwii_usb_port=%u\n",c->wii_ios,c->wii_usb_port)>0;
@@ -369,4 +413,70 @@ int config_game_save(const Config*c,const Game*g){
  if(rename(dest,backup)!=0){remove(tmp);return 0;}
  if(rename(tmp,dest)==0){remove(backup);return 1;}
  rename(backup,dest);remove(tmp);return 0;
+}
+
+/* ES-10 diagnostic log: append-only, capped by rotation, no personal
+ * data beyond stage/detail the caller passes. User can send the file. */
+void maizo_log(const char*stage,const char*detail){
+ const char*root=where();mkdir(root,0777);
+ char p[96];snprintf(p,sizeof(p),"%s/diagnostico.log",root);
+ struct stat st;if(stat(p,&st)==0&&st.st_size>65536){
+  char old[104];snprintf(old,sizeof(old),"%s.old",p);remove(old);rename(p,old);
+ }
+ FILE*f=fopen(p,"ab");if(!f)return;
+ fprintf(f,"[%s] %s\n",stage?stage:"?",detail?detail:"");
+ fclose(f);
+}
+/* IN-08: effective remap for a launch/navigation context. */
+void config_remap_effective(const Config*c,System s,int use_game,
+                            MzRemap*out,int*scope){
+ if(!out)return;
+ if(!c){mz_remap_identity(out);if(scope)*scope=MZ_REMAP_SCOPE_IDENTITY;return;}
+ const MzRemap*sys=(s>=0&&s<SYSTEM_COUNT)?&c->remap_system[s]:NULL;
+ int has_sys=sys&&((c->remap_system_mask>>s)&1u);
+ mz_remap_resolve(&c->remap_global,sys,has_sys,&c->remap_game,
+                  use_game&&c->remap_game_set,out,scope);
+}
+/* IN-14: save an assisted controller.ini where the loader actually
+ * looks first: <dev>:/controllers/VID_PID.ini (USB first, then SD;
+ * written to both mounted devices so a later boot from either finds
+ * it). A previous profile is kept as .bak, never silently destroyed.
+ * Returns a device mask (1=USB, 2=SD); path receives the first file
+ * written. The text is re-validated with the loader's semantics. */
+int hid_profile_save(unsigned vid,unsigned pid,const char*text,
+                     char*path,size_t cap){
+ if(!vid||!pid||vid>0xffffu||pid>0xffffu||!text)return 0;
+ if(!mz_wiz_validate_ini(text,(uint16_t)vid,(uint16_t)pid))return 0;
+ static const char*devs[2]={"usb:","sd:"};
+ int saved=0;
+ if(path&&cap)path[0]=0;
+ for(int i=0;i<2;i++){
+  DIR*mounted=opendir(devs[i]);
+  if(!mounted)continue;
+  closedir(mounted);
+  char folder[64],dest[96],tmp[100],backup[104];
+  snprintf(folder,sizeof(folder),"%s/controllers",devs[i]);
+  mkdir(folder,0777);
+  snprintf(dest,sizeof(dest),"%s/controllers/%04X_%04X.ini",devs[i],vid,pid);
+  snprintf(tmp,sizeof(tmp),"%s.tmp",dest);
+  snprintf(backup,sizeof(backup),"%s.bak",dest);
+  FILE*f=fopen(tmp,"wb");
+  if(!f)continue;
+  int ok=fputs(text,f)>=0;
+  if(fclose(f)!=0)ok=0;
+  if(!ok){remove(tmp);continue;}
+  struct stat st;
+  int had_old=stat(dest,&st)==0;
+  if(had_old){
+   remove(backup);
+   if(rename(dest,backup)!=0){remove(tmp);continue;}
+  }
+  if(rename(tmp,dest)!=0){
+   if(had_old)rename(backup,dest);
+   remove(tmp);continue;
+  }
+  saved|=i?2:1;
+  if(path&&cap&&!path[0])snprintf(path,cap,"%s",dest);
+ }
+ return saved;
 }

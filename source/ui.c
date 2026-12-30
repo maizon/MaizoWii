@@ -13,7 +13,7 @@
 
 static unsigned ink=0xfff7f8fau,muted=0xffabbac5u,base=0xff10151au;
 static unsigned surface=0xff202b31u,card=0xff27333au,accent=0xff82afb2u;
-static int modern_typography;
+static int modern_typography;static float text_scale=1.0f;
 static unsigned mix_rgb(unsigned a,unsigned b,unsigned strength);
 static void quad(float x,float y,float w,float h,unsigned a,unsigned b){
  maizo_video_rect(x,y,w,h,a,b);
@@ -166,6 +166,7 @@ static void clipped_fit(float x,float y,const char*s,float z,
  modern_txt(x,y,buf,z,col,96,bold);
 }
 static void txt(float x,float y,const char *s,float scale,unsigned col,int max){
+ if(scale<1.0f)scale*=text_scale; /* AC-06 large text for small labels */
  if(modern_typography){modern_txt(x,y,s,scale,col,max,0);return;}
  for(int n=0;s&&*s&&n<max;s++,n++){
   unsigned char ch=(unsigned char)*s;
@@ -223,6 +224,7 @@ static void panel(float x,float y,float w,float h,unsigned fill){
  * already eased) and focus_dir. No allocation, no timers, and the
  * same maths on GX and VI so both renderers move identically. */
 static unsigned anim_frame;
+static int motion_reduced; /* AC-07 calm mode */
 static float focus_anim=1.0f;
 static int focus_dir=1;
 static float page_anim=1.0f;
@@ -232,6 +234,7 @@ static float ease_out_cubic(float t){
  float u=1.0f-t;return 1.0f-u*u*u;
 }
 static void motion_update(const State*u){
+ if(motion_reduced){anim_frame=(unsigned)u->frame;focus_anim=1.0f;page_anim=1.0f;return;}
  anim_frame=(unsigned)u->frame;
  static int last_focus_key=-1;static unsigned focus_since;
  static int last_page=-1;static unsigned page_since;
@@ -251,6 +254,7 @@ static void motion_update(const State*u){
  * long list), rows slide in from the travel direction instead of
  * teleporting. Returns a y offset to add to row positions. */
 static float scroll_slide(const State*u,int value){
+ if(motion_reduced)return 0;
  static int last_value=-100000,last_page=-1,dir=1;
  static unsigned since;
  if((int)u->page!=last_page){last_page=(int)u->page;last_value=value;}
@@ -261,6 +265,7 @@ static float scroll_slide(const State*u,int value){
  return (1.0f-t)*16.0f*(float)dir;
 }
 static unsigned focus_pulse(unsigned frame){
+ if(motion_reduced)return 0;
  /* Slow breathing glow, ~2.4 s period at 60 Hz. */
  float v=0.5f+0.5f*sinf((float)frame*0.043f);
  return (unsigned)(v*46.0f);
@@ -330,6 +335,7 @@ static void cover_reflection(const Game*g,float x,float y,float w){
  maizo_video_rect_alpha(x,y,w,1,accent,90);
 }
 static void backdrop_orbs(unsigned frame,unsigned tint){
+ if(motion_reduced)frame=0; /* static orbs, no particles/sweep drift */
  /* Big soft colour orbs + rising dust particles: the dynamic
   * wallpaper feel of current-gen dashboards, at Wii cost. */
  int drift=(int)(sinf((float)frame*0.006f)*18.0f);
@@ -337,6 +343,7 @@ static void backdrop_orbs(unsigned frame,unsigned tint){
  disc_alpha(548+drift,86,74,mix_rgb(tint,accent,90),22);
  disc_alpha(66-drift,404,96,mix_rgb(tint,0xff0a2e1au,70),18);
  disc_alpha(66-drift,404,56,accent,14);
+ if(motion_reduced)return; /* no particles, no sweep */
  for(unsigned i=0;i<26;i++){
   unsigned seed=i*2654435761u;
   float px=(float)((seed>>8)%620u)+10.0f+
@@ -723,6 +730,14 @@ static void footer(const State*u,const Config*c){
   }else if(u->page==PAGE_COVERS){
    modern_hint(35,"B","INTERROMPER",21);
    modern_hint(190,"A","VOLTAR",21);
+  }else if(u->page==PAGE_REMAP){
+   modern_hint(25,"UP/DN","SELECIONAR",39);
+   modern_hint(190,"A","CAPTURAR",21);
+   modern_hint(330,"B","VOLTAR",21);
+  }else if(u->page==PAGE_HID_WIZARD){
+   modern_hint(25,"A","CONFIRMAR",21);
+   modern_hint(190,"LEFT/RIGHT","VOLTAR/PULAR",79);
+   modern_hint(420,"B","CANCELAR",21);
   }else if(u->page==PAGE_CALIBRATION){
    modern_hint(25,"UP/DN","SELECIONAR",39);
    modern_hint(176,"LEFT/RIGHT","AJUSTAR",79);
@@ -1223,8 +1238,23 @@ static void shelf_dashboard(const State*u,const Library*l,const Config*c){
  else snprintf(fav_detail,sizeof(fav_detail),"Marque com Z na biblioteca");
  /* Focusable card shelf: DOWN from the games row lands here. */
  int card_focus=u->home_row==1?u->home_card:-1;
+ /* UI-10 shelf: card shows the 3 newest recents, A launches newest. */
+ char recent_detail[96];
+ if(recent){
+  const Game*top[3]={0};int nt=0;
+  for(int i=0;i<l->count;i++){const Game*it=&l->games[i];
+   if(!it->recent_rank)continue;
+   int pos=nt<3?nt++:2;
+   if(nt==3&&it->recent_rank>=top[2]->recent_rank)continue;
+   while(pos>0&&top[pos-1]&&it->recent_rank<top[pos-1]->recent_rank){top[pos]=top[pos-1];pos--;}
+   top[pos]=it;
+  }
+  snprintf(recent_detail,sizeof(recent_detail),"%s%s%s%s%s",
+   top[0]?top[0]->name:"",top[1]?" · ":"",top[1]?top[1]->name:"",
+   top[2]?" · ":"",top[2]?top[2]->name:"");
+ }else snprintf(recent_detail,sizeof(recent_detail),"Nenhum jogo ainda");
  xbox_card_focused(recent,28,"R","Continuar jogando",
-           recent?recent->name:"Nenhum jogo ainda",accent,card_focus==0);
+           recent_detail,accent,card_focus==0);
  xbox_card_focused(favorite,177,"F","Favoritos",fav_detail,accent,card_focus==1);
  xbox_card_focused(g,326,"Y","Meus jogos e apps","Biblioteca completa",accent,card_focus==2);
  xbox_card_focused(NULL,475,"S","Configuracoes","Guide / opcoes",accent,card_focus==3);
@@ -1393,6 +1423,13 @@ static void detail(const State*u,const Library*l,const Config*c){
     "BIOS PS1: AUSENTE - COLOQUE SCPH1001.BIN EM WIISXRX/BIOS (NAO DISTRIBUIMOS BIOS)",
     0.72f,ps1_bios_present()?muted:0xffe7ab89u,332,0);
  }
+ if(g->dup_of>=0&&g->dup_of<l->count){
+  /* CP-09: duplicate is visible, never hidden; primary copy path
+   * tells the user which file this one duplicates. */
+  char dup[96];
+  snprintf(dup,sizeof(dup),"DUPLICADO DE %s",l->games[g->dup_of].path);
+  clipped_fit(266,318,dup,0.72f,0xffe7ab89u,332,0);
+ }
  if(g->system!=SYSTEM_MEDIA&&(g->favorite||g->recent_rank)){
   char marks[72];
   snprintf(marks,sizeof(marks),"%s%s%s",
@@ -1501,7 +1538,112 @@ static void hid_page(const State*u){
   * or blames the frontend. XInput-only pads, generic Bluetooth and
   * receivers needing special init have no USB HID path here. */
  label(48,404,"NAO FUNCIONA: XINPUT SEM HID, BLUETOOTH GENERICO, RECEPTOR ESPECIAL",0.80f,0xffe2a68au);
- label(48,424,"B OU START PARA VOLTAR",0.88f,muted);
+ /* IN-08/IN-14 entry points: three focusable chips under the panel. */
+ {static const char*rows[3]={"REMAPEAR BOTOES","PERFIL HID ASSISTIDO","VOLTAR"};
+  static const float xs[3]={42,238,452};
+  static const float ws[3]={188,206,146};
+  for(int row=0;row<3;row++){
+   int sel=u->hid_row==row;
+   if(sel)glow_frame(xs[row],418,ws[row],22,accent,(unsigned)u->frame);
+   rounded_alpha(xs[row],418,ws[row],22,sel?accent:0xffd9ffe0u,sel?70:20);
+   rounded_alpha(xs[row]+1,419,ws[row]-2,20,0xff08130cu,170);
+   clipped(xs[row]+10,424,rows[row],0.66f,sel?ink:muted,24);
+  }
+ }
+}
+
+/* IN-08: capture screen. Each row shows target <- source action (the
+ * button that produces that action today). Scope row cycles
+ * global/system/game; support declaration is always visible. */
+static void remap_page(const State*u,const Library*l){
+ static const int actions[14]={
+  MZ_RA_UP,MZ_RA_DOWN,MZ_RA_LEFT,MZ_RA_RIGHT,MZ_RA_ACCEPT,MZ_RA_BACK,
+  MZ_RA_SEARCH,MZ_RA_DETAIL,MZ_RA_TAB_PREV,MZ_RA_TAB_NEXT,MZ_RA_SETTINGS,
+  MZ_RA_REFRESH,MZ_RA_PAGE_UP,MZ_RA_PAGE_DOWN
+ };
+ title_text(42,84,"REMAPEAR BOTOES",1.50f,ink);
+ char s[192];
+ const char*scope=u->remap_scope==MZ_REMAP_SCOPE_SYSTEM?"SISTEMA":
+                  u->remap_scope==MZ_REMAP_SCOPE_GAME?"JOGO":"GLOBAL";
+ if(u->remap_scope==MZ_REMAP_SCOPE_GAME&&
+    u->detail>=0&&u->detail<l->count)
+  snprintf(s,sizeof(s),"ESCOPO: JOGO - %.40s",l->games[u->detail].name);
+ else if(u->remap_scope==MZ_REMAP_SCOPE_SYSTEM)
+  snprintf(s,sizeof(s),"ESCOPO: SISTEMA - %s",system_title(u->system));
+ else snprintf(s,sizeof(s),"ESCOPO: %s",scope);
+ clipped(48,108,s,0.78f,accent,72);
+ panel(34,126,572,272,surface);
+ for(int row=0;row<17;row++){
+  int col=row<9?0:1;
+  int line=row<9?row:row-9;
+  float x=col?330:48,y=136+line*29;
+  int sel=u->remap_row==row;
+  if(sel){
+   glow_frame(x-4,y-3,262,25,accent,(unsigned)u->frame);
+   rounded_alpha(x-4,y-3,262,25,accent,46);
+  }
+  if(row==0)snprintf(s,sizeof(s),"< ESCOPO: %s >",scope);
+  else if(row==15)snprintf(s,sizeof(s),"RESTAURAR PADRAO DO ESCOPO");
+  else if(row==16)snprintf(s,sizeof(s),"VOLTAR");
+  else{
+   int target=actions[row-1];
+   snprintf(s,sizeof(s),"%s <- %s",mz_remap_action_label(target),
+            mz_remap_action_label(u->remap_edit.src[target]));
+  }
+  clipped(x,y,s,0.66f,sel?ink:muted,34);
+ }
+ if(u->remap_capturing){
+  glass(92,196,456,92,accent,210);
+  snprintf(s,sizeof(s),"APERTE O BOTAO PARA %s",
+           mz_remap_action_label(u->remap_target));
+  clipped(116,224,s,0.92f,ink,52);
+  clipped(116,252,"SOLTE TUDO ANTES. HOME OU 10S CANCELA.",0.68f,muted,56);
+ }
+ clipped(42,406,u->remap_msg,0.66f,accent,80);
+ clipped(42,424,mz_remap_support_text((int)u->system),0.60f,
+         0xffe2a68au,88);
+}
+/* IN-14: assisted profile wizard. The pad being profiled only feeds
+ * raw reports; another controller drives the steps. */
+static void wizard_page(const State*u){
+ title_text(42,84,"PERFIL HID ASSISTIDO",1.50f,ink);
+ HidDiagnostics d;input_hid_diagnostics(&d);
+ char s[192];
+ snprintf(s,sizeof(s),"USB %04X:%04X %s  RELATORIO %u BYTES  CAPTURADOS %d",
+  d.raw_vid?d.raw_vid:d.vid,d.raw_pid?d.raw_pid:d.pid,
+  d.raw_seq?"RECEBENDO":"AGUARDANDO",d.raw_len,
+  mz_wiz_captured_count(&u->wiz));
+ clipped(48,108,s,0.74f,accent,80);
+ panel(34,126,572,252,surface);
+ int step=u->wiz.step;
+ snprintf(s,sizeof(s),"PASSO %d DE %d",step>17?17:step,17);
+ clipped(48,142,s,0.72f,muted,40);
+ clipped(48,168,mz_wiz_step_label(step),1.02f,ink,64);
+ if(step==MZ_WIZ_BASELINE)
+  clipped(48,200,"SOLTE TUDO NO USB E APERTE A NO WIIMOTE/GC/TECLADO.",
+          0.72f,muted,76);
+ else if(step>=MZ_WIZ_DONE)
+  clipped(48,200,mz_wiz_can_save(&u->wiz)?
+   "A SALVA controllers/VID_PID.ini E RECONECTA O HID.":
+   "FALTAM BOTOES (A, B E 4 NO TOTAL): ESQUERDA VOLTA.",
+          0.72f,muted,76);
+ else
+  clipped(48,200,"APERTE SO ESSE BOTAO/EIXO NO USB E SOLTE.",
+          0.72f,muted,76);
+ clipped(48,232,u->wiz_msg,0.70f,accent,80);
+ clipped(48,272,"DIREITA PULA PASSO  ESQUERDA VOLTA  B CANCELA",
+         0.70f,muted,76);
+ clipped(48,300,"SO HID USB CLASSICO: XINPUT/VENDOR/BLUETOOTH NAO GERA PERFIL.",
+         0.66f,0xffe2a68au,84);
+ clipped(48,326,"EIXO INVERTIDO, FORA DO CENTRO OU 16 BITS E RECUSADO, NAO SALVO ERRADO.",
+         0.66f,0xffe2a68au,88);
+ clipped(48,352,"PERFIL VALE NO FRONTEND E NO MAIZOGAMECUBE (CONTROLLER.INI).",
+         0.66f,muted,84);
+ /* progress dots: one per capture step */
+ for(int i=1;i<=17;i++){
+  unsigned col=i<step?accent:i==step?ink:muted;
+  disc(58+i*30,404,i==step?7:5,col);
+ }
 }
 static void cover_pick_ui(const State*u,const Config*c){
  label(38,80,"CENTRAL DE CAPAS",1.55f,ink);
@@ -1584,7 +1726,23 @@ static void downloads_ui(void){
  clipped(38,364,d.message,0.96f,muted,70);
  label(38,417,d.active?"B INTERROMPER DOWNLOAD":"A OU B VOLTAR",1.0f,ink);
 }
+/* VD-06 test pattern (MIRA): safe-area border, centre cross, grid and
+ * circle so CRT overscan/geometry can be judged, not guessed. */
+static void calibration_pattern(const Config*c){
+ int ox=((int)c->video_x-50)*2,oy=((int)c->video_y-50)*2;
+ float x=8+ox,y=8+oy,w=624.0f*c->video_w/100.0f,h=464.0f*c->video_h/100.0f;
+ if(w>624)w=624;if(h>464)h=464;
+ maizo_video_rect_alpha(x,y,w,2,accent,200);maizo_video_rect_alpha(x,y+h-2,w,2,accent,200);
+ maizo_video_rect_alpha(x,y,2,h,accent,200);maizo_video_rect_alpha(x+w-2,y,2,h,accent,200);
+ for(int i=1;i<8;i++)maizo_video_rect_alpha(x+w*i/8,y,1,h,0xffd9ffe0u,36);
+ for(int i=1;i<6;i++)maizo_video_rect_alpha(x,y+h*i/6,w,1,0xffd9ffe0u,36);
+ maizo_video_rect_alpha(319,120,2,240,0xffeaffeeu,140);
+ maizo_video_rect_alpha(200,239,240,2,0xffeaffeeu,140);
+ for(int a=0;a<360;a+=6){float r=110.0f;int px=320+(int)(r*cosf(a*0.0174533f));int py=240+(int)(r*sinf(a*0.0174533f));maizo_video_rect_alpha(px,py,3,3,accent,170);}
+ clipped(16,16,"MIRA CRT: BORDA DEVE FICAR VISIVEL",0.6f,ink,48);
+}
 static void calibration_ui(const State*u,const Config*c){
+ calibration_pattern(c);
  label(38,83,"CALIBRACAO DE VIDEO CRT",1.56f,ink);
  clipped(38,111,"VI 704 EM GERAIS: MODULOS ADAPTADOS; NAO QUALQUER HOMEBREW",0.94f,muted,77);
  const char*names[]={"CENTRO HORIZONTAL","CENTRO VERTICAL","LARGURA / VI","ALTURA DO CONTEUDO","MODO VIDEO SO FRONTEND","RESTAURAR PADRAO","SALVAR E VOLTAR"};
@@ -1634,7 +1792,7 @@ static void guide_overlay(const State*u,const Library*l,const Config*c){
   c->video_backend?"GX":"VI");
  clipped(x+56,108,status,0.54f,muted,34);
  for(int row=0;row<MAIZO_MENU_COUNT;row++){
-  float y=132+row*27;
+  float y=128+row*25; /* 11 rows fit above the footer */
   int selected=u->menu_row==row;
   if(selected){
    glow_frame(x+12,y,w-24,24,accent,(unsigned)u->frame);
@@ -1728,7 +1886,7 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   * typography, glass panels and dynamic backdrop. Layouts only
   * change how the catalog is arranged, never the identity. */
  modern_typography=1;
- motion_update(u);
+ motion_reduced=c->reduce_motion>0;text_scale=c->reduce_motion>=2?1.25f:1.0f;motion_update(u);
  {HidDiagnostics d;input_hid_diagnostics(&d);hint_device=d.last_device;}
  accent=accents[c->theme%6];
  int graphite=c->theme==3,oled=c->theme==4,classic=c->theme==5;
@@ -1785,6 +1943,8 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
   guide_overlay(u,l,c);
   break;
  case PAGE_HID:hid_page(u);break;
+ case PAGE_REMAP:remap_page(u,l);break;
+ case PAGE_HID_WIZARD:wizard_page(u);break;
   case PAGE_COVER_PICK:cover_pick_ui(u,c);break;
   case PAGE_COVERS:downloads_ui();break;
  case PAGE_CALIBRATION:calibration_ui(u,c);break;

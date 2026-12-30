@@ -16,6 +16,7 @@
 #include <ogc/usb.h>
 #include "maizo_report.h"
 #include "maizo_multi.h"
+#include "maizo_remap.h"
 #include <malloc.h>
 #ifndef USB_CLASS_HID
 #define USB_CLASS_HID 3
@@ -54,6 +55,48 @@ static volatile int mh_dead=0,mh_running=0;
 static u32 mh_buttons[4]={0},mh_previous[4]={0},mh_frame=0;
 static int maizo_hid_power_held(int port){return port>=0&&port<4&&mh_power[port];}
 static int mh_enabled=1;
+/* IN-14 raw capture: last interrupt report verbatim, for the assisted
+ * profile wizard. mh_raw_only marks a device opened ONLY to capture
+ * (unknown HID-class pad with no profile/descriptor): its reports are
+ * never decoded into buttons, so it cannot drive menus by accident. */
+static volatile unsigned char mh_raw_report[64];
+static volatile unsigned mh_raw_len=0,mh_raw_seq=0;
+static volatile unsigned mh_raw_vid=0,mh_raw_pid=0;
+static int mh_raw_capture=0,mh_raw_only=0;
+/* IN-08 inside adapted modules: remap from the maizo-launch.txt record,
+ * applied to the HID PAD mask only. The frontend never loads it (it
+ * remaps the abstract mask itself); native Wiimote/Classic/GameCube
+ * handling in each module is not touched. Identity until loaded. */
+static MzRemap mh_launch_remap;
+static int mh_launch_remap_tried=0;
+static unsigned mh_launch_remap_next_try=0;
+static void mh_load_launch_remap(void){
+ if(mh_launch_remap_tried)return;
+ if(mh_frame<mh_launch_remap_next_try)return;
+ mz_remap_identity(&mh_launch_remap);
+#ifdef MAIZO_FRONTEND_KEYBOARD
+ mh_launch_remap_tried=1; /* frontend remaps itself, never from record */
+#else
+ static const char *const roots[2]={"usb","sd"};
+ for(int r=0;r<2;r++){
+  char path[96];
+  snprintf(path,sizeof(path),"%s:/maizo/maizo-launch.txt",roots[r]);
+  FILE *f=fopen(path,"rb");if(!f)continue;
+  char line[256];
+  int known=fgets(line,sizeof(line),f)&&
+            !strncmp(line,"MAIZO-LAUNCH/3",14);
+  while(known&&fgets(line,sizeof(line),f)){
+   if(!strncmp(line,"input_remap=",12)){
+    MzRemap parsed;
+    if(mz_remap_parse(line+12,&parsed))mh_launch_remap=parsed;
+   }
+  }
+  fclose(f);
+  if(known){mh_launch_remap_tried=1;return;}
+ }
+ mh_launch_remap_next_try=mh_frame+120; /* FAT may not be mounted yet */
+#endif
+}
 extern char loadedFile[1024];
 
 /* WiiMC media preference from the Maizo launch record.
@@ -84,6 +127,7 @@ static int mh_launch_file_matches(const char *record_file){
  return !strcmp(record_file,requested);
 }
 static void maizo_hid_configure_from_launch(void){
+ mh_load_launch_remap();
  static const char *const roots[2]={"usb","sd"};
  for(int r=0;r<2;r++){
   char path[96];
@@ -300,7 +344,7 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   mh_ay[chan]=-mh_x360_axis(d[9]);
   mh_rx[chan]=mh_x360_axis(d[11]);
   mh_ry[chan]=-mh_x360_axis(d[13]);
-  mh_report_buttons[chan]=mask;
+  mh_report_buttons[chan]=mz_remap_apply_pad(&mh_launch_remap,mask);
   return;
  }
  if(mh_auto_active){
@@ -322,7 +366,7 @@ static void mh_decode(const unsigned char*d,int chan,int size){
   if(st.right||st.x > 60)mask|=PAD_BUTTON_RIGHT;
   mh_ax[chan]=st.x;mh_ay[chan]=-st.y;
   mh_rx[chan]=st.rx;mh_ry[chan]=-st.ry;
-  mh_report_buttons[chan]=mask;
+  mh_report_buttons[chan]=mz_remap_apply_pad(&mh_launch_remap,mask);
   return;
  }
 
@@ -355,13 +399,29 @@ static void mh_decode(const unsigned char*d,int chan,int size){
  if(mh_ax[chan]< -60)mask|=PAD_BUTTON_LEFT;
  if(mh_ay[chan]>60)mask|=PAD_BUTTON_UP;
  if(mh_ay[chan]< -60)mask|=PAD_BUTTON_DOWN;
- mh_report_buttons[chan]=mask;
+ mh_report_buttons[chan]=mz_remap_apply_pad(&mh_launch_remap,mask);
 }
 static s32 mh_report_cb(s32 result,void *unused){
  (void)unused;
  if(!mh_running||mh_fd<0)return 0;
  if(result>=0){
   mh_report_count++;
+  {unsigned received=result>0?(unsigned)result:(unsigned)mh_len;
+   if(received>mh_len)received=mh_len;
+   unsigned copy=received>sizeof(mh_raw_report)?
+                 (unsigned)sizeof(mh_raw_report):received;
+   for(unsigned i=0;i<copy;i++)mh_raw_report[i]=mh_report[i];
+   mh_raw_len=copy;mh_raw_vid=mh_vid;mh_raw_pid=mh_pid;mh_raw_seq++;
+   if(mh_raw_only){
+    mh_live[0]=1;mh_report_buttons[0]=0;mh_power[0]=0;
+    mh_ax[0]=mh_ay[0]=mh_rx[0]=mh_ry[0]=0;
+    memset(mh_report,0,sizeof(mh_report));
+    if(USB_ReadIntrMsgAsync(mh_fd,mh_ep,mh_len,mh_report,mh_report_cb,NULL)<0){
+     mh_read_errors++;mh_dead=1;
+    }
+    return 0;
+   }
+  }
   if(mh_auto_active)mh_last_report_id=mh_auto.has_id?mh_report[0]:0;
   /* MultiIn modes are defined by Nintendont's actual packet convention,
    * not just the VID/PID of the adapter. Mode 3 carries multiple logical
@@ -428,8 +488,29 @@ static void mh_attach(void){
               !(known && it->bInterfaceClass==USB_CLASS_VENDOR_SPEC))
       continue;
      /* Do not mistake a keyboard/mouse for a controller. For devices
-      * without a controller.ini, require an actual gamepad HID descriptor. */
-     if(!known){
+      * without a controller.ini, require an actual gamepad HID descriptor.
+      * Exception (IN-14): while the profile wizard is armed, an unknown
+      * HID-class interface (never boot keyboard/mouse, never vendor
+      * class) may be opened raw-only so its reports can be captured. */
+     if(!known&&mh_raw_capture){
+      if(it->bInterfaceClass!=USB_CLASS_HID)continue;
+      if(it->bInterfaceSubClass==1&&
+         (it->bInterfaceProtocol==1||it->bInterfaceProtocol==2))continue;
+      /* Composite device: a real gamepad descriptor still wins over
+       * raw-only capture of an earlier non-gamepad HID interface. */
+      u8 descriptor[512] ATTRIBUTE_ALIGN(32);
+      usb_hiddesc hid;
+      memset(&hid,0,sizeof(hid));
+      if(USB_GetHIDDescriptor(fd,it->bInterfaceNumber,&hid,sizeof(hid))>=0){
+       int size=hid.descr[0].wDescriptorLength;
+       if(hid.descr[0].bDescriptorType==USB_DT_REPORT&&
+          size>0&&size<=(int)sizeof(descriptor)&&
+          USB_GetGenericDescriptor(fd,USB_DT_REPORT,0,it->bInterfaceNumber,
+                                   descriptor,(u32)size)>=0&&
+          mzr_parse(descriptor,(size_t)size,&mh_auto))
+        mh_auto_active=1;
+      }
+     }else if(!known){
       u8 descriptor[512] ATTRIBUTE_ALIGN(32);
       usb_hiddesc hid;
       memset(&hid,0,sizeof(hid));
@@ -453,6 +534,7 @@ static void mh_attach(void){
        if(x360&&(packet<20||packet>64))continue;
        mh_ep=e->bEndpointAddress;mh_len=(u8)packet;
        if(known&&mh_len<7)continue;
+       if(mh_raw_capture&&!known&&(packet<4||packet>64))continue;
        ok=1;break;
       }
      }
@@ -462,14 +544,15 @@ static void mh_attach(void){
   }
   /* Nintendont MultiIn=4 needs <=32 byte reports; no guessing on
    * larger packets which would overlap its 32-byte logical pad slots. */
-  if(!known && !mh_auto_active)ok=0;
+  if(!known && !mh_auto_active && !mh_raw_capture)ok=0;
   if(known&&mh_profile.multiin==4 &&
      (mh_len>32 || mh_profile.multivalue<1 || mh_profile.multivalue>4))ok=0;
   if(known&&mh_profile.multiin==3 &&
      (mh_profile.multivalue<1 || mh_profile.multivalue>mh_len))ok=0;
   if(!ok){mh_auto_active=0;USB_CloseDevice(&fd);continue;}
   mh_fd=fd;mh_device_id=list[i].device_id;mh_vid=list[i].vid;mh_pid=list[i].pid;mh_dead=0;
-  mh_profile_source=known?1:(mh_auto_active?2:0);
+  mh_raw_only=mh_raw_capture&&!known&&!mh_auto_active;
+  mh_profile_source=known?1:(mh_auto_active?2:(mh_raw_only?3:0));
   for(int j=0;j<4;j++){mh_live[j]=0;mh_report_buttons[j]=0;mh_power[j]=0;
    mh_buttons[j]=0;mh_previous[j]=0;}
   if(USB_ReadIntrMsgAsync(fd,mh_ep,mh_len,mh_report,mh_report_cb,NULL)<0){
@@ -611,8 +694,45 @@ static unsigned maizo_kbd_pop(void){ /* usage|shift<<8, 0 = empty */
  * A successful attach or a disconnect resets the interval, so replug
  * after a real session is retried immediately. */
 static unsigned mh_attach_wait=0,mh_attach_interval=120;
+/* IN-14 wizard controls (frontend only; adapted modules never arm). */
+static void maizo_hid_force_reattach(void) __attribute__((unused));
+static void maizo_hid_force_reattach(void){
+ if(mh_fd>=0){
+  s32 fd=mh_fd;mh_fd=-1;
+  for(int i=0;i<4;i++){mh_live[i]=0;mh_report_buttons[i]=0;mh_power[i]=0;
+   mh_buttons[i]=mh_previous[i]=0;}
+  USB_CloseDevice(&fd);
+ }
+ mh_auto_active=0;mh_raw_only=0;mh_dead=0;
+ mh_attach_wait=0;mh_attach_interval=120;
+}
+static void maizo_hid_raw_capture_arm(int armed) __attribute__((unused));
+static void maizo_hid_raw_capture_arm(int armed){
+ mh_raw_capture=!!armed;
+ if(armed&&mh_fd<0)mh_attach_wait=0; /* scan now, not after backoff */
+ if(!armed&&mh_raw_only)maizo_hid_force_reattach();
+}
+static int maizo_hid_raw_snapshot(unsigned char*buf,size_t cap,int*len,
+                                  unsigned*vid,unsigned*pid,unsigned*seq)
+ __attribute__((unused));
+static int maizo_hid_raw_snapshot(unsigned char*buf,size_t cap,int*len,
+                                  unsigned*vid,unsigned*pid,unsigned*seq){
+ if(!buf||cap<mh_raw_len||!mh_raw_seq||mh_fd<0)return 0;
+ unsigned before=mh_raw_seq;
+ for(unsigned i=0;i<mh_raw_len;i++)buf[i]=mh_raw_report[i];
+ if(mh_raw_seq!=before){ /* report landed mid-copy: take the new one */
+  before=mh_raw_seq;
+  for(unsigned i=0;i<mh_raw_len;i++)buf[i]=mh_raw_report[i];
+ }
+ if(len)*len=(int)mh_raw_len;
+ if(vid)*vid=mh_raw_vid;
+ if(pid)*pid=mh_raw_pid;
+ if(seq)*seq=before;
+ return 1;
+}
 static void maizo_hid_tick(void){
  static int initialized=0;mh_frame++;
+ mh_load_launch_remap();
  if(!mh_enabled){
   for(int i=0;i<4;i++){mh_previous[i]=mh_buttons[i];mh_buttons[i]=0;}
   return;
@@ -622,7 +742,7 @@ static void maizo_hid_tick(void){
   s32 fd=mh_fd;mh_fd=-1;mh_dead=0;
   for(int i=0;i<4;i++){mh_live[i]=0;mh_report_buttons[i]=0;}
   USB_CloseDevice(&fd);
-  mh_auto_active=0;
+  mh_auto_active=0;mh_raw_only=0;
   mh_attach_wait=0;mh_attach_interval=120;
  }
  for(int i=0;i<4;i++){
@@ -684,7 +804,7 @@ static void maizo_hid_shutdown(void){
   mh_buttons[i]=mh_previous[i]=0;
  }
  if(fd>=0)USB_CloseDevice(&fd);
- mh_auto_active=0;
+ mh_auto_active=0;mh_raw_only=0;mh_raw_capture=0;
  if(was_running)USB_Deinitialize();
 }
 

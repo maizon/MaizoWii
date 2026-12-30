@@ -415,6 +415,16 @@ static void save_launch_record(const Game*g,const Config*c,const char*exe) {
  }
  if(g->system==SYSTEM_MEDIA)
   fprintf(f,"media_hid=%u\n",c->media_player?0u:1u);
+ /* IN-08: effective remap (game > system > global) for adapted
+  * modules. Only their USB HID shim reads it; Wii/GC/HB modules and
+  * native Wiimote/Classic/GameCube handling do not (declared in UI). */
+ {MzRemap effective;int scope=0;char remap_text[64];
+  config_remap_effective(c,g->system,1,&effective,&scope);
+  if(mz_remap_serialize(&effective,remap_text,sizeof(remap_text)))
+   fprintf(f,"input_remap=%s\ninput_remap_scope=%s\n",remap_text,
+    scope==MZ_REMAP_SCOPE_GAME?"game":scope==MZ_REMAP_SCOPE_SYSTEM?
+    "system":scope==MZ_REMAP_SCOPE_GLOBAL?"global":"identity");
+ }
  fclose(f);
 }
 /* MEM2 bootstrap: do not copy target DOL sections over the running frontend.

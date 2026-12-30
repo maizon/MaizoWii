@@ -34,7 +34,7 @@ class CandidateContracts(unittest.TestCase):
         for marker in ("https://art.gametdb.com", "https://thumbnails.libretro.com",
                        "curl_multi_perform", "curl_multi_remove_handle",
                        "CURLOPT_SSL_VERIFYHOST,2L", "provider_url(",
-                       "received.length>=8", "save_png_as_gxt",
+                       "maizo_dl_png_ok(received.bytes,received.length", "save_png_as_gxt",
                        "failed_indices", "chosen_art", "chosen_region"):
             self.assertIn(marker,dl)
         self.assertNotIn("fetch_png(",dl)

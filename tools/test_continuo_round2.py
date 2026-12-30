@@ -9,9 +9,12 @@ class ContinuoRound2(unittest.TestCase):
         self.assertIn("library_sort_mode==4", read("source/library.c"))
         self.assertIn("c->sort_mode=val%5", read("source/config.c"))
     def test_hb_author_version_from_meta(self):
+        # ES-14: meta parsing moved to the bounded safe_parse module.
         lib = read("source/library.c")
-        self.assertIn("<author>", lib)
-        self.assertIn("<version>", lib)
+        self.assertIn("maizo_parse_meta_xml", lib)
+        parser = read("source/safe_parse.c")
+        self.assertIn('"author"', parser)
+        self.assertIn('"version"', parser)
     def test_ps1_bios_detected_and_declared(self):
         self.assertIn("ps1_bios_present", read("include/app.h"))
         self.assertIn("scph", read("source/launch.c").lower())

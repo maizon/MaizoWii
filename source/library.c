@@ -2,6 +2,8 @@
 #include "wii_id.h"
 #include "game_identity.h"
 #include "text_fold.h"
+#include "library_index.h"
+#include "safe_parse.h"
 #include <stdio.h>
 #include <dirent.h>
 #include <sys/stat.h>
@@ -10,7 +12,13 @@
 #include <stdlib.h>
 #include <ctype.h>
 typedef struct { DIR *fd;char path[MAIZO_PATH]; } Dir;
-typedef struct { Dir dirs[MAIZO_DEPTH]; } Work;
+static unsigned view_generation=0; /* bumped when scan (re)orders games */
+typedef struct { Dir dirs[MAIZO_DEPTH];
+ /* CP-07: preloaded index entries occupy games[0..preloaded);
+  * seen[] marks the ones the live scan confirmed still exist. */
+ unsigned char seen[MAIZO_MAX_GAMES];
+ int preloaded,meta_loaded,usb_scanned,sd_scanned;
+} Work;
 static const struct { System system;const char *path; } roots[]={
  {SYSTEM_WII,"usb:/wbfs"},{SYSTEM_WII,"sd:/wbfs"},{SYSTEM_WII,"usb:/roms/wii"},{SYSTEM_WII,"sd:/roms/wii"},
  {SYSTEM_GC,"usb:/games"},{SYSTEM_GC,"sd:/games"},{SYSTEM_GC,"usb:/roms/gamecube"},{SYSTEM_GC,"sd:/roms/gamecube"},
@@ -169,8 +177,9 @@ static unsigned cue_total_kb(const char*cue_path,unsigned sheet_kb){
  }
  fclose(f);return total;
 }
-static void insert(Library*l,System sys,const char*path,const char*filename,const char*parent,long long file_size) {
- if(l->count>=MAIZO_MAX_GAMES)return;
+static void fill_game(Library*l,Game*g,System sys,const char*path,const char*filename,const char*parent,long long file_size,long long mtime);
+static void insert(Library*l,System sys,const char*path,const char*filename,const char*parent,long long file_size,long long mtime) {
+ Work*w=(Work*)l->work;
  if(sys==SYSTEM_PS1&&ext(filename,".bin")){
   char p[MAIZO_PATH];snprintf(p,sizeof(p),"%s",path);
   char*d=strrchr(p,'.');
@@ -180,8 +189,28 @@ static void insert(Library*l,System sys,const char*path,const char*filename,cons
    if(f){fclose(f);return;}
   }
  }
- for(int i=0;i<l->count;i++)if(!strcasecmp(path,l->games[i].path))return;
- Game*g=&l->games[l->count++];memset(g,0,sizeof(*g));g->system=sys;
+ for(int i=0;i<l->count;i++)if(!strcasecmp(path,l->games[i].path)){
+  if(!w||w->seen[i])return; /* already confirmed this scan */
+  w->seen[i]=1;
+  Game*old=&l->games[i];
+  if(old->system==sys&&mz_index_fresh(old->scan_size,old->scan_mtime,
+                                      file_size,mtime)){
+   l->index_reused++;return; /* CP-07: no probe, no metadata */
+  }
+  l->index_changed++;
+  fill_game(l,old,sys,path,filename,parent,file_size,mtime);
+  return;
+ }
+ if(l->count>=MAIZO_MAX_GAMES)return;
+ if(w)w->seen[l->count]=1;
+ l->index_new++;
+ fill_game(l,&l->games[l->count++],sys,path,filename,parent,file_size,mtime);
+}
+static void fill_game(Library*l,Game*g,System sys,const char*path,const char*filename,const char*parent,long long file_size,long long mtime) {
+ Work*w=(Work*)l->work;
+ if(w&&!w->meta_loaded){metadata_begin();w->meta_loaded=1;}
+ memset(g,0,sizeof(*g));g->system=sys;g->dup_of=-1;
+ g->scan_size=file_size;g->scan_mtime=mtime;
  snprintf(g->path,sizeof(g->path),"%s",path);
  const char*n=sys==SYSTEM_HB?parent:(!strcasecmp(filename,"game.iso")||!strcasecmp(filename,"disc2.iso"))?parent:filename;
  snprintf(g->name,sizeof(g->name),"%s",n);
@@ -202,44 +231,32 @@ static void insert(Library*l,System sys,const char*path,const char*filename,cons
      snprintf(slash+1,(size_t)(meta+sizeof(meta)-(slash+1)),"meta.xml");
      FILE *fp=fopen(meta,"rb");
      if(fp){
-      char xml[4097];size_t got=fread(xml,1,sizeof(xml)-1,fp);fclose(fp);xml[got]=0;
-      char *start=strstr(xml,"<name>"),*end=start?strstr(start+6,"</name>"):NULL;
-      if(start&&end&&end>start+6){
-       size_t len=(size_t)(end-(start+6));
-       if(len<sizeof(g->name)){memcpy(g->name,start+6,len);g->name[len]=0;}
+      char xml[4097];size_t got=fread(xml,1,sizeof(xml)-1,fp);fclose(fp);
+      /* ES-14: bounded meta.xml parser (entities decoded, malformed
+       * fields dropped). Author/version complete HB identity (HB-02);
+       * <coder> is the tag Homebrew Channel actually writes. */
+      MaizoMeta parsed;
+      maizo_parse_meta_xml(xml,got,&parsed);
+      if(parsed.name[0])
+       snprintf(g->name,sizeof(g->name),"%s",parsed.name);
+      {char extra[96]={0};
+       if(parsed.author[0]&&parsed.version[0])
+        snprintf(extra,sizeof(extra),"%.40s \xc2\xb7 %.40s",
+                 parsed.author,parsed.version);
+       else if(parsed.author[0])
+        snprintf(extra,sizeof(extra),"%.40s",parsed.author);
+       else if(parsed.version[0])
+        snprintf(extra,sizeof(extra),"%.40s",parsed.version);
+       if(extra[0])snprintf(g->description,sizeof(g->description),
+                            "%s",extra);
       }
-      /* Parse optional Homebrew Channel description only during indexing. */
-      /* Author/version complete the HB identity (HB-02). */
-      {char extra[96]={0};size_t used=0;
-       const char*tags[2]={"<author>","<version>"};
-       for(int ti=0;ti<2;ti++){
-        char*ts=strstr(xml,tags[ti]);
-        char*te=ts?strstr(ts,ti?"</version>":"</author>"):NULL;
-        if(ts&&te&&te>ts+(ti?9:8)){
-         size_t len=(size_t)(te-(ts+(ti?9:8)));
-         if(len>40)len=40;
-         int w=snprintf(extra+used,sizeof(extra)-used,"%s%.*s",
-                        used?" · ":"",(int)len,ts+(ti?9:8));
-         if(w>0)used+=(size_t)w<sizeof(extra)-used?(size_t)w:sizeof(extra)-used-1;
-        }
-       }
-       if(extra[0])snprintf(g->description,sizeof(g->description),"%s",extra);
-      }
-      start=strstr(xml,"<short_description>");
-      end=start?strstr(start+19,"</short_description>"):NULL;
-      if(start&&end&&end>start+19){
-       const char *value=start+19;
-       while(value<end&&(*value==' '||*value=='\n'||*value=='\r'||*value=='\t'))value++;
-       size_t len=(size_t)(end-value);
+      if(parsed.short_description[0]){
        size_t used=strlen(g->description);
        if(used&&used+3<sizeof(g->description)){
         memcpy(g->description+used," - ",3);used+=3;
        }
-       if(len>=sizeof(g->description)-used)len=sizeof(g->description)-used-1;
-       memcpy(g->description+used,value,len);g->description[used+len]=0;
-       for(size_t j=0;j<len;j++)
-        if(g->description[j]=='\n'||g->description[j]=='\r'||g->description[j]=='\t')
-         g->description[j]=' ';
+       snprintf(g->description+used,sizeof(g->description)-used,
+                "%s",parsed.short_description);
       }
      }
     }
@@ -310,14 +327,173 @@ void library_resort(Library*l){
   qsort(l->games,l->count,sizeof(Game),sort_games);
 }
 void library_end(Library*l){metadata_end();Work*w=(Work*)l->work;if(w){for(int i=0;i<l->depth;i++)if(w->dirs[i].fd)closedir(w->dirs[i].fd);free(w);}l->work=NULL;l->depth=0;l->scanning=0;}
-void library_begin(Library*l){library_end(l);metadata_begin();memset(l,0,sizeof(*l));l->work=calloc(1,sizeof(Work));l->scanning=l->work!=NULL;snprintf(l->status,sizeof(l->status),"Procurando arquivos...");}
+/* CP-07 persisted index: usb:/maizo/library-index.tsv (sd fallback).
+ * Header carries entry count + FNV checksum of the payload; any
+ * mismatch (truncated write, hand edit, old format) rejects the
+ * whole file and the scan simply probes everything, as before. */
+static int index_load(Library*l,Work*w){
+ static const char*paths[2]={"usb:/maizo/library-index.tsv",
+                             "sd:/maizo/library-index.tsv"};
+ for(int d=0;d<2;d++){
+  FILE*f=fopen(paths[d],"rb");if(!f)continue;
+  char line[1400];
+  int want=-1;unsigned want_sum=0;
+  if(!fgets(line,sizeof(line),f)||
+     sscanf(line,"MZIDX1 %d %x",&want,&want_sum)!=2||want<0){
+   fclose(f);continue;
+  }
+  /* Pass 1: verify count+checksum before trusting any entry. */
+  unsigned sum=2166136261u;int lines=0,ok=1;
+  long payload=ftell(f);
+  while(fgets(line,sizeof(line),f)){
+   size_t len=strlen(line);
+   if(!len||line[len-1]!='\n'){ok=0;break;} /* truncated tail */
+   sum=mz_index_checksum_update(sum,line,len);
+   lines++;
+  }
+  if(!ok||lines!=want||sum!=want_sum){fclose(f);continue;}
+  if(fseek(f,payload,SEEK_SET)){fclose(f);continue;}
+  int loaded=0;
+  while(loaded<MAIZO_MAX_GAMES&&fgets(line,sizeof(line),f)){
+   MzIndexEntry e;
+   if(!mz_index_parse_line(line,&e))continue;
+   Game*g=&l->games[loaded];memset(g,0,sizeof(*g));
+   g->system=(System)e.system;g->dup_of=-1;
+   snprintf(g->path,sizeof(g->path),"%s",e.path);
+   snprintf(g->name,sizeof(g->name),"%s",e.name);
+   snprintf(g->id,sizeof(g->id),"%s",e.id);
+   snprintf(g->product_code,sizeof(g->product_code),"%s",e.product_code);
+   snprintf(g->region,sizeof(g->region),"%s",e.region);
+   snprintf(g->description,sizeof(g->description),"%s",e.description);
+   snprintf(g->lookup_title,sizeof(g->lookup_title),"%s",e.lookup_title);
+   g->year=e.year;g->size_kb=e.size_kb;
+   g->scan_size=e.file_size;g->scan_mtime=e.mtime;
+   loaded++;
+  }
+  fclose(f);
+  l->count=loaded;w->preloaded=loaded;
+  return loaded;
+ }
+ return 0;
+}
+static void game_to_entry(const Game*g,MzIndexEntry*e){
+ memset(e,0,sizeof(*e));e->system=(int)g->system;
+ snprintf(e->path,sizeof(e->path),"%s",g->path);
+ snprintf(e->name,sizeof(e->name),"%s",g->name);
+ snprintf(e->id,sizeof(e->id),"%s",g->id);
+ snprintf(e->product_code,sizeof(e->product_code),"%s",g->product_code);
+ snprintf(e->region,sizeof(e->region),"%s",g->region);
+ snprintf(e->description,sizeof(e->description),"%s",g->description);
+ snprintf(e->lookup_title,sizeof(e->lookup_title),"%s",g->lookup_title);
+ e->year=g->year;e->size_kb=g->size_kb;
+ e->file_size=g->scan_size;e->mtime=g->scan_mtime;
+}
+static void index_save(Library*l,Work*w){
+ /* Save on a device that was actually scanned this run; writing a
+  * partial list over the only index of an absent device would
+  * erase its entries. */
+ const char*dev=w->usb_scanned?"usb":w->sd_scanned?"sd":NULL;
+ if(!dev)return;
+ char dir[64],tmp[96],dest[96],bak[96];
+ snprintf(dir,sizeof(dir),"%s:/maizo",dev);mkdir(dir,0777);
+ snprintf(tmp,sizeof(tmp),"%s:/maizo/library-index.tmp",dev);
+ snprintf(dest,sizeof(dest),"%s:/maizo/library-index.tsv",dev);
+ snprintf(bak,sizeof(bak),"%s:/maizo/library-index.bak",dev);
+ /* Deterministic formatting: checksum pass, then write pass. */
+ unsigned sum=2166136261u;int count=0;char line[1400];
+ for(int i=0;i<l->count;i++){
+  MzIndexEntry e;game_to_entry(&l->games[i],&e);
+  int n=mz_index_format_line(&e,line,sizeof(line));
+  if(n<=0)continue;
+  sum=mz_index_checksum_update(sum,line,(size_t)n);
+  count++;
+ }
+ FILE*f=fopen(tmp,"wb");if(!f)return;
+ int ok=fprintf(f,"MZIDX1 %d %08x\n",count,sum)>=0;
+ for(int i=0;ok&&i<l->count;i++){
+  MzIndexEntry e;game_to_entry(&l->games[i],&e);
+  int n=mz_index_format_line(&e,line,sizeof(line));
+  if(n>0&&fwrite(line,1,(size_t)n,f)!=(size_t)n)ok=0;
+ }
+ if(fclose(f))ok=0;
+ if(!ok){remove(tmp);return;}
+ /* Same bak-dance as config.c commit_file: FAT rename over an
+  * existing file is not reliable. */
+ remove(bak);
+ if(rename(dest,bak)!=0){ /* no previous index: fine */ }
+ if(rename(tmp,dest)==0)remove(bak);
+ else{rename(bak,dest);remove(tmp);}
+}
+static void mark_duplicates(Library*l){
+ static MzDupRef refs[MAIZO_MAX_GAMES];
+ static int dup_of[MAIZO_MAX_GAMES];
+ for(int i=0;i<l->count;i++){
+  refs[i].system=(int)l->games[i].system;
+  refs[i].id=l->games[i].id;refs[i].name=l->games[i].name;
+  refs[i].path=l->games[i].path;refs[i].size_kb=l->games[i].size_kb;
+ }
+ l->dup_count=mz_dup_mark(refs,l->count,dup_of);
+ for(int i=0;i<l->count;i++)l->games[i].dup_of=dup_of[i];
+}
+static void finish_scan(Library*l,int cancelled){
+ Work*w=(Work*)l->work;
+ l->scanning=0;l->scan_cancelled=cancelled;view_generation++;
+ if(w)for(int i=0;i<l->depth;i++)if(w->dirs[i].fd)closedir(w->dirs[i].fd);
+ l->depth=0;
+ if(!cancelled&&w){
+  /* Only a complete scan may drop preloaded entries whose files
+   * vanished; a cancelled scan keeps the partial list honest. */
+  int kept=0;
+  for(int i=0;i<l->count;i++){
+   if(i<w->preloaded&&!w->seen[i]){l->index_removed++;continue;}
+   if(kept!=i)l->games[kept]=l->games[i];
+   kept++;
+  }
+  l->count=kept;
+ }
+ favorites_load(l);recents_load(l);
+ qsort(l->games,l->count,sizeof(Game),sort_games);
+ metadata_end();
+ mark_duplicates(l); /* after sort: dup_of indexes the final order */
+ if(cancelled)
+  snprintf(l->status,sizeof(l->status),
+   "Indexacao cancelada: %d arquivos (lista parcial, nada apagado)",
+   l->count);
+ else{
+  if(w)index_save(l,w);
+  snprintf(l->status,sizeof(l->status),
+   "%d arquivos (%d reaproveitados, %d novos, %d alterados, %d removidos, %d duplicados)",
+   l->count,l->index_reused,l->index_new,l->index_changed,
+   l->index_removed,l->dup_count);
+ }
+ free(l->work);l->work=NULL;
+}
+void library_cancel(Library*l){
+ if(l&&l->scanning&&l->work)finish_scan(l,1);
+}
+void library_begin(Library*l){
+ library_end(l);memset(l,0,sizeof(*l));view_generation++;
+ Work*w=(Work*)calloc(1,sizeof(Work));l->work=w;
+ l->scanning=w!=NULL;
+ if(w&&index_load(l,w)>0)
+  snprintf(l->status,sizeof(l->status),
+   "Indice anterior: %d arquivos, conferindo mudancas... (B cancela)",
+   l->count);
+ else snprintf(l->status,sizeof(l->status),"Procurando arquivos... (B cancela)");
+}
 static int open_root(Library*l){Work*w=(Work*)l->work;
- while(l->root<(int)(sizeof(roots)/sizeof(roots[0]))){int n=l->root++;DIR*d=opendir(roots[n].path);if(!d)continue;
+ int total=(int)(sizeof(roots)/sizeof(roots[0]));
+ while(l->root<total){int n=l->root++;DIR*d=opendir(roots[n].path);if(!d)continue;
+ if(!strncmp(roots[n].path,"usb:",4))w->usb_scanned=1;else w->sd_scanned=1;
  l->depth=1;w->dirs[0].fd=d;snprintf(w->dirs[0].path,sizeof(w->dirs[0].path),"%s",roots[n].path);
- snprintf(l->status,sizeof(l->status),"Lendo %s",roots[n].path);return 1;}return 0;}
+ /* Honest progress: folders done/total (mz_progress_percent),
+  * never a guessed time. */
+ snprintf(l->status,sizeof(l->status),"Lendo %s (%d/%d pastas, %d%%, %d jogos) - B cancela",
+  roots[n].path,n+1,total,mz_progress_percent(n+1,total),l->count);
+ return 1;}return 0;}
 void library_step(Library*l,int budget){if(!l->scanning||!l->work)return;Work*w=(Work*)l->work;
  while(budget-->0){
-  if(!l->depth){if(!open_root(l)){l->scanning=0;favorites_load(l);recents_load(l);qsort(l->games,l->count,sizeof(Game),sort_games);metadata_end();snprintf(l->status,sizeof(l->status),"%d arquivos encontrados",l->count);free(l->work);l->work=NULL;return;}continue;}
+  if(!l->depth){if(!open_root(l)){finish_scan(l,0);return;}continue;}
   Dir*top=&w->dirs[l->depth-1];struct dirent*d=readdir(top->fd);
   if(!d){closedir(top->fd);top->fd=NULL;l->depth--;continue;}
   if(d->d_name[0]=='.')continue;l->entries++;
@@ -325,7 +501,7 @@ void library_step(Library*l,int budget){if(!l->scanning||!l->work)return;Work*w=
   struct stat st;if(stat(full,&st))continue;
   if(S_ISDIR(st.st_mode)){if(l->depth==MAIZO_DEPTH)continue;DIR*sub=opendir(full);if(!sub)continue;Dir*child=&w->dirs[l->depth++];child->fd=sub;snprintf(child->path,sizeof(child->path),"%s",full);continue;}
   System sys=roots[l->root-1].system;
-  if(S_ISREG(st.st_mode)&&allowed(sys,d->d_name) && (sys!=SYSTEM_HB||l->depth==2)){const char*p=strrchr(top->path,'/');insert(l,sys,full,d->d_name,p?p+1:top->path,(long long)st.st_size);}
+  if(S_ISREG(st.st_mode)&&allowed(sys,d->d_name) && (sys!=SYSTEM_HB||l->depth==2)){const char*p=strrchr(top->path,'/');insert(l,sys,full,d->d_name,p?p+1:top->path,(long long)st.st_size,(long long)st.st_mtime);}
  }}
 /* Accent/punctuation-folded substring search: typing ACAO or
  * POKEMON on the A-Z keyboard finds "Ação"/"Pokémon" (UI-11). */
@@ -338,20 +514,22 @@ static int match(const char*s,const char*q){return maizo_text_match(s,q);}
  * O(1) lookups. Key includes count + favorite checksum so scan
  * growth and favorite toggles invalidate naturally. */
 static struct {
- const Library*lib;System sys;int fav,count,fav_sum,total;
+ const Library*lib;System sys;int fav,count,fav_sum,total;unsigned gen;
  char query[40];int index[MAIZO_MAX_GAMES];
 } view_cache={0};
 static const int*view_build(const Library*l,System sys,const char*q,int fav,int*total){
  if(!q)q="";
  int fav_sum=0;for(int i=0;i<l->count;i++)fav_sum+=l->games[i].favorite?(i+1):0;
- if(view_cache.lib==l&&view_cache.sys==sys&&view_cache.fav==fav&&
+ if(view_cache.lib==l&&view_cache.gen==view_generation&&
+    view_cache.sys==sys&&view_cache.fav==fav&&
     view_cache.count==l->count&&view_cache.fav_sum==fav_sum&&
     !strcmp(view_cache.query,q)){*total=view_cache.total;return view_cache.index;}
  int n=0;
  for(int i=0;i<l->count;i++){const Game*g=&l->games[i];
   if((sys>=SYSTEM_COUNT||g->system==sys)&&(!fav||g->favorite)&&match(g->name,q))
    view_cache.index[n++]=i;}
- view_cache.lib=l;view_cache.sys=sys;view_cache.fav=fav;
+ view_cache.lib=l;view_cache.gen=view_generation;
+ view_cache.sys=sys;view_cache.fav=fav;
  view_cache.count=l->count;view_cache.fav_sum=fav_sum;view_cache.total=n;
  snprintf(view_cache.query,sizeof(view_cache.query),"%s",q);
  *total=n;return view_cache.index;

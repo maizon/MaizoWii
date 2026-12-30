@@ -63,3 +63,11 @@ MultiIn=2 (porta em primeiro byte) e MultiIn=4 (relatorios separados,
 ate quatro portas logicas, no maximo 32 bytes cada), conforme convencao
 Nintendont. MultiIn=3 e outros formatos continuam limitados. Isto nao
 comprova compatibilidade USB HID 0810:0001 no Wii.
+
+## Criação assistida e remapeamento (IN-14/IN-08)
+
+O frontend cria este perfil pela tela **Diagnóstico de Controles →
+Perfil HID Assistido** (captura botões/eixos do relatório cru e salva
+`controllers/VID_PID.ini`), e remapeia botões por global/sistema/jogo
+na mesma tela. Matriz de onde cada módulo respeita ou não, e limites
+do assistente: `docs/REMAP_HID_ASSISTIDO.md`.
