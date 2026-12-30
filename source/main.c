@@ -4,6 +4,7 @@
 #include "video_sw.h"
 #include "i18n.h"
 #include "notice.h"
+#include "gc_saves.h"
 #include <gccore.h>
 #include <fat.h>
 #include <ogc/disc_io.h>
@@ -490,6 +491,118 @@ static int current_game_index(void){
  if(state.page==PAGE_DETAIL)return state.detail;
  return visible_idx(state.selected);
 }
+/* GC-05: backup/restore of the emulated memory card from the GC
+ * detail screen (UP = backup, DOWN twice = restore latest).
+ * Paths mirror the engine: <game device>:/saves/<name>.raw;
+ * backups live in <device>:/maizo/gc-saves-backup with a SHA-256
+ * manifest. The core (gc_saves.c) refuses corrupt cards and never
+ * overwrites a backup or the live card without a safety copy. */
+static int gc_save_paths(const Game*g,char*src,size_t src_cap,
+                         char*dir,size_t dir_cap,char*name,
+                         size_t name_cap){
+ if(!g||g->system!=SYSTEM_GC)return 0;
+ if(!mz_gc_save_name(g->id,(int)state.game_config.gc_mc_multi,
+                     name,name_cap))return 0;
+ const char*dev=!strncmp(g->path,"sd:",3)?"sd:":"usb:";
+ if(snprintf(src,src_cap,"%s/saves/%s",dev,name)>=(int)src_cap)
+  return 0;
+ if(snprintf(dir,dir_cap,"%s/maizo/gc-saves-backup",dev)>=
+    (int)dir_cap)return 0;
+ return 1;
+}
+static unsigned gc_backup_latest(const char*dir,const char*name,
+                                 char*hash_out){
+ char manifest[160];
+ snprintf(manifest,sizeof(manifest),"%s/manifest.tsv",dir);
+ FILE*f=fopen(manifest,"rb");
+ if(!f)return 0;
+ char line[512],entry[64],hash[65];
+ unsigned best=0,seq=0;unsigned long long size=0;
+ while(fgets(line,sizeof(line),f)){
+  if(mz_gc_manifest_parse(line,entry,sizeof(entry),&seq,&size,hash)&&
+     !strcmp(entry,name)&&seq>best){
+   best=seq;
+   if(hash_out)snprintf(hash_out,65,"%s",hash);
+  }
+ }
+ fclose(f);
+ return best;
+}
+static void gc_save_backup_action(void){
+ const Game*g=&library_state.games[state.detail];
+ char src[160],dir[128],name[32];
+ if(!gc_save_paths(g,src,sizeof(src),dir,sizeof(dir),
+                   name,sizeof(name))){
+  show_notice(MZ_NOTICE_WARNING,
+   "Save GC: sem ID do jogo, nao sei qual arquivo e o save.",
+   PAGE_DETAIL);return;
+ }
+ const char*dev=!strncmp(g->path,"sd:",3)?"sd:":"usb:";
+ char root[64];snprintf(root,sizeof(root),"%s/maizo",dev);
+ mkdir(root,0777);mkdir(dir,0777);
+ unsigned seq=gc_backup_latest(dir,name,NULL)+1;
+ char dst[224],hash[65];unsigned long long size=0;
+ /* core refuses to overwrite: skip taken sequence numbers */
+ for(int tries=0;tries<64;tries++,seq++){
+  char backup_name[96],candidate[224];
+  if(!mz_gc_backup_name(name,seq,backup_name,sizeof(backup_name)))
+   break;
+  snprintf(candidate,sizeof(candidate),"%s/%s",dir,backup_name);
+  struct stat st;
+  if(stat(candidate,&st)!=0)break;
+ }
+ if(mz_gc_save_backup(src,dir,seq,dst,sizeof(dst),hash,&size)){
+  char msg[224];
+  snprintf(msg,sizeof(msg),
+   "Backup do save GC feito: %s (%llu KB, hash conferido). "
+   "BAIXO duas vezes restaura o mais recente.",
+   name,size/1024);
+  show_notice(MZ_NOTICE_SUCCESS,msg,PAGE_DETAIL);
+ }else
+  show_notice(MZ_NOTICE_ERROR,
+   "Backup nao feito: save ausente ou memory card invalida/"
+   "corrompida. Nada foi alterado.",PAGE_DETAIL);
+}
+static void gc_save_restore_action(void){
+ const Game*g=&library_state.games[state.detail];
+ char src[160],dir[128],name[32],hash[65]="";
+ if(!gc_save_paths(g,src,sizeof(src),dir,sizeof(dir),
+                   name,sizeof(name))){
+  show_notice(MZ_NOTICE_WARNING,
+   "Save GC: sem ID do jogo, nao sei qual arquivo e o save.",
+   PAGE_DETAIL);return;
+ }
+ unsigned seq=gc_backup_latest(dir,name,hash);
+ if(!seq){
+  show_notice(MZ_NOTICE_WARNING,
+   "Nenhum backup deste save ainda. CIMA faz o primeiro backup.",
+   PAGE_DETAIL);return;
+ }
+ if(!state.gc_restore_armed){
+  state.gc_restore_armed=1;
+  char msg[224];
+  snprintf(msg,sizeof(msg),
+   "Restaurar o backup %u de %s? O save atual vira "
+   ".pre-restore. Volte e aperte BAIXO de novo para confirmar.",
+   seq,name);
+  show_notice(MZ_NOTICE_WARNING,msg,PAGE_DETAIL);
+  return;
+ }
+ state.gc_restore_armed=0;
+ char backup_name[96],backup[224],safety[224];
+ mz_gc_backup_name(name,seq,backup_name,sizeof(backup_name));
+ snprintf(backup,sizeof(backup),"%s/%s",dir,backup_name);
+ if(mz_gc_save_restore(backup,src,hash,safety,sizeof(safety))){
+  char msg[224];
+  snprintf(msg,sizeof(msg),
+   "Save GC restaurado do backup %u (hash conferido). "
+   "O save anterior ficou em .pre-restore.",seq);
+  show_notice(MZ_NOTICE_SUCCESS,msg,PAGE_DETAIL);
+ }else
+  show_notice(MZ_NOTICE_ERROR,
+   "Restauracao recusada: backup invalido ou hash nao confere. "
+   "O save atual nao foi tocado.",PAGE_DETAIL);
+}
 static void toggle_favorite(int idx){
  if(idx<0||idx>=library_state.count)return;
  library_state.games[idx].favorite=!library_state.games[idx].favorite;
@@ -870,7 +983,7 @@ static void handle(const Input*i){
  if(state.page==PAGE_COVER_PICK){
   if(i->back||i->settings){state.page=PAGE_SETTINGS;return;}
   if(i->up&&state.covers_row>0)state.covers_row--;
-  if(i->down&&state.covers_row<19)state.covers_row++;
+  if(i->down&&state.covers_row<20)state.covers_row++;
   if(i->accept||i->left||i->right){
    int row=state.covers_row,dir=i->left?-1:1;
    if(row<9)state.covers_mask^=(1u<<row);
@@ -902,7 +1015,12 @@ static void handle(const Input*i){
     state.covers_lock_state=
      idx>=0&&idx<library_state.count?
      cover_locked(&library_state.games[idx]):-1;
-   }else if(row==19){
+   }else if(row==19){ /* RD-12: offline e opt-in, persistido */
+    config.offline_mode=!config.offline_mode;
+    show_notice(MZ_NOTICE_SUCCESS,config.offline_mode?
+     "Modo offline ligado: nada sai do Wii; jogos e capas locais funcionam.":
+     "Modo offline desligado: download de capas liberado.",PAGE_COVER_PICK);
+   }else if(row==20){
     if(!state.covers_mask){
      show_notice(MZ_NOTICE_WARNING,"Selecione pelo menos um sistema.",PAGE_COVER_PICK);
     }else if(state.covers_mode==1&&state.covers_single>=0&&
@@ -914,13 +1032,14 @@ static void handle(const Input*i){
       "Arte local importada e travada (icon.png/poster).",PAGE_COVER_PICK);
     }else{
      maizo_cover_download_set_transport(config.cover_transport);
+     maizo_cover_download_set_offline(config.offline_mode);
      maizo_cover_download_custom(&library_state,state.covers_mask,state.covers_update,
        (int)config.cover_source,(int)config.cover_art,(int)config.cover_region,
        state.covers_mode,state.covers_single);
      state.page=PAGE_COVERS;
     }
    }
-   if((row>=12&&row<=14)||row==16)config_save(&config);
+   if((row>=12&&row<=14)||row==16||row==19)config_save(&config);
   }
   return;
  }
@@ -1150,6 +1269,17 @@ static void handle(const Input*i){
   return;
  }
  if(state.page==PAGE_DETAIL){
+  /* GC-05: UP backs up the emulated memory card, DOWN (twice)
+   * restores the latest verified backup. Other keys disarm. */
+  if(state.detail>=0&&state.detail<library_state.count&&
+     library_state.games[state.detail].system==SYSTEM_GC&&
+     (i->up||i->down)){
+   if(i->up){state.gc_restore_armed=0;gc_save_backup_action();}
+   else gc_save_restore_action();
+   return;
+  }
+  if(i->back||i->left||i->right||i->accept)
+   state.gc_restore_armed=0;
   if(i->back){state.page=PAGE_LIBRARY;return;}
   if(i->search||i->refresh){toggle_favorite(state.detail);return;}
   if(i->left||i->right){

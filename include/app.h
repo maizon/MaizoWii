@@ -17,11 +17,17 @@ typedef struct { System system; char path[MAIZO_PATH],name[112],id[8],descriptio
 char publisher[48],genre[32];unsigned players; /* CP-10 offline metadata, 0/empty = unknown */
 int dup_of; /* CP-09: primary copy index, -1 = primary/unique; never hidden */
 int hostile_error; /* ES-07: MzHostileReport.error when blocking, else 0 */
+unsigned cart_flags; /* MZ_CART_* ROM-header flags (GB SGB/GBC, GBA RTC) */
 long long scan_size,scan_mtime; /* CP-07 incremental index fingerprint */ } Game;
 typedef struct { Game games[MAIZO_MAX_GAMES];int count,scanning,root,depth,entries;char status[128];void *work;
 int index_reused,index_new,index_removed,index_changed,dup_count,scan_cancelled,hostile_bad; } Library;
-typedef struct { unsigned theme,layout,ui_sounds,cover_source,cover_art,cover_region,wii_ios,wii_usb_port,gc_memcard,gc_wide,gc_cheats,gc_skip_ipl,gc_video,gc_mc_multi,gc_native_si,gc_rem_limit,ps1_interpreter,ps1_frameskip,ps1_audio,media_volume,ps1_engine,ps1_native,ps1_video,ps1_aspect,ps1_deflicker,ps1_dither,ps1_fps,ps1_limit,gc_scale,gc_offset,video_x,video_y,video_w,video_h,media_player,media_autoboot,frontend_video_mode,video_backend,game_x240,game_x480,game_w240,game_w480;unsigned wiimc_opts[MAIZO_WIIMC_OPTION_COUNT],wiimc_apply,force_vi704;unsigned tv_global,tv_module[SYSTEM_COUNT];unsigned cover_transport;
+typedef struct { unsigned theme,layout,ui_sounds,cover_source,cover_art,cover_region,wii_ios,wii_usb_port,gc_memcard,gc_wide,gc_cheats,gc_skip_ipl,gc_video,gc_mc_multi,gc_native_si,gc_rem_limit,ps1_interpreter,ps1_frameskip,ps1_audio,media_volume,ps1_engine,ps1_native,ps1_video,ps1_aspect,ps1_deflicker,ps1_dither,ps1_fps,ps1_limit,gc_scale,gc_offset,video_x,video_y,video_w,video_h,media_player,media_autoboot,frontend_video_mode,video_backend,game_x240,game_x480,game_w240,game_w480;unsigned wiimc_opts[MAIZO_WIIMC_OPTION_COUNT],wiimc_apply,force_vi704;unsigned tv_global,tv_module[SYSTEM_COUNT];unsigned cover_transport;unsigned offline_mode; /* RD-12 */
 unsigned sort_mode,hide_empty_systems,reduce_motion,language,input_repeat_delay,input_repeat_rate,input_deadzone,ui_sound_volume;
+/* WI-04 per-game Wii options for GXGameSettings.cfg, encoded
+ * 0=inherit else loader value+1 (wii_game_options.h order:
+ * video,language,ocarina,return,aspect,deflicker). wii_opts_set
+ * is the per-game profile mask (runtime only, never global). */
+unsigned wii_video,wii_language,wii_ocarina,wii_return,wii_aspect,wii_deflicker,wii_opts_set;
 /* IN-08 remap layers: global + per-system (mask bit = layer present)
  * in settings.ini; per-game layer in the game profile file. */
 MzRemap remap_global,remap_system[SYSTEM_COUNT],remap_game;
@@ -29,6 +35,7 @@ unsigned remap_system_mask,remap_game_set; } Config;
 typedef struct { Page page;System system;int selected,scroll,home_selected[SYSTEM_COUNT],settings_row,calibration_row,detail,search_index,favorites,frame,settings_for_game;Page info_return,settings_return;int storage_usb,storage_sd,video_preview_frames,settings_global,in_system;unsigned covers_mask;int covers_row,covers_update,covers_mode,covers_single;
 int covers_total[SYSTEM_COUNT],covers_ready[SYSTEM_COUNT];int covers_lock_state; /* CP-14 cached: -1 sem jogo, 0 livre, 1 travada */int menu_row,menu_return_page,reset_armed,welcome_row;
 int home_row,home_card,search_global;int cache_clean_armed;
+int gc_restore_armed; /* GC-05: DOWN twice in GC detail restores */
 int hid_row,remap_row,remap_scope,remap_capturing,remap_target;
 MzRemap remap_edit;MzWiz wiz;unsigned wiz_seq;
 char remap_msg[128],wiz_msg[128];
@@ -126,5 +133,9 @@ int module_launch(const Game*,const Config*,char*,size_t);
  * boot (module hung / user returned via HOME/RESET); clears it. */
 int launch_pending_notice(char*,size_t);
 int module_sync_maizogamecube(const Config*,const Game*);int module_available(System);int ps1_bios_present(void);int module_variant_available(System,const Config*);
+/* WI-04: merge effective per-game Wii options into the loader's
+ * GXGameSettings.cfg. 1 = applied or nothing to apply; 0 + error
+ * when the user set an option that cannot reach the loader. */
+int wii_game_options_sync(const Game*,const Config*,char*,size_t);
 const char* module_name(System);
 #endif

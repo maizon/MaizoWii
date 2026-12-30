@@ -17,14 +17,21 @@ Não grava o caminho original no perfil. Não sobrescreve
 
 **Ajustes sobrepostos por módulo:**
 
-- Wii / USB Loader GX: IOS e porta USB.
+- Wii / USB Loader GX: IOS e porta USB (argv) mais vídeo, idioma,
+  ocarina/cheats, retorno, proporção e deflicker por jogo via merge
+  no `GXGameSettings.cfg` do loader (WI-04; ver
+  `docs/OPCOES_SAVES_FORMATOS.md`).
 - GameCube / Nintendont: memcard, widescreen, cheats, skip IPL,
   modo de vídeo, MC multi, controle nativo e remoção de limite.
 - PS1 / WiiSXRX: interpretador, frameskip e áudio.
 - Mídia / WiiMC: volume, condicionado a suporte no DOL adaptado.
 
-SNES, NES, GBA e GB permanecem com opções avançadas no respectivo módulo
-até ser implementado um contrato de configuração comprovado. Tema e modo
+SNES expõe padrão de TV e geometria por jogo (consumidos pelo núcleo
+adaptado); filtro/áudio/overscan SNES são globais no menu do Snes9x GX
+e isso é declarado no detalhe (SN-03). NES, GBA e GB permanecem com
+opções avançadas no respectivo módulo até ser implementado um contrato
+de configuração comprovado; BIOS/RTC do GBA e SGB do GB são declarados
+no detalhe (GBA-04/GB-04). Tema e modo
 de biblioteca continuam **globais**, mesmo ao editar um perfil de jogo.
 
 Teste de integridade: `python3 -m unittest discover -s tools -p test_game_profiles.py`.

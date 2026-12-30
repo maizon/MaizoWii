@@ -70,7 +70,8 @@ int mz_index_format_line(const MzIndexEntry *e, char *out, size_t cap){
  n = put_field(out, cap, n, e->lookup_title, 0); if(n < 0) return -1;
  n = put_field(out, cap, n, e->publisher, 0); if(n < 0) return -1;
  n = put_field(out, cap, n, e->genre, 0); if(n < 0) return -1;
- snprintf(num, sizeof(num), "%u\t%d\n", e->players, e->hostile_error);
+ snprintf(num, sizeof(num), "%u\t%d\t%u\n", e->players,
+          e->hostile_error, e->cart_flags);
  nl = strlen(num);
  if((size_t)n + nl >= cap) return -1;
  memcpy(out + n, num, nl); n += (int)nl; out[n] = 0;
@@ -153,10 +154,22 @@ int mz_index_parse_line(const char *line, MzIndexEntry *e){
   char *end = NULL; long players = strtol(buf, &end, 10);
   if(!end || *end || players < 0 || players > 8) return 0;
   tmp.players = (unsigned)players;
-  if(!get_field(&p, buf, sizeof(buf), 1) || !buf[0]) return 0;
+  /* ES-07 line ends at hostile_error; frente-G appends cart_flags. */
+  const char *r = p;
+  if(get_field(&r, buf, sizeof(buf), 1)){
+   if(!buf[0]) return 0;
+   long hostile = strtol(buf, &end, 10);
+   if(!end || *end || hostile < 0 || hostile > 64) return 0;
+   tmp.hostile_error = (int)hostile; *e = tmp; return 1;
+  }
+  if(!get_field(&p, buf, sizeof(buf), 0) || !buf[0]) return 0;
   long hostile = strtol(buf, &end, 10);
   if(!end || *end || hostile < 0 || hostile > 64) return 0;
   tmp.hostile_error = (int)hostile;
+  if(!get_field(&p, buf, sizeof(buf), 1) || !buf[0]) return 0;
+  long flags = strtol(buf, &end, 10);
+  if(!end || *end || flags < 0 || flags > 255) return 0;
+  tmp.cart_flags = (unsigned)flags;
  }
  *e = tmp;
  return 1;

@@ -355,6 +355,9 @@ static void fill_game(Library*l,Game*g,System sys,const char*path,const char*fil
     snprintf(g->description,sizeof(g->description),
              "ARQUIVO COM ERRO: %s",hostile.message);
   }}
+ /* GB-04/GBA-04: SGB/GBC/RTC declaration flags from the ROM
+  * header itself, persisted in the index (cart_flags). */
+ g->cart_flags=maizo_cart_flags(path,(int)sys);
  metadata_apply(g);
 }
 static unsigned library_sort_mode=0;
@@ -430,6 +433,7 @@ static int index_load(Library*l,Work*w){
    snprintf(g->publisher,sizeof(g->publisher),"%s",e.publisher);
    snprintf(g->genre,sizeof(g->genre),"%s",e.genre);
    g->players=e.players;g->hostile_error=e.hostile_error;
+   g->cart_flags=e.cart_flags;
    g->year=e.year;g->size_kb=e.size_kb;
    g->scan_size=e.file_size;g->scan_mtime=e.mtime;
    loaded++;
@@ -455,6 +459,7 @@ static void game_to_entry(const Game*g,MzIndexEntry*e){
  e->year=g->year;e->size_kb=g->size_kb;
  e->file_size=g->scan_size;e->mtime=g->scan_mtime;
  e->hostile_error=g->hostile_error;
+ e->cart_flags=g->cart_flags;
 }
 static void index_save(Library*l,Work*w){
  /* Save on a device that was actually scanned this run; writing a

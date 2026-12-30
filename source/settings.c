@@ -77,7 +77,7 @@ int settings_action(System s,int row){
  return 0;
 }
 int settings_count(System s){
- switch(s){case SYSTEM_COUNT:return 23;case SYSTEM_WII:return 8;case SYSTEM_GC:return 16;
+ switch(s){case SYSTEM_COUNT:return 23;case SYSTEM_WII:return 14;case SYSTEM_GC:return 16;
  case SYSTEM_PS1:return 21;case SYSTEM_SNES:return 10;
  case SYSTEM_MEDIA:return 9+MAIZO_WIIMC_OPTION_COUNT;
  case SYSTEM_HB:return 5;default:return 6;}
@@ -117,11 +117,15 @@ const char*settings_label(System s,int row){
   static const char*labels[]={"JOGO 240P: HORIZONTAL","JOGO 480I: HORIZONTAL","JOGO 240P: LARGURA","JOGO 480I: LARGURA"};
   return labels[row-(settings_count(s)-7)];
  }
- static const char*wii[]={"IOS INICIAL DO LOADER","PORTA USB"};
+ /* WI-04: rows 4..9 merge into GXGameSettings.cfg at launch;
+  * the loader argv accepts none of them (wii_game_options.h). */
+ static const char*wii[]={"IOS INICIAL DO LOADER","PORTA USB",
+  "VÍDEO WII (GX)","IDIOMA WII (GX)","OCARINA / CHEATS (GX)",
+  "RETORNO (GX)","PROPORÇÃO WII (GX)","DEFLICKER WII (GX)"};
  static const char*gc[]={"MEMORY CARD EMULADA","WIDESCREEN","CHEATS","SKIP IPL","VÍDEO GAMECUBE","MEMCARD MULTI","CONTROLE GC NATIVO","REMOVE LIMIT","LARGURA GC (MAIZOGAMECUBE)","POSIÇÃO HORIZONTAL GC"};
  static const char*ps[]={"NÚCLEO PS1","CPU (INTERP/DYNAREC)","FRAME SKIP","ÁUDIO","SAÍDA NATIVA 240P","MODO DE VÍDEO","PROPORÇÃO","DEFLICKER","DITHERING","MOSTRAR FPS","LIMITAR FPS"};
  int n=row-(s==SYSTEM_PS1?3:2);
- if(s==SYSTEM_WII&&n>=0&&n<2)return wii[n];
+ if(s==SYSTEM_WII&&n>=0&&n<8)return wii[n];
  if(s==SYSTEM_GC&&n>=0&&n<10)return gc[n];
  if(s==SYSTEM_PS1&&n>=0&&n<11)return ps[n];
  if(s==SYSTEM_MEDIA&&row==2)return "VOLUME (MODULO PATCHED)";
@@ -144,7 +148,13 @@ static unsigned get(const Config*c,System s,int row){
  }
  if(row==maizo_standard_row(s))
   return s==SYSTEM_COUNT?c->tv_global:c->tv_module[s];
- if(s==SYSTEM_WII)return row==2?c->wii_ios:c->wii_usb_port;
+ if(s==SYSTEM_WII)switch(row){
+ case 2:return c->wii_ios;case 3:return c->wii_usb_port;
+ case 4:return c->wii_video;case 5:return c->wii_language;
+ case 6:return c->wii_ocarina;case 7:return c->wii_return;
+ case 8:return c->wii_aspect;case 9:return c->wii_deflicker;
+ default:return 0;
+ }
  if(s==SYSTEM_GC)switch(row){
  case 2:return c->gc_memcard;case 3:return c->gc_wide;
  case 4:return c->gc_cheats;case 5:return c->gc_skip_ipl;
@@ -223,9 +233,31 @@ void settings_value(const Config*c,System s,int row,char*dest,size_t cap){
  if(row==0){const char*themes[]={"VIOLETA","TURQUESA","CORAL","GRAFITE","OLED","CLÁSSICO"};snprintf(dest,cap,"%s",themes[v%6]);return;}
  if(row==1){const char *layouts[]={"GRADE","LISTA","MODERNO","ORIGINAL"};snprintf(dest,cap,"%s",layouts[v%4]);return;}
  if(s==SYSTEM_COUNT&&row==2){snprintf(dest,cap,"%s",mz_str(v?MZ_STR_ON:MZ_STR_OFF));return;}
- if(s==SYSTEM_WII){if(row==2)snprintf(dest,cap,"IOS %u",v);
-  else if(v==2)snprintf(dest,cap,"AMBAS / AUTO");
-  else snprintf(dest,cap,"USB %u",v);
+ if(s==SYSTEM_WII){
+  if(row==2){snprintf(dest,cap,"IOS %u",v);return;}
+  if(row==3){
+   if(v==2)snprintf(dest,cap,"AMBAS / AUTO");
+   else snprintf(dest,cap,"USB %u",v);
+   return;
+  }
+  /* WI-04 encoded 0=HERDAR (valor do GX/global), else enum+1 */
+  if(!v){snprintf(dest,cap,"HERDAR (GX)");return;}
+  unsigned e=v-1;
+  if(row==4){static const char*n[]={"PADRAO SISTEMA","PADRAO DISCO",
+   "PAL50","PAL60","NTSC","PATCH","PAL 480P","NTSC 480P"};
+   snprintf(dest,cap,"%s",n[e%8]);return;}
+  if(row==5){static const char*n[]={"JAPONES","INGLES","ALEMAO",
+   "FRANCES","ESPANHOL","ITALIANO","HOLANDES","CHINES S.",
+   "CHINES T.","COREANO","PADRAO CONSOLE"};
+   snprintf(dest,cap,"%s",n[e%11]);return;}
+  if(row==6||row==7){snprintf(dest,cap,"%s",
+   e?mz_str(MZ_STR_ON):mz_str(MZ_STR_OFF));return;}
+  if(row==8){static const char*n[]={"FORCAR 4:3","FORCAR 16:9",
+   "PADRAO SISTEMA"};
+   snprintf(dest,cap,"%s",n[e%3]);return;}
+  if(row==9){static const char*n[]={"AUTO","DESLIGADO",
+   "DESLIGADO EXT","BAIXO","MEDIO","ALTO"};
+   snprintf(dest,cap,"%s",n[e%6]);return;}
   return;}
  if(s==SYSTEM_GC){
   if(row==6){snprintf(dest,cap,"%s",v==0?"AUTO":v==1?"PAL-M":v==2?"NTSC":"PAL50");return;}
@@ -316,6 +348,15 @@ int settings_change(Config*c,System s,int row,int dir){
   c->wii_ios=ios[(n+5+(dir<0?-1:1))%5];return 1;
  }
  else if(s==SYSTEM_WII&&row==3){v=&c->wii_usb_port;lim=3;}
+ else if(s==SYSTEM_WII&&row>=4&&row<=9){
+  /* WI-04: cycle inherit + loader enum; mark the profile mask so
+   * an explicit HERDAR is also written for inherit-capable fields */
+  static const unsigned lims[6]={9,12,3,3,4,7};
+  unsigned *fields[6]={&c->wii_video,&c->wii_language,
+   &c->wii_ocarina,&c->wii_return,&c->wii_aspect,&c->wii_deflicker};
+  v=fields[row-4];lim=lims[row-4];
+  c->wii_opts_set|=1u<<(row-4);
+ }
  else if(s==SYSTEM_GC)switch(row){
  case 2:v=&c->gc_memcard;break;case 3:v=&c->gc_wide;break;
  case 4:v=&c->gc_cheats;break;case 5:v=&c->gc_skip_ipl;break;
@@ -359,7 +400,8 @@ const char*settings_category(System s,int row){
  if(settings_action(s,row))return mz_str(MZ_STR_TOOLS);
  if((s==SYSTEM_SNES||s==SYSTEM_PS1)&&row>=settings_count(s)-7&&row<settings_count(s)-3)return "VÍDEO JOGO";
  if(s==SYSTEM_PS1&&row>2)row--;
- if(s==SYSTEM_WII)return row==2?"EMULAÇÃO / IOS":"ARMAZENAMENTO";
+ if(s==SYSTEM_WII)return row==2?"EMULAÇÃO / IOS":
+  row==3?"ARMAZENAMENTO":"JOGO WII (USB LOADER GX)";
  if(s==SYSTEM_GC){
   if(row==6||row>=10)return "VÍDEO";
   if(row==8)return mz_str(MZ_STR_CONTROLS);

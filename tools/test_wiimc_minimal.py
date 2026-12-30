@@ -25,7 +25,7 @@ class WiiMCMinimalAdapter(unittest.TestCase):
   self.assertIn("system_ok&&file_ok&&mode_found&&!duplicate",hid)
   self.assertIn("mh_launch_file_matches",hid)
   self.assertIn("maizo_hid_register_exit_detach();",section)
-  self.assertIn("if(c->media_autoboot)return modules_present[sys]",launch)
+  self.assertIn("mz_media_gate",launch)  # MD-03: adaptado fora do padrao
   self.assertNotIn("AutobootExit = false",section)
   self.assertNotIn("controlledbygui=1",section)
   self.assertIn("source/input.cpp",section)

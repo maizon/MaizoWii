@@ -40,3 +40,24 @@ int maizo_cover_allow_legacy_retry(unsigned mode,int curl_error,const char *url)
  return mode==2&&curl_error==60&&
         maizo_cover_gametdb_http(url,result,sizeof(result));
 }
+
+int mz_cover_transport_allows_http(unsigned mode,const char *secure_url){
+ char result[280];
+ return mode==2&&maizo_cover_gametdb_http(secure_url,result,sizeof(result));
+}
+const char *mz_cover_transport_label(unsigned mode){
+ if(mode==1)return "HTTPS CERTIFICADO";
+ if(mode==2)return "GX HTTP LEGADO SEM TLS"; /* cabe na coluna de 25 chars */
+ return "AUTO HTTPS (SEM HTTP)";
+}
+void mz_cover_result_text(int downloaded,int legacy_downloads,int failed,
+                          char *out,size_t cap){
+ if(!out||!cap)return;
+ if(legacy_downloads>0)
+  snprintf(out,cap,"DOWNLOAD CONCLUIDO: %d NOVAS, %d SEM TLS (HTTP LEGADO), %d FALHAS",
+           downloaded,legacy_downloads,failed);
+ else if(failed>0)
+  snprintf(out,cap,"CONCLUIDO COM FALHAS: %d NOVAS, %d FALHAS",downloaded,failed);
+ else
+  snprintf(out,cap,"DOWNLOAD CONCLUIDO: %d NOVAS",downloaded);
+}

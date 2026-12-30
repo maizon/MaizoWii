@@ -451,6 +451,24 @@ def main(argv=None):
     # source location remains explicit in the separate provenance fields.
     manifest["installer"]["source"] = "modmii/YAWM-ModMii-Edition"
 
+    # Frente I (LD-02/03/08/09/14): licencas de TODOS os componentes
+    # + fonte correspondente + suporte/versao/pinos dentro do pacote,
+    # e decisao WAD gravada no manifesto (gate em release_kit.py).
+    import release_kit
+    manifest["version"] = release_kit.read_version(ROOT)
+    manifest["licenses"] = release_kit.write_license_bundle(out, ROOT)
+    manifest["channel_wad"] = release_kit.wad_decision()
+    manifest["support"] = "maizo/SUPPORT.md"
+    manifest["source"] = {
+        "repo": release_kit.REPO_URL,
+        "tag": release_kit.tag_name(manifest["version"]),
+        "corresponding_source": "maizo/licenses/SOURCE.md",
+        "pins": "maizo/PINS.json",
+    }
+    for rel in ("SUPPORT.md", "SECURITY.md", "VERSION"):
+        shutil.copy2(ROOT / rel, out / "maizo" / rel)
+    shutil.copy2(ROOT / "release/PINS.json", out / "maizo/PINS.json")
+
     (out / "maizo").mkdir(exist_ok=True)
     (out / "maizo/MODULE_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
@@ -465,7 +483,10 @@ def main(argv=None):
         "Forwarder HBC em apps/maizo-forwarder (NAO .wad).\n"
         "Maizo Installer em apps/maizo-installer (YAWM interativo).\n"
         "WAD NAO fornecido: precisa de empacotamento licenciado e "
-        "teste no Wii real antes de gravar NAND.\n",
+        "teste no Wii real antes de gravar NAND.\n"
+        "Licencas de todos os componentes: maizo/licenses/INDEX.md\n"
+        "Fonte correspondente: maizo/licenses/SOURCE.md\n"
+        "Suporte/bug/DSI: maizo/SUPPORT.md\n",
         encoding="utf-8")
     print("PASS bundle: all modules source-built, nothing downloaded")
 

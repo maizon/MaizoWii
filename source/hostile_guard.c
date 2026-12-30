@@ -55,7 +55,11 @@ int mz_hostile_kind_for_path(const char *path,int system_hint){
   if(system_hint==2)return MZ_HOSTILE_PS1_DISC;
   return MZ_HOSTILE_UNKNOWN; /* media .iso: size check only */
  }
- if(ext_is(path,".bin")||ext_is(path,".img")||ext_is(path,".pbp"))
+ if(ext_is(path,".pbp"))
+  return system_hint==2?MZ_HOSTILE_PS1_PBP:MZ_HOSTILE_ROM;
+ if(ext_is(path,".img"))
+  return system_hint==2?MZ_HOSTILE_PS1_IMG:MZ_HOSTILE_ROM;
+ if(ext_is(path,".bin"))
   return system_hint==2?MZ_HOSTILE_PS1_DISC:MZ_HOSTILE_ROM;
  return MZ_HOSTILE_ROM;
 }
@@ -180,6 +184,37 @@ int mz_hostile_probe_mem(int kind,const unsigned char *data,size_t len,
   if(file_size<16ull*1024ull)
    return fail(out,MZ_HOSTILE_TOO_SMALL,1,"IMAGEM PS1 VAZIA/INCOMPLETA");
   return 1;
+ case MZ_HOSTILE_PS1_IMG:
+  /* PS-03: both cores open .img as an uncompressed raw image
+   * (WiiSXRX cdrmooby else-branch, WiiSX cdriso). A raw PS1 image
+   * is whole 2352-byte sectors (or 2048 cooked); anything else is
+   * truncated or not a disc image at all. */
+  if(file_size<16ull*1024ull)
+   return fail(out,MZ_HOSTILE_TOO_SMALL,1,"IMG PS1 VAZIA/INCOMPLETA");
+  if(file_size%2352ull&&file_size%2048ull)
+   return fail(out,MZ_HOSTILE_BAD_HEADER,1,
+               "IMG PS1 INVALIDA: TAMANHO NAO E MULTIPLO DE SETOR");
+  return 1;
+ case MZ_HOSTILE_PS1_PBP: {
+  /* PS-03: PSP EBOOT container. Only WiiSX (pcsx_rearmed
+   * handlepbp) consumes it; WiiSXRX would open it as raw garbage,
+   * so launch_args gates the engine. Validate what handlepbp
+   * trusts: \0PBP magic, little-endian psar_offs at 0x24 inside
+   * the file, and (when the header bytes given reach it) the
+   * PSISOIMG00/PSTITLEIMG signature at psar_offs. probe_file
+   * always checks the signature with a bounded seek. */
+  if(len<0x28||memcmp(data,"\0PBP",4))
+   return fail(out,MZ_HOSTILE_BAD_MAGIC,1,"PBP INVALIDO: SEM MAGIC");
+  unsigned long long psar=le32(data+0x24);
+  if(psar<0x28||psar+0x4000ull>file_size)
+   return fail(out,MZ_HOSTILE_TRUNCATED,1,
+               "PBP INVALIDO: PSAR FORA DO ARQUIVO");
+  out->declared_size=psar;
+  if(psar+11<=len&&memcmp(data+psar,"PSISOIMG00",10)&&
+     memcmp(data+psar,"PSTITLEIMG",10))
+   return fail(out,MZ_HOSTILE_BAD_MAGIC,1,
+               "PBP INVALIDO: SEM ASSINATURA PSISOIMG");
+  return 1; }
  case MZ_HOSTILE_ZIP:
   return probe_zip(out,data,len,file_size);
  case MZ_HOSTILE_META_XML: {
@@ -263,6 +298,21 @@ int mz_hostile_probe_file(const char *path,int system_hint,
   return fail(out,MZ_HOSTILE_TRUNCATED,1,"LEITURA CORTADA");
  }
  int ok=mz_hostile_probe_mem(out->kind,buf,got,size,out);
+ /* PS-03 PBP: the PSAR signature usually sits past the 64 KiB
+  * header window; verify it with one bounded seek, exactly where
+  * handlepbp will look. */
+ if(ok&&out->kind==MZ_HOSTILE_PS1_PBP){
+  unsigned long long psar=out->declared_size;
+  char sig[11]={0};
+  FILE *g=fopen(path,"rb");
+  int read_ok=g&&fseek(g,(long)psar,SEEK_SET)==0&&
+              fread(sig,1,10,g)==10;
+  if(g)fclose(g);
+  if(!read_ok||(memcmp(sig,"PSISOIMG00",10)&&
+                memcmp(sig,"PSTITLEIMG",10)))
+   ok=fail(out,MZ_HOSTILE_BAD_MAGIC,1,
+           "PBP INVALIDO: SEM ASSINATURA PSISOIMG");
+ }
  /* ZIP whose central directory starts before the tail window:
   * re-read exactly the directory (bounded) and probe again. */
  if(!ok&&out->kind==MZ_HOSTILE_ZIP&&out->error==MZ_HOSTILE_TRUNCATED&&

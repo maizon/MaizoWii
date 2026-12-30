@@ -3,6 +3,8 @@
 #include "ps1_cue.h"
 #include "hostile_guard.h"
 #include "launch_watchdog.h"
+#include "media_gate.h"
+#include "wii_game_options.h"
 #include <gccore.h>
 #include <ogcsys.h>
 #include <ogc/machine/processor.h>
@@ -141,16 +143,16 @@ int module_variant_available(System sys,const Config*c){
  if(sys<0||sys>=SYSTEM_COUNT)return 0;
  if(!modules_scanned)module_refresh_available();
  if(sys==SYSTEM_PS1&&c&&c->ps1_engine)return alternate_ps1;
- if(sys==SYSTEM_MEDIA&&c&&c->media_player){
-  /* Direct playback needs the Maizo output fix. Keep the official DOL
-   * available for its normal browser, but use the adapted player for
-   * autoplay with HID disabled when that is the selected preference. */
-  if(c->media_autoboot)return modules_present[sys];
-  /* Stock WiiMC never reads MAIZO TV standards. When a TV mode is
-   * explicitly forced, use only the patched WiiMC instead of silently
-   * launching the official DOL that ignores PAL-M. */
-  if(maizo_effective_tv_standard(c,SYSTEM_MEDIA))return modules_present[sys];
-  return alternate_media;
+ if(sys==SYSTEM_MEDIA&&c){
+  /* MD-03 gate: stable default never reports the adapted player as
+   * available (its DSI is unmapped, docs/REGISTRO_CRASHES.md); the
+   * adapted DOL only counts under the experimental opt-in. A forced
+   * TV standard the official DOL ignores is declared, not "fixed"
+   * by silently switching to the crashing player. */
+  MzMediaDecision d=mz_media_gate(c->media_player,c->media_autoboot,
+   maizo_effective_tv_standard(c,SYSTEM_MEDIA)!=0,
+   alternate_media,modules_present[sys]);
+  return d.engine!=MZ_MEDIA_NONE;
  }
  return modules_present[sys];
 }
@@ -344,6 +346,102 @@ int module_sync_maizogamecube(const Config*c,const Game*g){
  return a||b;
 }
 
+/* WI-04: merge effective per-game Wii options into the loader's
+ * GXGameSettings.cfg before handoff. The loader argv accepts only
+ * ID/IOS/port/sdmode; video/language/ocarina/return/aspect/
+ * deflicker exist only in that file (CGameSettings::Load runs
+ * before quick-boot). Nothing set = file untouched, so values the
+ * user chose in the GX menu itself stand. A set option that cannot
+ * reach the loader is a launch error, never a decorative row.
+ * Config dir mirrors CSettings::FindConfig order: the initial
+ * sd:/apps/usbloader_gx first, then usb:. Only an existing folder
+ * is used; creating one could hijack the loader's config home. */
+int wii_game_options_sync(const Game*g,const Config*c,
+                          char*error,size_t cap){
+ if(!g||!c||g->system!=SYSTEM_WII)return 1;
+ unsigned enc[6]={c->wii_video,c->wii_language,c->wii_ocarina,
+  c->wii_return,c->wii_aspect,c->wii_deflicker};
+ unsigned mask=mz_wii_opts_effective_mask(enc,c->wii_opts_set);
+ if(!mask)return 1;
+ if(strlen(g->id)!=6){
+  snprintf(error,cap,"Opcoes Wii (GX) precisam do ID6 do jogo");
+  return 0;
+ }
+ MzWiiOpts opts;
+ mz_wii_opts_decode(enc,MZ_WII_OPT_ALL,&opts);
+ static const char*dirs[2]={"sd:/apps/usbloader_gx",
+                            "usb:/apps/usbloader_gx"};
+ const char*dir=NULL;
+ for(int i=0;i<2;i++){
+  DIR*d=opendir(dirs[i]);
+  if(d){closedir(d);dir=dirs[i];break;}
+ }
+ if(!dir){
+  snprintf(error,cap,
+   "Opcoes Wii (GX): pasta apps/usbloader_gx nao encontrada "
+   "no SD/USB; instale o loader ou volte as opcoes para HERDAR");
+  return 0;
+ }
+ char path[96],tmp[104],backup[104];
+ snprintf(path,sizeof(path),"%s/GXGameSettings.cfg",dir);
+ snprintf(tmp,sizeof(tmp),"%s.tmp",path);
+ snprintf(backup,sizeof(backup),"%s.bak",path);
+ char *in=NULL;size_t in_len=0;
+ FILE*f=fopen(path,"rb");
+ if(f){
+  struct stat st;
+  if(stat(path,&st)!=0||st.st_size<0||st.st_size>256*1024){
+   fclose(f);
+   snprintf(error,cap,"GXGameSettings.cfg grande demais; "
+    "opcoes Wii nao aplicadas");
+   return 0;
+  }
+  in_len=(size_t)st.st_size;
+  in=(char*)malloc(in_len+1);
+  if(!in||fread(in,1,in_len,f)!=in_len){
+   free(in);fclose(f);
+   snprintf(error,cap,"Falha ao ler GXGameSettings.cfg");
+   return 0;
+  }
+  fclose(f);
+ }
+ size_t out_cap=in_len+1024;
+ char *out=(char*)malloc(out_cap);
+ if(!out){free(in);snprintf(error,cap,"Sem memoria p/ opcoes Wii");
+  return 0;}
+ size_t out_len=0;
+ int rc=mz_gx_game_settings_merge(in?in:"",in_len,g->id,&opts,mask,
+                                  out,out_cap,&out_len);
+ if(rc!=MZ_GX_OK){
+  free(in);free(out);
+  snprintf(error,cap,"%s",rc==MZ_GX_NO_VERSION?
+   "GXGameSettings.cfg sem versao valida: o loader ignora esse "
+   "arquivo; abra o USB Loader GX uma vez ou apague o arquivo":
+   "Opcoes Wii (GX) invalidas; volte para HERDAR");
+  return 0;
+ }
+ if(in_len==out_len&&(!in_len||!memcmp(in,out,in_len))){
+  free(in);free(out);return 1; /* already applied */
+ }
+ FILE*w=fopen(tmp,"wb");
+ int ok=w&&fwrite(out,1,out_len,w)==out_len;
+ if(w&&fclose(w)!=0)ok=0;
+ free(in);free(out);
+ if(!ok){remove(tmp);
+  snprintf(error,cap,"Falha ao gravar GXGameSettings.cfg");return 0;}
+ if(rename(tmp,path)==0)return 1;
+ /* FAT rename may refuse to overwrite: rollback copy, never
+  * delete the working config before the new one lands. */
+ remove(backup);
+ if(rename(path,backup)!=0){remove(tmp);
+  snprintf(error,cap,"Falha ao atualizar GXGameSettings.cfg");
+  return 0;}
+ if(rename(tmp,path)==0){remove(backup);return 1;}
+ rename(backup,path);remove(tmp);
+ snprintf(error,cap,"Falha ao atualizar GXGameSettings.cfg");
+ return 0;
+}
+
 static void save_launch_record(const Game*g,const Config*c,const char*exe) {
  const char *root=(g->path[0]=='s')?"sd:":"usb:";
  char dest[96];snprintf(dest,sizeof(dest),"%s/maizo",root);
@@ -397,7 +495,11 @@ static void save_launch_record(const Game*g,const Config*c,const char*exe) {
  x240,x480,y,y,w240,w480,h,h,(c->force_vi704&&g->system!=SYSTEM_MEDIA)?1u:0u,
  tv);
  if(g->system==SYSTEM_WII)
-  fprintf(f,"wii_ios=%u\nwii_usb_port=%u\n",c->wii_ios,c->wii_usb_port);
+  fprintf(f,"wii_ios=%u\nwii_usb_port=%u\n"
+   "wii_video=%u\nwii_language=%u\nwii_ocarina=%u\n"
+   "wii_return=%u\nwii_aspect=%u\nwii_deflicker=%u\n",
+   c->wii_ios,c->wii_usb_port,c->wii_video,c->wii_language,
+   c->wii_ocarina,c->wii_return,c->wii_aspect,c->wii_deflicker);
  if(g->system==SYSTEM_GC)
   /* Honest engine identity: MaizoGameCube is the permanent default;
    * a stock/legacy Nintendont DOL that only exists as fallback must
@@ -507,12 +609,26 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
   * timeout returns to the info page instead of hanging black. */
  mz_wd_arm(&launch_wd,wd_now_ms(),120000u,(int)g->system,
            g->name,module_name(g->system));
+ /* MD-03 gate decides the media engine before any path is picked:
+  * stable = WiiMC-official browser only; adapted = experimental
+  * opt-in only; no silent fallback either way. */
+ MzMediaDecision media_decision={MZ_MEDIA_NONE,0,0,0,""};
+ if(g->system==SYSTEM_MEDIA){
+  if(!modules_scanned)module_refresh_available();
+  media_decision=mz_media_gate(c->media_player,c->media_autoboot,
+   maizo_effective_tv_standard(c,SYSTEM_MEDIA)!=0,
+   resolve_media_official()!=NULL,resolve_for(g)!=NULL);
+  if(media_decision.engine==MZ_MEDIA_NONE){
+   snprintf(error,cap,"%s",media_decision.reason);
+   return 0;
+  }
+ }
  const char*exe=g->system==SYSTEM_HB?g->path:
                 (g->system==SYSTEM_PS1&&c->ps1_engine)?resolve_ps1_wiisx_for(g):
-                (g->system==SYSTEM_MEDIA&&c->media_player&&
-                 !c->media_autoboot&&
-                 !maizo_effective_tv_standard(c,SYSTEM_MEDIA))?
-                resolve_media_official():resolve_for(g);
+                g->system==SYSTEM_MEDIA?
+                (media_decision.engine==MZ_MEDIA_OFFICIAL?
+                 resolve_media_official():resolve_for(g)):
+                resolve_for(g);
  if(!exe){
   /* Name the selected engine and where it belongs; never silently
    * launch the other PS1 engine or a fallback the user did not pick. */
@@ -529,6 +645,10 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  }
  /* Fail before reboot when CUE tracks/PS1 image are missing or malformed. */
  if(g->system==SYSTEM_PS1 && !maizo_probe_ps1_image(g->path,error,cap))return 0;
+ /* WI-04: per-game Wii options must reach GXGameSettings.cfg
+  * before the DOL swap, or the launch stops with the reason. */
+ if(g->system==SYSTEM_WII && !wii_game_options_sync(g,c,error,cap))
+  return 0;
  /* Construct arguments with the exact same portable code exercised in CI.
   * Nintendont additionally consumes the raw binary NIN_CFG as argv[1]. */
  MaizoLaunchSpec spec={0};
@@ -540,7 +660,8 @@ int module_launch(const Game*g,const Config*c,char*error,size_t cap){
  spec.ps1_video=c->ps1_video;spec.ps1_aspect=c->ps1_aspect;
  spec.ps1_deflicker=c->ps1_deflicker;spec.ps1_dither=c->ps1_dither;
  spec.ps1_fps=c->ps1_fps;spec.ps1_limit=c->ps1_limit;
- spec.media_autoboot=c->media_autoboot;
+ spec.media_autoboot=g->system==SYSTEM_MEDIA?
+  (unsigned)media_decision.autoboot:c->media_autoboot;
  MaizoLaunchArgs command;
  if(!maizo_build_args(&spec,&command,error,cap))return 0;
  if(!mz_wd_checkpoint(&launch_wd,MZ_WD_READ_DOL,wd_now_ms())){

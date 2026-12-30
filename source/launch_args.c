@@ -103,6 +103,14 @@ int maizo_build_args(const MaizoLaunchSpec *s,MaizoLaunchArgs *out,char*error,si
  }else if(s->system==MAIZO_ARG_PS1){
   if(ext_is(s->path,".chd") || ext_is(s->path,".m3u"))
    return fail(error,cap,"WiiSXRX original nao suporta CHD/M3U");
+  /* PS-03: PBP is a PSP EBOOT container only WiiSX 4.2.2
+   * (pcsx_rearmed handlepbp) consumes; WiiSXRX's cdrmooby would
+   * open it as a raw image and fail inside the game. Block before
+   * the DOL swap with the actionable fix. IMG is raw sectors and
+   * both engines open it (validated by hostile_guard). */
+  if(ext_is(s->path,".pbp") && !s->ps1_engine)
+   return fail(error,cap,
+    "PBP so abre no WiiSX 4.2.2: troque o nucleo PS1 nas opcoes");
   if(s->ps1_interpreter>1 || s->ps1_frameskip>1 || s->ps1_audio>1 ||
      s->ps1_engine>1 || s->ps1_native>1 || s->ps1_video>3 ||
      s->ps1_aspect>2 || s->ps1_deflicker>1 || s->ps1_dither>2 ||

@@ -23,8 +23,10 @@ class ContinuoRound2(unittest.TestCase):
         self.assertIn("NÃO DISTRIBUÍMOS BIOS", ui)
     def test_cover_privacy_notice(self):
         ui = read("source/ui.c")
-        self.assertIn("PRIVACIDADE", ui)
-        self.assertIn("OFFLINE", ui)
+        self.assertIn("mz_net_privacy_text()", ui)  # RD-12 texto no nucleo
+        core = read("source/net_trust.c")
+        self.assertIn("PRIVACIDADE", core)
+        self.assertIn("OFFLINE", core)
     def test_video_scope_honesty(self):
         ui = read("source/ui.c")
         self.assertIn("FRONTEND", ui.split("static void detail")[1][:9000])

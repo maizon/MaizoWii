@@ -28,6 +28,7 @@ typedef struct {
  unsigned size_kb;
  long long file_size, mtime;
  int hostile_error; /* ES-07 blocking error, persisted with index */
+ unsigned cart_flags; /* MZ_CART_* (detail_notes.h), appended G */
 } MzIndexEntry;
 
 /* Fresh = safe to reuse the cached entry without re-probing the

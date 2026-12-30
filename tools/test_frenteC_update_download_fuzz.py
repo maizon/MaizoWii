@@ -14,7 +14,7 @@ import unittest, zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ["sha256.c", "download_guard.c", "update_core.c", "safe_parse.c",
-           "ps1_cue.c", "cover_transport.c"]
+           "ps1_cue.c", "hostile_guard.c", "cover_transport.c"]
 
 
 def png_bytes(w=2, h=2, extra=b"", ihdr_crc_ok=True, trailing=b"",

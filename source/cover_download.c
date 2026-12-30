@@ -6,6 +6,7 @@
 #include "download_guard.h"
 #include "wii_id.h"
 #include "cover_match.h"
+#include "net_trust.h"
 #include <curl/curl.h>
 #include <png.h>
 #include <wiisocket.h>
@@ -29,6 +30,7 @@ extern const unsigned char maizo_ca_bundle[],maizo_ca_bundle_end[];
 static MaizoCoverDownloadStatus job;
 static int network_attempted=0,network_ready=0;
 static unsigned transport_setting=0;
+static unsigned offline_setting=0;
 /* Provider circuit breaker: 1 GameTDB, 2 Libretro CDN, 4 GitHub CDN.
  * Repeated TLS/connection failures should not stall all games. */
 static unsigned unreachable_hosts=0;
@@ -67,17 +69,45 @@ static char requested_url[1024];
 static char curl_error[CURL_ERROR_SIZE];
 static struct curl_blob ca_bundle_blob={NULL,0,CURL_BLOB_NOCOPY};
 void maizo_cover_download_set_transport(unsigned mode){transport_setting=mode<=2?mode:0;}
-/* Optional user-managed updated Mozilla roots, without changing the TLS trust rules. */
+void maizo_cover_download_set_offline(unsigned offline){offline_setting=!!offline;}
+/* RD-04: user-managed updated Mozilla roots are trusted only after
+ * full structural validation (mz_ca_pem_validate + bundle floor).
+ * An invalid/truncated/hostile PEM is ignored -- flagged on screen
+ * via job.ca_user_rejected -- and downloads keep the embedded
+ * bundle instead of breaking or silently changing trust. */
+static long ca_user_bundle_days=-1;
+static const char*ca_cached_path=NULL;
+static int ca_cache_done=0; /* validate once per batch, not per cover */
 static const char*maizo_ca_override(void){
  static const char *const paths[]={"usb:/maizo/cacert.pem","sd:/maizo/cacert.pem"};
+ if(ca_cache_done)return ca_cached_path;
+ ca_cache_done=1;ca_cached_path=NULL;
+ ca_user_bundle_days=-1;
  for(unsigned i=0;i<2;i++){
   FILE*f=fopen(paths[i],"rb");if(!f)continue;
-  char probe[768]={0};
-  size_t n=fread(probe,1,sizeof(probe)-1,f);
+  char *buf=(char*)malloc(MZ_CA_MAX_BYTES+1);
+  if(!buf){fclose(f);return NULL;}
+  size_t n=fread(buf,1,MZ_CA_MAX_BYTES+1,f);
+  int extra=fgetc(f)!=EOF;
   fclose(f);
-  if(n>128&&strstr(probe,"-----BEGIN CERTIFICATE-----"))return paths[i];
+  MzCaReport report;
+  int trusted=!extra&&mz_ca_pem_validate(buf,n,&report)&&
+              mz_ca_user_trusted(&report);
+  free(buf);
+  if(trusted){ca_user_bundle_days=report.bundle_days;
+   ca_cached_path=paths[i];return paths[i];}
+  job.ca_user_rejected=1; /* present but refused: embedded CA stays */
  }
  return NULL;
+}
+/* RD-04: warn when the trust anchor in use is old (embedded pin, or
+ * the validated user bundle when present). A nonsense Wii clock
+ * (outside 2024..2035) cannot judge age, so it stays silent. */
+static void ca_refresh_stale(void){
+ long days=ca_user_bundle_days>=0?ca_user_bundle_days:MZ_CA_EMBEDDED_DAYS;
+ time_t now=time(NULL);
+ job.ca_stale=(now>=1704067200&&now<=2051222400)?
+   mz_ca_is_stale(days,(long)(now/86400)):0;
 }
 
 static void stop_transfer(void){
@@ -97,6 +127,12 @@ static int start_transfer(const char*url){
  maizo_dl_budget_init(&received.budget,DOWNLOAD_LIMIT);
  http_legacy=!strncmp(url,"http://",7);
  if(http_legacy){
+  /* RD-05: legacy HTTP is explicit opt-in only, never AUTO/HTTPS. */
+  char secure_gate[1024];
+  int gn=snprintf(secure_gate,sizeof(secure_gate),"https://%s",url+7);
+  if(gn<1||(size_t)gn>=sizeof(secure_gate)||
+     !mz_cover_transport_allows_http(transport_setting,secure_gate))
+   return 0;
   /* Reject arbitrary HTTP redirects, hosts or file names. */
   char secure[1024],whitelisted[1024];
   int n=snprintf(secure,sizeof(secure),"https://%s",url+7);
@@ -379,16 +415,22 @@ static void finish_game(int success,const char *message){
  snprintf(job.message,sizeof(job.message),"%s",message);
  if(job.processed>=job.total){
   job.active=0;
-  if(!success)snprintf(job.message,sizeof(job.message),
-            job.tls_errors?"FALHAS SSL/CA: CONFIRA RELOGIO DO WII":
-                           "CONCLUIDO COM CAPAS AUSENTES");
-  else snprintf(job.message,sizeof(job.message),"DOWNLOAD CONCLUÍDO");
+  if(!success&&job.tls_errors)
+   snprintf(job.message,sizeof(job.message),
+            "FALHAS SSL/CA: CONFIRA RELOGIO DO WII");
+  else /* RD-05: resultado conta capas SEM TLS do modo legado */
+   mz_cover_result_text(job.downloaded,job.legacy_downloads,job.failed,
+                        job.message,sizeof(job.message));
  }
 }
 void maizo_cover_download_custom(const Library*library,unsigned mask,int update,
                                 int provider,int art,int region,int mode,int index){
  memset(&job,0,sizeof(job));
  job.transport=transport_setting;
+ job.offline=(int)offline_setting;
+ ca_cache_done=0;ca_cached_path=NULL;
+ (void)maizo_ca_override(); /* valida cacert do usuario ja no inicio */
+ ca_refresh_stale();
  selected_mask=mask&0x1ffu;update_existing=!!update;
  chosen_provider=provider<0||provider>2?0:provider;
  chosen_art=art<0||art>2?0:art;
@@ -415,6 +457,16 @@ void maizo_cover_download_custom(const Library*library,unsigned mask,int update,
   job.total++;
  }
  job.active=job.total>0;
+ /* RD-12: offline refuses network covers up front; a media/homebrew
+  * only selection is local art and keeps working without network. */
+ int local_only=selected_mask&&
+   !(selected_mask&~((1u<<SYSTEM_MEDIA)|(1u<<SYSTEM_HB)));
+ if(job.active&&!mz_net_may_use_network((int)offline_setting,local_only)){
+  job.active=0;
+  snprintf(job.message,sizeof(job.message),
+   "MODO OFFLINE: DOWNLOAD DESLIGADO - CAPAS LOCAIS E JOGOS OK");
+  return;
+ }
  snprintf(job.message,sizeof(job.message),job.active?
    "PREPARANDO FONTES DE CAPAS...":"NENHUM JOGO CORRESPONDE A SELECAO");
 }

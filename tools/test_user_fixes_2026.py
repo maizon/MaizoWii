@@ -34,9 +34,13 @@ class UserHardwareFixContracts(unittest.TestCase):
   self.assertIn("memcpy(command.data+command.length,&nin,sizeof(nin))",launch)
 
  def test_pal_m_uses_modified_wiimc_not_original(self):
+  # MD-03: TV forcada so usa o adaptado no opt-in experimental; no
+  # padrao estavel o gate mantem o oficial e declara tv_ignored
+  # (DSI nao mapeado > PAL-M). Patch do adaptado continua existindo.
   launch=read("source/launch.c")
   patch=read("tools/patch_upstreams.py")
-  self.assertIn("!maizo_effective_tv_standard(c,SYSTEM_MEDIA)",launch)
+  self.assertIn("mz_media_gate(c->media_player,c->media_autoboot,",launch)
+  self.assertIn("maizo_effective_tv_standard(c,SYSTEM_MEDIA)!=0",launch)
   for marker in ("WiiMC preserve PAL-M leaving double strike",
                  "WiiMC 240p standard selection",
                  "WiiMC interlaced video selection"):

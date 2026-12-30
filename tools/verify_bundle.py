@@ -26,6 +26,9 @@ sys.excepthook = _annotate
 
 REQUIRE_ADAPTED = ("--require-adapted" in sys.argv[1:]
                    or os.environ.get("MAIZO_REQUIRE_ADAPTED") == "1")
+# Frente I: --require-release = gate completo (fallback + licencas
+# LD-02 + decisao WAD LD-08 + versao LD-09), via release_kit.
+REQUIRE_RELEASE = "--require-release" in sys.argv[1:]
 
 EXPECTED = ("maizo", "usbloader_gx", "MaizoGameCube", "WiiSXRX", "WiiSX",
             "snes9xgx", "fceugx", "vbagx", "WiiMC")
@@ -33,7 +36,8 @@ EXPECTED = ("maizo", "usbloader_gx", "MaizoGameCube", "WiiSXRX", "WiiSX",
 # not ship any module as silent official fallback (no Maizo HID) nor a
 # non-adapted YAWM installer. The default audit stays descriptive so
 # ordinary all-in-one builds with declared fallbacks still verify.
-args = [a for a in sys.argv[1:] if a != "--require-adapted"]
+args = [a for a in sys.argv[1:]
+        if a not in ("--require-adapted", "--require-release")]
 require_adapted = REQUIRE_ADAPTED
 root = Path(args[0] if args else "dist")
 assert root.is_dir(), root
@@ -166,6 +170,27 @@ if (root / "apps/maizo-forwarder/boot.dol").is_file():
 if require_adapted:
     assert manager and manager.get("hid_adapted") is True, \
         "release gate: YAWM installer is not HID-adapted"
+
+# Licencas/fonte (LD-02/03): se o manifesto declara o bundle, cada
+# arquivo tem de existir e conferir o SHA-256 declarado.
+licenses = manifest.get("licenses")
+if licenses:
+    for rel, digest in (licenses.get("files_sha256") or {}).items():
+        target = root / rel
+        assert target.is_file(), "license file missing: " + rel
+        assert hashlib.sha256(target.read_bytes()).hexdigest() == digest, \
+            "license file hash mismatch: " + rel
+    assert (root / licenses["index"]).is_file(), "license index missing"
+    assert (root / licenses["source"]).is_file(), "source pointer missing"
+if REQUIRE_RELEASE:
+    import release_kit
+    ok, reasons = release_kit.evaluate_gate(manifest, release_kit.ROOT)
+    assert ok, "release gate: " + "; ".join(reasons)
+    assert licenses, "release gate: license bundle missing"
+    for rel in ("maizo/SUPPORT.md", "maizo/VERSION", "maizo/PINS.json"):
+        assert (root / rel).is_file(), "release file missing: " + rel
+    assert (root / "maizo/VERSION").read_text().strip() == \
+        manifest["version"], "packaged VERSION diverges from manifest"
 
 files = list(root.rglob("*"))
 assert not any(f.is_symlink() for f in files)

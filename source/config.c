@@ -1,5 +1,6 @@
 #include "app.h"
 #include "game_profile.h"
+#include "wii_game_options.h"
 #include "i18n.h"
 #include "notice.h"
 #include <stdio.h>
@@ -101,10 +102,18 @@ void config_load(Config*c){config_defaults(c);recovered_from_backup=0;char p[80]
   if(!strcmp(key,"theme"))c->theme=val%6;
   else if(!strcmp(key,"cover_source"))c->cover_source=val%3;
   else if(!strcmp(key,"cover_transport"))c->cover_transport=val<=2?val:0;
+  else if(!strcmp(key,"offline_mode"))c->offline_mode=!!val;
   else if(!strcmp(key,"cover_art"))c->cover_art=val%3;
   else if(!strcmp(key,"cover_region"))c->cover_region=val%5;
   else if(!strcmp(key,"wii_ios"))c->wii_ios=(val==58|| (val>=200&&val<=255))?val:249;
   else if(!strcmp(key,"wii_usb_port"))c->wii_usb_port=val>2?0:val;
+  /* WI-04 encoded 0=inherit else loader value+1; clamp to enum */
+  else if(!strcmp(key,"wii_video"))c->wii_video=val<=8?val:0;
+  else if(!strcmp(key,"wii_language"))c->wii_language=val<=11?val:0;
+  else if(!strcmp(key,"wii_ocarina"))c->wii_ocarina=val<=2?val:0;
+  else if(!strcmp(key,"wii_return"))c->wii_return=val<=2?val:0;
+  else if(!strcmp(key,"wii_aspect"))c->wii_aspect=val<=3?val:0;
+  else if(!strcmp(key,"wii_deflicker"))c->wii_deflicker=val<=6?val:0;
   else if(!strcmp(key,"gc_mc_multi"))c->gc_mc_multi=!!val;
   else if(!strcmp(key,"gc_native_si"))c->gc_native_si=!!val;
   else if(!strcmp(key,"gc_rem_limit"))c->gc_rem_limit=!!val;
@@ -177,11 +186,14 @@ int config_save(const Config*c){const char*root=where();
  fprintf(f,"theme=%u\nlayout=%u\nui_sounds=%u\nwii_ios=%u\nwii_usb_port=%u\ngc_mc_multi=%u\ngc_native_si=%u\ngc_rem_limit=%u\ngc_memcard=%u\ngc_wide=%u\ngc_cheats=%u\ngc_skip_ipl=%u\ngc_video=%u\nps1_interpreter=%u\nps1_frameskip=%u\nps1_audio=%u\nmedia_volume=%u\nps1_engine=%u\nps1_native=%u\nps1_video=%u\nps1_aspect=%u\nps1_deflicker=%u\nps1_dither=%u\nps1_fps=%u\nps1_limit=%u\ngc_scale=%u\ngc_offset=%u\nvideo_x=%u\nvideo_y=%u\nvideo_w=%u\nvideo_h=%u\nfrontend_video_mode=%u\ngame_x240=%u\ngame_x480=%u\ngame_w240=%u\ngame_w480=%u\nmedia_player=%u\nmedia_autoboot=%u\nforce_vi704=%u\n",
  c->theme,c->layout,c->ui_sounds,c->wii_ios,c->wii_usb_port,c->gc_mc_multi,c->gc_native_si,c->gc_rem_limit,c->gc_memcard,c->gc_wide,c->gc_cheats,c->gc_skip_ipl,c->gc_video,c->ps1_interpreter,c->ps1_frameskip,c->ps1_audio,c->media_volume,c->ps1_engine,c->ps1_native,c->ps1_video,c->ps1_aspect,c->ps1_deflicker,c->ps1_dither,c->ps1_fps,c->ps1_limit,c->gc_scale,c->gc_offset,c->video_x,c->video_y,c->video_w,c->video_h,c->frontend_video_mode,c->game_x240,c->game_x480,c->game_w240,c->game_w480,c->media_player,c->media_autoboot,c->force_vi704);
  if(fprintf(f,"video_backend=%u\nvideo_backend_v2=1\n",c->video_backend)<0){fclose(f);remove(tmp);return 0;}
+ if(fprintf(f,"wii_video=%u\nwii_language=%u\nwii_ocarina=%u\nwii_return=%u\nwii_aspect=%u\nwii_deflicker=%u\n",
+   c->wii_video,c->wii_language,c->wii_ocarina,c->wii_return,
+   c->wii_aspect,c->wii_deflicker)<0){fclose(f);remove(tmp);return 0;}
  if(fprintf(f,"tv_global=%u\n",c->tv_global)>0){
   for(unsigned sys=0;sys<SYSTEM_COUNT;sys++)
    if(fprintf(f,"tv_module_%u=%u\n",sys,c->tv_module[sys])<0){fclose(f);remove(tmp);return 0;}
  }else{fclose(f);remove(tmp);return 0;}
- if(fprintf(f,"cover_source=%u\ncover_art=%u\ncover_region=%u\ncover_transport=%u\nwiimc_apply=%u\n",c->cover_source,c->cover_art,c->cover_region,c->cover_transport,c->wiimc_apply)<0){fclose(f);remove(tmp);return 0;}
+ if(fprintf(f,"cover_source=%u\ncover_art=%u\ncover_region=%u\ncover_transport=%u\noffline_mode=%u\nwiimc_apply=%u\n",c->cover_source,c->cover_art,c->cover_region,c->cover_transport,c->offline_mode,c->wiimc_apply)<0){fclose(f);remove(tmp);return 0;}
  if(fprintf(f,"sort_mode=%u\nhide_empty_systems=%u\nreduce_motion=%u\nlanguage=%u\ninput_repeat_delay=%u\ninput_repeat_rate=%u\ninput_deadzone=%u\nui_sound_volume=%u\n",c->sort_mode,c->hide_empty_systems,c->reduce_motion,c->language,c->input_repeat_delay,c->input_repeat_rate,c->input_deadzone,c->ui_sound_volume)<0){fclose(f);remove(tmp);return 0;}
  {char remap_text[64];
   if(!mz_remap_serialize(&c->remap_global,remap_text,sizeof(remap_text))||
@@ -301,6 +313,7 @@ void config_game_load(Config*out,const Config*defaults,const Game*g){
  /* The per-game remap layer belongs to this game only; never inherit
   * a stale one from the global config copy. */
  mz_remap_identity(&out->remap_game);out->remap_game_set=0;
+ out->wii_opts_set=0; /* WI-04 profile mask belongs to this game */
  if(!g)return;
  char dest[112];
  if(!maizo_game_profile_path((unsigned)g->system,g->path,dest,sizeof(dest)))return;
@@ -336,6 +349,18 @@ void config_game_load(Config*out,const Config*defaults,const Game*g){
     out->wii_ios=value;
    else if(!strcmp(key,"wii_usb_port")&&value<=2)
     out->wii_usb_port=value;
+   else if(!strcmp(key,"wii_video")&&value<=8){
+    out->wii_video=value;out->wii_opts_set|=MZ_WII_OPT_VIDEO;}
+   else if(!strcmp(key,"wii_language")&&value<=11){
+    out->wii_language=value;out->wii_opts_set|=MZ_WII_OPT_LANGUAGE;}
+   else if(!strcmp(key,"wii_ocarina")&&value<=2){
+    out->wii_ocarina=value;out->wii_opts_set|=MZ_WII_OPT_OCARINA;}
+   else if(!strcmp(key,"wii_return")&&value<=2){
+    out->wii_return=value;out->wii_opts_set|=MZ_WII_OPT_RETURN;}
+   else if(!strcmp(key,"wii_aspect")&&value<=3){
+    out->wii_aspect=value;out->wii_opts_set|=MZ_WII_OPT_ASPECT;}
+   else if(!strcmp(key,"wii_deflicker")&&value<=6){
+    out->wii_deflicker=value;out->wii_opts_set|=MZ_WII_OPT_DEFLICKER;}
   } else if(g->system==SYSTEM_GC){
    if(!strcmp(key,"gc_memcard"))out->gc_memcard=!!value;
    else if(!strcmp(key,"gc_wide"))out->gc_wide=!!value;
@@ -397,9 +422,21 @@ int config_game_save(const Config*c,const Game*g){
         fprintf(f,"remap_game=%s\n",remap_text)>0;
  }
  switch(g->system){
-  case SYSTEM_WII:
-   ok &= fprintf(f,"wii_ios=%u\nwii_usb_port=%u\n",c->wii_ios,c->wii_usb_port)>0;
-   break;
+  case SYSTEM_WII: {
+   ok &= fprintf(f,"wii_ios=%u\nwii_usb_port=%u\n",
+    c->wii_ios,c->wii_usb_port)>0;
+   /* Only fields the user actually set for this game (or carrying
+    * a non-inherit value) enter the profile: opening/saving the
+    * options screen must not claim GX-menu values as inherit. */
+   static const char *const keys[6]={
+    "wii_video","wii_language","wii_ocarina",
+    "wii_return","wii_aspect","wii_deflicker"};
+   const unsigned vals[6]={c->wii_video,c->wii_language,
+    c->wii_ocarina,c->wii_return,c->wii_aspect,c->wii_deflicker};
+   for(int i=0;i<6;i++)
+    if((c->wii_opts_set&(1u<<i))||vals[i])
+     ok &= fprintf(f,"%s=%u\n",keys[i],vals[i])>0;
+   break; }
   case SYSTEM_GC:
    ok &= fprintf(f,"gc_memcard=%u\ngc_wide=%u\ngc_cheats=%u\n"
     "gc_skip_ipl=%u\ngc_video=%u\ngc_mc_multi=%u\n"

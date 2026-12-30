@@ -2,7 +2,7 @@
 
 | Plataforma | Pastas de biblioteca | DOL esperado | Integração ao iniciar |
 | --- | --- | --- | --- |
-| Wii | `wbfs`, `roms/wii` | `apps/usbloader_gx/boot.dol` | ID6 obrigatório (sem ID6, erro antes da troca de DOL), `-ios` e `-bootios` iguais, `-usbport`, `-sdmode=1` para jogo em SD |
+| Wii | `wbfs`, `roms/wii` | `apps/usbloader_gx/boot.dol` | ID6 obrigatório (sem ID6, erro antes da troca de DOL), `-ios` e `-bootios` iguais, `-usbport`, `-sdmode=1` para jogo em SD; vídeo/idioma/ocarina/retorno/proporção/deflicker por jogo via merge preservador no `GXGameSettings.cfg` (argv não aceita essas opções; WI-04) |
 | GameCube | `games`, `roms/gamecube` | `apps/MaizoGameCube/boot.dol` (padrão permanente; Nintendont stock só fallback legado no fim da lista) | NIN_CFG binário em argv[1] + `nincfg.bin` AUTO_BOOT, opções GC por jogo |
 | PS1 | `ps1`, `wiisxrx/isos` | `apps/WiiSXRX/boot.dol` (padrão) ou `apps/WiiSX/boot.dol` (4.2.2, opção do usuário) | WiiSXRX: diretório+arquivo; WiiSX: caminho completo; ambos recebem Core, Audio, SkipFrames, NativeOutput, VideoMode, ScreenMode, Deflicker, Dithering, FPS, LimitFrames |
 | SNES | `snes9xgx/roms`, `roms/snes` | `apps/snes9xgx/boot.dol` | autoboot por argv[1] (pasta), argv[2] (arquivo) |
@@ -61,6 +61,10 @@ Não afirmar suporte a HID 0810:0001 ou a XInput sem teste físico.
 **Vídeo PAL-M**: forçar o modo não garante sinal na TV CRT, e o Wii pode
 ficar com tela preta. Sempre guardar saída AUTO como padrão. CHD/M3U são
 ocultos/bloqueados no lançamento PS1 por ausência de suporte comprovado.
+PBP é validado (magic/PSAR) e só lança no WiiSX 4.2.2; IMG raw é
+validado por múltiplo de setor nos dois núcleos (PS-03). Saves GC
+emulados têm backup/restauração com hash no detalhe (GC-05). Detalhes
+em `docs/OPCOES_SAVES_FORMATOS.md`.
 
 ### Contratos executáveis testados no host
 

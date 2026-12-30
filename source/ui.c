@@ -7,11 +7,14 @@
 #include "font8x8.h"
 #include "ui_font.h"
 #include "prim_budget.h"
+#include "net_trust.h"
+#include "cover_transport.h"
 #include <stdint.h>
 extern uint64_t gettime(void); /* compat_time.c TB counter */
 static unsigned prim_now_us(void){return (unsigned)(gettime()/60u);}
 #include "i18n.h"
 #include "notice.h"
+#include "detail_notes.h"
 #include <asndlib.h>
 #include <math.h>
 #include <string.h>
@@ -1437,7 +1440,19 @@ static void detail(const State*u,const Library*l,const Config*c){
   requested=requested?requested-1:u->game_config.tv_global;
   static const char*tvnames[]={"AUTO","NTSC","PAL50","PAL60","PAL-M"};
   char line[96]; snprintf(line,sizeof(line),"VÍDEO  %s  (FRONTEND; JOGO SEGUE O MÓDULO)", tvnames[requested<=4?requested:0]);
-  clipped_fit(266,274,line,0.82f,muted,332,0);
+  /* WI-04/GC-05/PS-03/SN-03/GBA-04/GB-04: the honest per-system
+   * declaration takes this line; TV standard stays in settings. */
+  {MzDetailCtx ctx;memset(&ctx,0,sizeof(ctx));
+   ctx.system=(int)g->system;ctx.path=g->path;ctx.id=g->id;
+   ctx.cart_flags=g->cart_flags;
+   ctx.ps1_engine=(int)u->game_config.ps1_engine;
+   ctx.gc_multi=(int)u->game_config.gc_mc_multi;
+   char note[192];
+   if(mz_detail_note(&ctx,note,sizeof(note)))
+    clipped_fit(266,274,note,0.72f,0xffd4e4e8u,332,0);
+   else
+    clipped_fit(266,274,line,0.82f,muted,332,0);
+  }
   if(g->system==SYSTEM_PS1)
    clipped_fit(266,296,ps1_bios_present()?
     "BIOS PS1: ENCONTRADA (SUA COPIA)":
@@ -1686,7 +1701,7 @@ static void cover_pick_ui(const State*u,const Library*l,const Config*c){
   "SELECIONAR TODOS","LIMPAR SELECAO","ATUALIZAR EXISTENTES",
   "FONTE PREFERIDA","TIPO DE IMAGEM","REGIAO PRIORITARIA",
   "MODO DOWNLOAD","REDE / CERTIFICADO SSL","RECONSTRUIR CACHE RAM",
-  "TRAVAR CAPA DO JOGO SELECIONADO","INICIAR DOWNLOAD"
+  "TRAVAR CAPA DO JOGO SELECIONADO","MODO OFFLINE (SEM REDE)","INICIAR DOWNLOAD"
  };
  int sys=u->covers_row<9?u->covers_row:(int)u->system;
  char stats[104];
@@ -1700,9 +1715,9 @@ static void cover_pick_ui(const State*u,const Library*l,const Config*c){
   * here; "sem database" is shown honestly when none was found. */
  {char db[200];maizo_database_info(db,sizeof(db));
   clipped_fit(38,404,db,0.62f,muted,560,0);}
- clipped_fit(38,428,"PRIVACIDADE: BAIXAR CAPA ENVIA SO O ID/TITULO DO JOGO AO GAMETDB/LIBRETRO. SEM DOWNLOAD, TUDO FUNCIONA OFFLINE.",0.66f,muted,560,0);
+ clipped_fit(38,428,mz_net_privacy_text(),0.66f,muted,560,0);
  int top=u->covers_row>9?u->covers_row-9:0;
- for(int row=top;row<20&&row<top+10;row++){
+ for(int row=top;row<21&&row<top+10;row++){
   int y=137+(row-top)*27+(int)scroll_slide(u,top);
   if(modern_typography&&u->covers_row==row){
    rounded_alpha(37,y-2,556,29,accent,72);
@@ -1723,9 +1738,10 @@ static void cover_pick_ui(const State*u,const Library*l,const Config*c){
   }else if(row==15){
    const char*v[]={"TODOS/FEITOS","JOGO SELECIONADO","REPETIR FALHAS"};
    snprintf(mark,sizeof(mark),"%s",v[u->covers_mode%3]);
-  }else if(row==16){
-   const char*v[]={"AUTO HTTPS/LIBRETRO","HTTPS CERTIFICADO","USB LOADER GX HTTP"};
-   snprintf(mark,sizeof(mark),"%s",v[c->cover_transport%3]);
+  }else if(row==16){ /* RD-05: rotulo diz SEM TLS no legado */
+   snprintf(mark,sizeof(mark),"%s",mz_cover_transport_label(c->cover_transport));
+  }else if(row==19){
+   snprintf(mark,sizeof(mark),"%s",c->offline_mode?"LIGADO - NADA SAI":"DESLIGADO");
   }else if(row==18){
    /* CP-14: cached lock state (main refreshes it between frames;
     * ui_draw never touches FAT). */
@@ -1741,16 +1757,21 @@ static void cover_pick_ui(const State*u,const Library*l,const Config*c){
 static void downloads_ui(void){
  MaizoCoverDownloadStatus d=maizo_cover_download_status();
  label(38,84,mz_str(MZ_STR_DOWNLOAD_COVERS),1.55f,ink);
- clipped(38,124,d.transport==1?"HTTPS VERIFICADO - CA MOZILLA":
-                  d.transport==2?"MODO GX: HTTP GAME TDB (SÓ CAPAS)":
-                  "HTTPS: GAMETDB + LIBRETRO + GITHUB",0.94f,muted,72);
+ clipped(38,124,d.offline?"MODO OFFLINE: NENHUMA CONEXAO":
+                  d.transport==1?"HTTPS VERIFICADO - CA MOZILLA":
+                  d.transport==2?"MODO GX: HTTP LEGADO SEM TLS (SO CAPAS, OPT-IN)":
+                  "HTTPS: GAMETDB + LIBRETRO + GITHUB (SEM HTTP)",0.94f,muted,72);
+ if(d.ca_user_rejected)
+  clipped_fit(38,444,"CACERT.PEM DO USUARIO INVALIDO - IGNORADO, USANDO CA EMBUTIDA.",0.66f,0xffe2a68au,560,0);
+ else if(d.ca_stale)
+  clipped_fit(38,444,"CA EMBUTIDA ANTIGA: ATUALIZE maizo/cacert.pem (CURL.SE) OU O FRONTEND.",0.66f,0xffe2a68au,560,0);
  if(modern_typography)panel(27,132,585,288,surface);
  char line[120];
  snprintf(line,sizeof(line),"VERIFICADOS %d / %d",d.processed,d.total);
  label(38,163,line,1.25f,ink);
  snprintf(line,sizeof(line),"NOVAS: %d   JÁ EXISTIAM: %d",d.downloaded,d.existing);
  label(38,202,line,1.05f,accent);
- snprintf(line,sizeof(line),"FALHAS %d   SSL %d   HTTP GX %d",d.failed,d.tls_errors,d.legacy_downloads);
+ snprintf(line,sizeof(line),"FALHAS %d   SSL %d   SEM TLS (HTTP GX) %d",d.failed,d.tls_errors,d.legacy_downloads);
  label(38,239,line,0.98f,ink);
  if(modern_typography){
   rounded_alpha(38,286,562,24,accent,46);

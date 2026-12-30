@@ -52,6 +52,16 @@ biblioteca, L/R troca de sistema. Segurar B no boot força o modo VI seguro.
 - Recuperação de vídeo: crie `maizo/recovery.txt` para voltar ao seguro.
 - Log de diagnóstico: `maizo/diagnostico.log` (envie ao reportar falha).
 
+## Versao, licencas e suporte
+
+Versao atual: **1.0.0-rc1** (pre-release, nao e 1.0 estavel; fonte unica
+em `VERSION`, conferida contra meta.xml/forwarder/changelog por teste).
+Licencas de todos os componentes redistribuidos vao dentro do pacote em
+`maizo/licenses/` (indice + fonte correspondente); pinos e hashes em
+`release/PINS.json`. Processo de release, checksum e decisao sobre WAD:
+`docs/RELEASE_LICENCAS_SUPORTE.md`. Suporte: `SUPPORT.md`; seguranca:
+`SECURITY.md`.
+
 ## Desenvolvimento
 
 Testes de host: `python3 -m unittest discover -s tools -p 'test_*.py'`.

@@ -84,7 +84,9 @@ class DownloadPipelineContracts(unittest.TestCase):
   self.assertIn('maizo_cover_download_set_transport(config.cover_transport)',
                 self.get("source/main.c"))
   ui=self.get("source/ui.c")
-  self.assertIn("USB LOADER GX HTTP",ui)
+  self.assertIn("mz_cover_transport_label",ui)  # RD-05 rotulo SEM TLS
+  self.assertIn("GX HTTP LEGADO SEM TLS",
+                self.get("source/cover_transport.c"))
   self.assertIn("CERTIFICADO SSL",ui)
  def test_updated_bundle_on_frontend_build(self):
   wf=self.get(".github/workflows/build.yml")

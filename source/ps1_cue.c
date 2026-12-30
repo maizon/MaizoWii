@@ -1,6 +1,7 @@
 /* Prevent PS1 autoboot of missing or malformed disc/track images.
  * This is not a replacement for the WiiSXRX disc decoder. */
 #include "ps1_cue.h"
+#include "hostile_guard.h"
 #include "safe_parse.h"
 #include <stdio.h>
 #include <string.h>
@@ -16,6 +17,16 @@ static int cue_extension(const char*p){
 }
 int maizo_probe_ps1_image(const char*path,char*error,size_t cap){
  if(!path||!*path)return fail(error,cap,"Caminho de disco PS1 vazio");
+ /* PS-03: PBP container and IMG raw-sector validation is the
+  * shared hostile_guard core (same check as the library scan). */
+ {const char*d=strrchr(path,'.');
+  if(d&&(!strcasecmp(d,".pbp")||!strcasecmp(d,".img"))){
+   MzHostileReport report;
+   if(!mz_hostile_probe_file(path,2,&report))
+    return fail(error,cap,report.message);
+   return 1;
+  }
+ }
  FILE *f=fopen(path,"rb");
  if(!f)return fail(error,cap,"Imagem PS1 ausente/inacessivel");
  if(!cue_extension(path)){

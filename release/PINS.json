@@ -1,0 +1,256 @@
+{
+ "version": "1.0.0-rc1",
+ "repo": "https://github.com/maizon/MaizoWii",
+ "tag": "v1.0.0-rc1",
+ "components": [
+  {
+   "id": "maizo",
+   "upstream": "https://github.com/maizon/MaizoWii",
+   "pinned_ref": null,
+   "license_declared": "GPL-3.0-or-later",
+   "source_path": "source",
+   "tree_sha256": "5c5778e378b64813839d6fc8ad9b8a22eb1e56d8f9572383ab6060153db937eb",
+   "files": 36
+  },
+  {
+   "id": "usbloader_gx",
+   "upstream": "https://github.com/wiidev/usbloadergx",
+   "pinned_ref": "e25c4f3501ed957b7db73f79c51fdf00715ab2e2",
+   "license_declared": "GPL-3.0",
+   "source_path": "vendor/usbloader_gx",
+   "tree_sha256": "54fc8d89e5c555fd5cd51ca6d02d51f0c2df2a62095408ccc0946e92f4a7fe62",
+   "files": 959
+  },
+  {
+   "id": "WiiSXRX",
+   "upstream": "https://github.com/niuus/WiiSXRX",
+   "pinned_ref": "2244789a65fec2d2bf3e75bd2526e50dc6ee9845",
+   "license_declared": "GPL-3.0 (LICENSE no tree)",
+   "source_path": "vendor/WiiSXRX",
+   "tree_sha256": "991890264c190496cb1de5b81432fcbd316899b9da36e2dd4f1af76f7dfbc28a",
+   "files": 267
+  },
+  {
+   "id": "WiiSX",
+   "upstream": "https://github.com/emukidid/pcsxgc",
+   "pinned_ref": "322d8db0bcc9ae09f6b776b5930452360ea02863",
+   "license_declared": "GPL-2.0",
+   "source_path": "vendor/WiiSX",
+   "tree_sha256": "879ad4ff3456034388c45836e97d1a0adce41f3d8bae8d6db66d3f8d72c1fe43",
+   "files": 1520
+  },
+  {
+   "id": "snes9xgx",
+   "upstream": "https://github.com/dborth/snes9xgx",
+   "pinned_ref": "b90c17a7e791002d2a191a05f7b830476cbb8734",
+   "license_declared": "GPL (versao nao declarada no MANIFEST)",
+   "source_path": "vendor/snes9xgx",
+   "tree_sha256": "5b4d8d5caa5e998135f1dce3246fe94c09a1ea8029ab853f6eea60b6746ca075",
+   "files": 486
+  },
+  {
+   "id": "fceugx",
+   "upstream": "https://github.com/dborth/fceugx",
+   "pinned_ref": "6d8d49dacf5a64877ad61fb742dbb0cff8026fdf",
+   "license_declared": "GPL (versao nao declarada no MANIFEST)",
+   "source_path": "vendor/fceugx",
+   "tree_sha256": "bd09043f5679e32f13f4c134d55ef7858f7f6df8f729edc6a011c54d5a6d84cf",
+   "files": 676
+  },
+  {
+   "id": "vbagx",
+   "upstream": "https://github.com/dborth/vbagx",
+   "pinned_ref": "d162dc62a53279776bda80c66bf18cb93f92b3b2",
+   "license_declared": "GPL (versao nao declarada no MANIFEST)",
+   "source_path": "vendor/vbagx",
+   "tree_sha256": "3f982fddf44a0cc7957af39dd953c8f3a85a63022a68ad00dabf8ed81f051048",
+   "files": 463
+  },
+  {
+   "id": "WiiMC",
+   "upstream": "https://github.com/SuperrSonic/WiiMC-SSLC",
+   "pinned_ref": "b1f212aeaa0638d654f949b9dc66d89df6d0be31",
+   "license_declared": "GPL-3.0",
+   "source_path": "vendor/WiiMC",
+   "tree_sha256": "ce3c72c84f7ddaab1a55013edc1edbd76d4283e81d27354fd4f54ffb9e7d6732",
+   "files": 510
+  },
+  {
+   "id": "MaizoGameCube",
+   "upstream": "https://github.com/maizon/MaizoNintendont",
+   "pinned_ref": "35a6a0b9ba3fe0577098e92bcc9534bb5db615d6",
+   "license_declared": "GPL-2.0 (kernel FIX94/Nintendont) + overlay Maizo",
+   "source_path": "vendor/MaizoGameCube",
+   "tree_sha256": "f7caa26802f21ccaff2155687f0e863c28ca584fb289c48bc8ae5d459b9aae1b",
+   "files": 576
+  },
+  {
+   "id": "maizo-installer",
+   "upstream": "https://github.com/modmii/YAWM-ModMii-Edition",
+   "pinned_ref": "62205f9ab507cdceae94c77197b1b459f0276d39",
+   "license_declared": "GPL-2.0",
+   "source_path": "vendor/yawm",
+   "tree_sha256": "224661d6d8a03b63cac6af86abaff353fd5f7a6fd1e4856758e954130322f52d",
+   "files": 69
+  },
+  {
+   "id": "maizo-forwarder",
+   "upstream": "https://github.com/maizon/MaizoWii",
+   "pinned_ref": null,
+   "license_declared": "MIT (OSC) + codigo Maizo",
+   "source_path": "forwarder",
+   "tree_sha256": "b9682d65f442bd49d92763e210018a32a31a92aceaec5d51a847e4e538783fe5",
+   "files": 6
+  },
+  {
+   "id": "brainslug-hid",
+   "upstream": "https://github.com/Chadderz121/brainslug-wii",
+   "pinned_ref": null,
+   "license_declared": "MIT (Alex Chadwick) + modulo novo GPL-2.0-or-later",
+   "source_path": "integrations/brainslug_hid",
+   "tree_sha256": "5e7da483228e0e73dcd467000c2d988eecaff728a2ec34fb9fb4caa69b5f4d2d",
+   "files": 16
+  },
+  {
+   "id": "libsmb2",
+   "upstream": "https://github.com/dborth/libsmb2",
+   "pinned_ref": "30b3f7b852f530082ad5675c65e7e0401d6db2d9",
+   "license_declared": "LGPL-2.1/BSD-2-Clause",
+   "source_path": "vendor/libsmb2",
+   "tree_sha256": "0a3558655a1afaa05f09130bf643b9a6c030666ac463facfa49eedf9c836b9c4",
+   "files": 370
+  },
+  {
+   "id": "libwupc",
+   "upstream": "https://github.com/FIX94/libwupc",
+   "pinned_ref": "24145b35dbc2c1950f6f48079d577acc7efb0c4d",
+   "license_declared": "SEM LICENCA DECLARADA no upstream",
+   "source_path": "vendor/libwupc",
+   "tree_sha256": "c4fdb9199c7bd1e2ef089c914fa7aa951b893fc1c8e1d865aed26c226a7feaca",
+   "files": 7
+  },
+  {
+   "id": "libwiidrc",
+   "upstream": "https://github.com/FIX94/libwiidrc",
+   "pinned_ref": "4e156201db17231ec6664d66e478151a859f8c5b",
+   "license_declared": "MIT",
+   "source_path": "vendor/libwiidrc",
+   "tree_sha256": "530e04acef6646174325b77b475939645856029410d2ea4cb17937911dfed5e9",
+   "files": 9
+  },
+  {
+   "id": "wii-curl",
+   "upstream": "https://github.com/AndrewPiroli/wii-curl",
+   "pinned_ref": "8.12.1-1",
+   "license_declared": "curl (MIT-like)",
+   "source_path": "vendor/wii-curl",
+   "tree_sha256": "82a712c17499a3b91908930b1f40b247f7f8c2c33b40117d1e21a34ff381d334",
+   "files": 4,
+   "package": "wii-curl-8.12.1-1-any.pkg.tar.gz",
+   "package_sha256": "8d2b952cbbd80532f7ffe1927a5593940f50c65451015e963d7ca1d4dfeefdbe"
+  },
+  {
+   "id": "wii-mbedtls",
+   "upstream": "https://github.com/AndrewPiroli/wii-curl",
+   "pinned_ref": "3.6.2-2",
+   "license_declared": "Apache-2.0",
+   "source_path": "vendor/wii-curl",
+   "tree_sha256": "82a712c17499a3b91908930b1f40b247f7f8c2c33b40117d1e21a34ff381d334",
+   "files": 4,
+   "package": "wii-mbedtls-3.6.2-2-any.pkg.tar.gz",
+   "package_sha256": "8c363f88b0c95103758f290db832504f7384ed0ebb6eed689b793b80dcf014cc"
+  },
+  {
+   "id": "libwiisocket",
+   "upstream": "https://github.com/AndrewPiroli/wii-curl",
+   "pinned_ref": "0.1-1",
+   "license_declared": "ver pacote upstream",
+   "source_path": "vendor/wii-curl",
+   "tree_sha256": "82a712c17499a3b91908930b1f40b247f7f8c2c33b40117d1e21a34ff381d334",
+   "files": 4,
+   "package": "libwiisocket-0.1-1-any.pkg.tar.gz",
+   "package_sha256": "7116ae86cbc6bfba4a54dffbd0c57aecdddced22d1aab103b5b6ab475c0aef0a"
+  },
+  {
+   "id": "nintendont-controllers",
+   "upstream": "https://github.com/FIX94/Nintendont",
+   "pinned_ref": "c683db30",
+   "license_declared": "GPL-2.0",
+   "source_path": "vendor/nintendont-controllers",
+   "tree_sha256": "44c83ba65a9cf7e329deafcd2f077f421625cc5aaee1a1851ce7c7fd1f1762aa",
+   "files": 34
+  },
+  {
+   "id": "tabler-icons",
+   "upstream": "https://github.com/tabler/tabler-icons",
+   "pinned_ref": null,
+   "license_declared": "MIT",
+   "source_path": "assets/icons/tabler",
+   "tree_sha256": "bc864051d721559fa96d4e74011773260edcdef59a89bce4136a9cf27a3a755d",
+   "files": 9
+  },
+  {
+   "id": "flat-gamepad-icons",
+   "upstream": "https://github.com/RobTheFiveNine/flat-gamepad-icons",
+   "pinned_ref": null,
+   "license_declared": "CC BY-SA 4.0",
+   "source_path": "assets/icons/flat",
+   "tree_sha256": "8fe01d0e7dccfec7f0bc6d42e806b9f46b8873920595fdd051a6027f4f342f5b",
+   "files": 2
+  },
+  {
+   "id": "lucide-icons",
+   "upstream": "https://github.com/lucide-icons/lucide",
+   "pinned_ref": null,
+   "license_declared": "ISC",
+   "source_path": "vendor/MaizoGameCube/overlay/assets/icons",
+   "tree_sha256": "9145718f6313c56cf4499d31a6821b657fc1f4dcde8e9e89e0ae27e007d02ead",
+   "files": 10
+  },
+  {
+   "id": "kylebing-icons",
+   "upstream": "https://github.com/KyleBing/retro-game-console-icons",
+   "pinned_ref": "b4facf0720a0bfaa8befc8234d714b29141f3b99",
+   "license_declared": "CC BY 4.0",
+   "source_path": "tools/prepare_system_icons.py",
+   "tree_sha256": "a149a8dec58ef887046800293ae7e711c6edd18c28b4c117f75f37e069d841fe",
+   "files": 1
+  },
+  {
+   "id": "liberation-font",
+   "upstream": "https://github.com/liberationfonts/liberation-fonts",
+   "pinned_ref": null,
+   "license_declared": "SIL OFL 1.1",
+   "source_path": "assets/fonts",
+   "tree_sha256": "445708aa608505c5b266935d6f9888789a6f5e2316b4ef4a355175f6e09b1708",
+   "files": 1
+  },
+  {
+   "id": "font8x8",
+   "upstream": "https://github.com/dhepper/font8x8",
+   "pinned_ref": null,
+   "license_declared": "Public Domain",
+   "source_path": "source/font8x8.h",
+   "tree_sha256": "71fc47b6c11ce4140d7447b4c456918e9d967c2ef609f19ece93762251546928",
+   "files": 1
+  },
+  {
+   "id": "gametdb-database",
+   "upstream": "https://www.gametdb.com",
+   "pinned_ref": null,
+   "license_declared": "GameTDB (snapshot offline; capas NAO redistribuidas)",
+   "source_path": "data/wiitdb-en.txt",
+   "tree_sha256": "04dcfb1b2db8ed9fe708e215a1d7748557569f84b237a5a9b6ab24b31cc06c25",
+   "files": 1
+  },
+  {
+   "id": "mozilla-ca",
+   "upstream": "https://curl.se/docs/caextract.html",
+   "pinned_ref": null,
+   "license_declared": "MPL-2.0",
+   "source_path": "data/cacert.pem",
+   "tree_sha256": "38e0ae7efa5858b783a85d99413d34baf820d96cc4e5952dc734ae78ecd532c0",
+   "files": 1
+  }
+ ]
+}

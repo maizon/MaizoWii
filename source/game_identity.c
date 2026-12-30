@@ -3,6 +3,7 @@
  * not inferred solely from a renamed USB/SD folder.
  */
 #include "game_identity.h"
+#include "detail_notes.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
@@ -108,4 +109,37 @@ int maizo_game_probe_identity(const char *path,int system,
 end:
  fclose(f);
  return valid;
+}
+unsigned maizo_cart_flags(const char *path,int system){
+ if(!path||(system!=5&&system!=6))return 0;
+ FILE*f=fopen(path,"rb");
+ if(!f)return 0;
+ unsigned flags=0;
+ if(system==6){
+  unsigned char h[0x150];
+  if(read_at(f,0,h,sizeof(h))&&h[0x104]==0xCE&&h[0x105]==0xED){
+   if(h[0x146]==0x03)flags|=MZ_CART_SGB;
+   if(h[0x143]&0x80)flags|=MZ_CART_GBC;
+  }
+ }else{
+  unsigned char h[0xc0];
+  if(read_at(f,0,h,sizeof(h))&&h[0xb2]==0x96){
+   char code[5];memcpy(code,h+0xac,4);code[4]=0;
+   if(mz_gba_rtc_known(code))flags|=MZ_CART_GBA_RTC;
+  }
+ }
+ fclose(f);
+ return flags;
+}
+int mz_gba_rtc_known(const char *code){
+ if(!code||strlen(code)<4)return 0;
+ /* Pokemon Ruby/Sapphire/Emerald/FireRed/LeafGreen game codes
+  * (AXV/AXP/BPE/BPR/BPG). The core's fallback heuristic alone
+  * misses AXV; its CRC/game-id profile table covers these. */
+ if(!strncmp(code,"AXV",3)||!strncmp(code,"AXP",3)||
+    !strncmp(code,"BPE",3)||!strncmp(code,"BPR",3)||
+    !strncmp(code,"BPG",3))return 1;
+ /* Boktai solar+clock, WarioWare Twisted, Drill Dozer */
+ if(code[0]=='U'||code[0]=='R'||code[0]=='V')return 1;
+ return 0;
 }
