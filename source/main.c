@@ -197,6 +197,9 @@ static void prefetch_covers(void){
  }
 }
 static void clamp_selection(void){
+ if(state.page==PAGE_DETAIL &&
+    (state.detail<0||state.detail>=library_state.count))
+  state.page=PAGE_LIBRARY; /* reindex/hotplug encolheu a biblioteca */
  int count=total();if(state.selected>=count)state.selected=count?count-1:0;
  if(state.selected<0)state.selected=0;
  if(state.page==PAGE_HOME||
@@ -684,8 +687,10 @@ static void handle(const Input*i){
      }
      if(best>=0)play_game(best,PAGE_HOME);
      else show_info("NENHUM JOGO RECENTE AINDA. INICIE UM JOGO DA PRATELEIRA.",PAGE_HOME);
-    }else if(state.home_card==1){ /* Favoritos */
-     state.favorites=1;state.page=PAGE_LIBRARY;state.in_system=1;
+    }else if(state.home_card==1){ /* Favoritos: card conta global,
+     * entao abre global (review ECC) */
+     state.favorites=1;state.search_global=1;state.search[0]=0;
+     state.page=PAGE_LIBRARY;state.in_system=1;
      state.selected=state.scroll=0;
     }else if(state.home_card==2){ /* Meus jogos e apps */
      state.favorites=0;state.page=PAGE_LIBRARY;state.in_system=1;
@@ -795,7 +800,7 @@ static void handle(const Input*i){
   if(i->right)state.search_index=(state.search_index+1)%n;
   if(i->up)state.search_index=(state.search_index+n-8)%n;
   if(i->down)state.search_index=(state.search_index+8)%n;
-  if(i->accept){size_t len=strlen(state.search);if(len<sizeof(state.search)-2){state.search[len]=alphabet[state.search_index];state.search[len+1]=0;}}
+  if(i->accept){size_t len=strlen(state.search);if(len<sizeof(state.search)-2){state.search[len]=alphabet[state.search_index];state.search[len+1]=0;state.selected=state.scroll=0;}}
   if(i->back){size_t len=strlen(state.search);if(len)state.search[len-1]=0;else{state.search_global=0;state.page=state.in_system?PAGE_LIBRARY:PAGE_HOME;}}
   if(i->settings){state.page=PAGE_LIBRARY;state.scroll=state.selected=0;}
   return;

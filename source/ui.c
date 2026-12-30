@@ -994,7 +994,7 @@ static void platform_game(Game*icon,int sys,int top){
  snprintf(icon->id,sizeof(icon->id),"%s",top?tops[sys]:keys[sys]);
 }
 
-static void xbox_backdrop(const State*u,const Config*c,const Game*g){
+static void xbox_backdrop(const State*u,const Library*l,const Config*c,const Game*g){
  /* PS5-style fanart: focusing a game crossfades the whole screen to
   * its art. GX blends the two covers; VI (software YUYV) cannot
   * afford a full-screen blend, so it keeps the ambient backdrop and
@@ -1006,7 +1006,7 @@ static void xbox_backdrop(const State*u,const Config*c,const Game*g){
  float t=ease_out_cubic((float)(anim_frame-since)/16.0f);
  if(c->video_backend&&g){
   int drawn=0;
-  if(previous&&previous!=g&&t<1.0f){
+  if(previous&&previous!=g&&t<1.0f&&previous>=l->games&&previous<l->games+l->count){
    drawn=cover_draw_fill(previous,0,0,640,480);
    if(drawn)
     drawn=cover_draw_fill_alpha(g,0,0,640,480,(unsigned)(255.0f*t));
@@ -1167,7 +1167,7 @@ static void shelf_dashboard(const State*u,const Library*l,const Config*c){
  if(selected<0)selected=0;
  if(count>0&&selected>=count)selected=count-1;
  const Game*g=count>0?game_at(u,l,0,selected):NULL;
- xbox_backdrop(u,c,g);
+ xbox_backdrop(u,l,c,g);
 
  if(g){
   xbox_game_tile(u,l,selected,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1);
@@ -1240,7 +1240,7 @@ static void dashboard(const State*u,const Library*l,const Config*c){
  if(focused<0)focused=0;
  if(focused>=n)focused=n-1;
  const Game*g=game_at(u,l,0,focused);
- xbox_backdrop(u,c,g);
+ xbox_backdrop(u,l,c,g);
 
  xbox_game_tile(u,l,focused,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1);
  for(int slot=0;slot<4;slot++){
@@ -1319,7 +1319,7 @@ static void detail(const State*u,const Library*l,const Config*c){
  const Game*g=&l->games[u->detail];
  /* Same fanart language as home/library: the game's art fills the
   * screen behind the glass panels (crossfades from the library). */
- xbox_backdrop(u,c,g);
+ xbox_backdrop(u,l,c,g);
  title_text(35,86,"DETALHES",1.52f,ink);
  panel(32,126,206,288,surface);
  rounded_alpha(44,138,182,252,

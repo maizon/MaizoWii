@@ -42,5 +42,14 @@ class DashboardsRound(unittest.TestCase):
         self.assertIn("title_scrim", ui)
         self.assertIn("TOKENS", ui)
 
+    def test_review_fixes(self):
+        main = read("source/main.c"); ui = read("source/ui.c")
+        # favorites card count is global -> opens global favorites
+        self.assertIn("state.search_global=1;state.search[0]=0", main)
+        # typing a search letter resets selection
+        self.assertIn("state.selected=state.scroll=0;}}", main)
+        # stale backdrop pointer guarded by library bounds
+        self.assertIn("previous<l->games+l->count", ui)
+
 if __name__ == "__main__":
     unittest.main()
