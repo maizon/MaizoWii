@@ -251,6 +251,7 @@ static void motion_update(const State*u){
          ((u->selected&0xff)<<8)|(u->menu_row&0xff);
  key^=(u->settings_row&0xff)<<4^(u->search_index&0xff);
  key^=(u->covers_row&0xff)<<12^(u->calibration_row&0xff)<<20;
+ key^=((u->home_row&3)<<28)|((u->home_card&7)<<25);
  if(key!=last_focus_key){
   focus_dir=(last_focus_key>=0&&key<last_focus_key)?-1:1;
   last_focus_key=key;focus_since=anim_frame;
@@ -277,7 +278,7 @@ static unsigned focus_pulse(unsigned frame){
  if(motion_reduced)return 0;
  /* Slow breathing glow, ~2.4 s period at 60 Hz. */
  float v=0.5f+0.5f*sinf((float)frame*0.043f);
- return (unsigned)(v*46.0f);
+ return (unsigned)(v*14.0f);
 }
 static void disc_alpha(int cx,int cy,int radius,unsigned color,unsigned alpha){
  if(radius<=0||!alpha)return;
@@ -336,7 +337,7 @@ static void glow_frame(float x,float y,float w,float h,unsigned color,
 #define TOK_RADIUS 10
 #define TOK_GUTTER 28
 #define TOK_CARD_GAP 9
-#define TOK_DIM_UNFOCUSED 72
+#define TOK_DIM_UNFOCUSED 42
 #define TOK_VEIL_BASE 64
 #define TOK_FOCUS_LIFT 8
 #define TOK_TITLE_SCALE 1.18f
@@ -346,7 +347,7 @@ static void glow_frame(float x,float y,float w,float h,unsigned color,
  * covers stay readable on CRT without hiding the art. */
 static void title_scrim(float x,float y,float w,float h){
  for(int i=0;i<6;i++){
-  unsigned a=(unsigned)(150-i*22);
+  unsigned a=(unsigned)(48+i*20);
   maizo_video_rect_alpha(x,y+h*(float)i/6.0f,w,h/6.0f+1,0xff020604u,a);
  }
 }
@@ -1172,7 +1173,7 @@ static void xbox_game_tile(const State*u,const Library*l,int pos,
   rounded_alpha(x,y,s,2,0xffeaffeeu,70);
  }
  if(!focused)dim_unfocused(x,y,s,s);
- if(g&&g->favorite)disc((int)(x+s-12),(int)(y+12),4,accent);
+ if(g&&g->favorite){disc_alpha((int)(x+s-12),(int)(y+12),7,0xff020604u,160);disc((int)(x+s-12),(int)(y+12),4,accent);}
 }
 
 /* Square platform tile (empty-library shelf + system shortcuts). */
@@ -1194,7 +1195,7 @@ static void xbox_card_focused(const Game*art_game,float x,const char*glyph,
                       const char*title,const char*detail,unsigned tint,
                       int focused){
  float y=XB_CARD_Y,w=140,h=XB_CARD_H;
- if(focused){y-=TOK_FOCUS_LIFT;h+=TOK_FOCUS_LIFT;} /* PS5 card lift */
+ if(focused){y-=TOK_FOCUS_LIFT;} /* PS5 card lift */
  xbox_tile_shadow(x,y,w,h);
  if(focused)glow_frame(x,y,w,h,accent,0);
  if(!art_game||!cover_draw_fill(art_game,x,y,w,h)){
@@ -1272,9 +1273,9 @@ static void shelf_dashboard(const State*u,const Library*l,const Config*c){
  int ready=module_available((System)system);
  snprintf(line1,sizeof(line1),"%d %s  ·  %s",count,
           count==1?"jogo":"jogos",ready?"Nucleo pronto":"Nucleo ausente");
- snprintf(line2,sizeof(line2),"%02d / %02d  ·  Cima/Baixo troca a plataforma",
-          system+1,SYSTEM_COUNT);
- xbox_title_block(sys_names[system],line1,line2);
+ snprintf(line2,sizeof(line2),"%02d / %02d  ·  %s",
+          system+1,SYSTEM_COUNT,ready?"Nucleo pronto":"Nucleo ausente");
+ xbox_title_block(g?g->name:sys_names[system],line1,line2);
 
  /* Xbox-style shelves with real data: the most recent launch across
   * every system and the favorites count, not decorative cards. */
