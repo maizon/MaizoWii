@@ -336,6 +336,11 @@ static void glow_frame(float x,float y,float w,float h,unsigned color,
 #define TOK_RADIUS 10
 #define TOK_GUTTER 28
 #define TOK_CARD_GAP 9
+#define TOK_DIM_UNFOCUSED 72
+#define TOK_VEIL_BASE 64
+#define TOK_FOCUS_LIFT 8
+#define TOK_TITLE_SCALE 1.18f
+#define TOK_META_CHIP_H 22
 /* title_scrim: graduated dark veil behind text over fanart (PS5).
  * Stronger at the text baseline, feathered at the edges, so light
  * covers stay readable on CRT without hiding the art. */
@@ -350,8 +355,8 @@ static void cover_reflection(const Game*g,float x,float y,float w){
  /* Mirrored sheen under a focused cover: the cover again, drowned
   * in a dark gradient so only a glossy hint survives. */
  if(!g)return;
- if(!cover_draw(g,x,y,w,16))return;
- for(int row=0;row<16;row++)
+ if(!cover_draw(g,x,y,w,8))return;
+ for(int row=0;row<8;row++)
   maizo_video_rect_alpha(x,y+(float)row,w,1,0xff04100au,
                          150u+(unsigned)row*6u);
  maizo_video_rect_alpha(x,y,w,1,accent,90);
@@ -706,6 +711,12 @@ static void footer(const State*u,const Config*c){
  if(c->layout==2&&u->page==PAGE_LIBRARY){
   xbox_hint_pill("A",mz_str(MZ_STR_OPEN),"Y",mz_str(MZ_STR_DETAILS));return;
  }
+ if(c->layout==2&&u->page==PAGE_DETAIL){
+  xbox_hint_pill("A",mz_str(MZ_STR_START),"B",mz_str(MZ_STR_BACK));return;
+ }
+ if(c->layout==2&&(u->page==PAGE_SETTINGS||u->page==PAGE_MENU||u->page==PAGE_SEARCH)){
+  xbox_hint_pill("A",mz_str(MZ_STR_OPEN),"B",mz_str(MZ_STR_BACK));return;
+ }
  if(modern_typography){
   rounded_alpha(14,440,612,32,0xff020806u,104);
   rounded_alpha(15,439,610,31,0xff102018u,186);
@@ -855,7 +866,7 @@ static void section_title(const State*u,const Library*l,const Config*c,int home)
 static void grid_tile(const State*u,const Library*l,int home,int pos,
                       float x,float y){
  int selected=item_marked(u,home,pos);
- if(selected){float inset=(1.0f-focus_anim)*3.0f;x+=inset;y+=inset;}
+ if(selected){float grow=focus_anim*3.0f;x-=grow;y-=grow;}
  if(selected)glow_frame(x,y,124,145,accent,(unsigned)u->frame);
  glass(x,y,124,145,selected?accent:0xff2a4a36u,selected?196:158);
  art(u,l,home,pos,x+21,y+6,82,108);
@@ -871,7 +882,7 @@ static void grid_tile(const State*u,const Library*l,int home,int pos,
        ready?0xff6fdab0u:0xffd88876u);
  }else{
   const Game*g=game_at(u,l,0,pos);
-  (void)g; /* No favorites badges. */
+  if(g&&g->favorite)disc((int)x+112,(int)y+12,4,accent);
  }
 }
 static void grid(const State*u,const Library*l,const Config*c,int home){
@@ -953,7 +964,7 @@ static void carousel(const State*u,const Library*l,int home){
  static const int deltas[7]={-3,-2,-1,0,1,2,3};
  static const int width[7]={56,80,112,160,112,80,56};
  static const int height[7]={78,110,154,220,154,110,78};
- static const int center[7]={25,85,170,320,470,555,615};
+ static const int center[7]={52,102,182,320,458,538,588};
  int n=count_items(u,l,home);
  if(n<=0)return;
  int focused=home?(int)u->system:u->selected;
@@ -996,7 +1007,9 @@ static void carousel(const State*u,const Library*l,int home){
                             (float)delta*4.0f)){
     if(delta==0)cover_reflection(cg,tile_x,tile_y+tile_h+5,tile_w);
    }else art(u,l,home,pos,tile_x,tile_y,tile_w,tile_h);
+  if(delta)maizo_video_rect_alpha(tile_x,tile_y,tile_w,tile_h,0xff020604u,(unsigned)(36+ (delta<0?-delta:delta)*26));
   }else art(u,l,home,pos,tile_x,tile_y,tile_w,tile_h);
+  if(delta)maizo_video_rect_alpha(tile_x,tile_y,tile_w,tile_h,0xff020604u,(unsigned)(36+ (delta<0?-delta:delta)*26));
   if(delta==0){
    maizo_video_rect_alpha(tile_x,tile_y,tile_w,17,0xfff4fbffu,18);
    maizo_video_rect_alpha(tile_x,tile_y+tile_h-13,tile_w,13,0xff081017u,48);
@@ -1058,8 +1071,8 @@ static void xbox_backdrop(const State*u,const Library*l,const Config*c,const Gam
     * text keeps contrast on CRT (ecc_accessibility). */
    unsigned tint=cover_tint(g);
    unsigned lum=tint?(((tint>>16)&255u)*3u+((tint>>8)&255u)*6u+(tint&255u))/10u:90u;
-   unsigned veil=118u+(lum>110u?(lum-110u)/2u:0u);
-   if(veil>196u)veil=196u;
+   unsigned veil=TOK_VEIL_BASE+(lum>110u?(lum-110u)/3u:0u);
+   if(veil>128u)veil=128u;
    maizo_video_rect_alpha(0,0,640,480,0xff020604u,veil);
    for(int i=0;i<8;i++)
     maizo_video_rect_alpha(0,480-16*(i+1),640,16,0xff020604u,
@@ -1120,6 +1133,17 @@ static void xbox_topbar(const State*u,const Library*l,const Config*c){
          c->video_backend?0xff0a1710u:ink,3);
 }
 
+static void dim_unfocused(float x,float y,float w,float h){
+ /* PS5/Xbox: unfocused art recedes so focus reads instantly. */
+ maizo_video_rect_alpha(x,y,w,h,0xff020604u,TOK_DIM_UNFOCUSED);
+ maizo_video_rect_alpha(x,y,w,1,0xffeaffeeu,26);
+}
+static void meta_chip(float x,float y,const char*text,unsigned col){
+ float w=txt_width(text,0.52f,0)+22.0f; if(w>190)w=190;
+ rounded_alpha(x,y,w,TOK_META_CHIP_H,0xff020604u,150);
+ rounded_alpha(x,y,w,1,col,120);
+ clipped_fit(x+11,y+5,text,0.52f,ink,w-18,0);
+}
 static void xbox_tile_shadow(float x,float y,float w,float h){
  rounded_alpha(x+3,y+6,w,h,0xff010403u,120);
 }
@@ -1141,10 +1165,12 @@ static void xbox_game_tile(const State*u,const Library*l,int pos,
   else rounded(x,y,s,s,card);
  }
  if(focused){
-  rounded_alpha(x,y+s-34,s,34,0xff020604u,178);
+  for(int i=0;i<4;i++)maizo_video_rect_alpha(x,y+s-44+i*11,s,11,0xff020604u,70+i*38);
+  maizo_video_rect_alpha(x,y,s,22,0xffeaffeeu,34);
   clipped_fit(x+10,y+s-26,g?g->name:"SEM TÍTULO",0.68f,ink,s-20,0);
   rounded_alpha(x,y,s,2,0xffeaffeeu,70);
  }
+ if(!focused)dim_unfocused(x,y,s,s);
  if(g&&g->favorite)disc((int)(x+s-12),(int)(y+12),4,accent);
 }
 
@@ -1157,6 +1183,7 @@ static void xbox_platform_tile(int sys,float x,float y,float s,int focused){
   rounded(x,y,s,s,card);
   clipped(x+10,y+s*0.42f,sys_short[sys],0.90f,ink,6);
  }
+ if(!focused)dim_unfocused(x,y,s,s-26);
  maizo_video_rect_alpha(x,y+s-26,s,26,0xff020604u,150);
  clipped(x+8,y+s-19,sys_short[sys],0.56f,ink,8);
 }
@@ -1166,15 +1193,17 @@ static void xbox_card_focused(const Game*art_game,float x,const char*glyph,
                       const char*title,const char*detail,unsigned tint,
                       int focused){
  float y=XB_CARD_Y,w=140,h=XB_CARD_H;
- if(focused){y-=6;h+=6;} /* PS5 card lift */
+ if(focused){y-=TOK_FOCUS_LIFT;h+=TOK_FOCUS_LIFT;} /* PS5 card lift */
  xbox_tile_shadow(x,y,w,h);
  if(focused)glow_frame(x,y,w,h,accent,0);
  if(!art_game||!cover_draw_fill(art_game,x,y,w,h)){
   quad(x,y,w,h,mix_rgb(0xff0a1710u,tint,66),mix_rgb(0xff0a1710u,tint,30));
   disc_alpha((int)(x+w-36),(int)(y+30),34,tint,26);
  }
+ if(!focused)dim_unfocused(x,y,w,h-46);
+ maizo_video_rect_alpha(x,y,w,18,0xffeaffeeu,focused?30:14);
  maizo_video_rect_alpha(x,y+h-46,w,46,0xff020604u,158);
- disc_alpha((int)(x+24),(int)(y+26),17,tint,54);
+ disc_alpha((int)(x+24),(int)(y+26),19,tint,focused?86:44); disc_alpha((int)(x+24),(int)(y+26),15,0xff020604u,120);
  clipped(x+17,y+18,glyph,0.66f,ink,4);
  clipped(x+10,y+h-38,title,0.62f,ink,22);
  clipped(x+10,y+h-18,detail,0.50f,muted,26);
@@ -1185,15 +1214,15 @@ static void xbox_title_block(const char*title,const char*line1,
                              const char*line2){
  /* Title arrives with the fanart: short slide + fade, eased. */
  float dx=(1.0f-focus_anim)*16.0f*(float)focus_dir;
- title_scrim(224,104,404,92);
+ title_scrim(216,96,412,104);
  unsigned saved=text_alpha;
  text_alpha=(unsigned)(110.0f+145.0f*focus_anim);
- if(txt_width(title,0.98f,1)>384.0f){
+ if(txt_width(title,TOK_TITLE_SCALE,1)>384.0f){
   /* Long names shrink one step, then ellipsis-truncate. */
-  clipped_fit(232+dx,118,title,0.80f,ink,384,1);
- }else title_text(232+dx,118,title,0.98f,ink);
- if(line1)clipped_fit(234+dx,150,line1,0.62f,muted,380,0);
- if(line2)clipped_fit(234+dx,172,line2,0.62f,accent,380,0);
+  clipped_fit(232+dx,112,title,0.92f,ink,384,1);
+ }else title_text(232+dx,112,title,TOK_TITLE_SCALE,ink);
+ if(line1)clipped_fit(234+dx,146,line1,0.62f,muted,380,0);
+ if(line2)meta_chip(232+dx,168,line2,accent);
  text_alpha=saved;
 }
 
@@ -1209,7 +1238,7 @@ static void shelf_dashboard(const State*u,const Library*l,const Config*c){
  xbox_backdrop(u,l,c,g);
 
  if(g){
-  xbox_game_tile(u,l,selected,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1);
+  xbox_game_tile(u,l,selected,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1); cover_reflection(g,XB_BIG_X,XB_BIG_Y+XB_BIG_S+3,XB_BIG_S);
   for(int slot=0;slot<4;slot++){
    float x=232+slot*96+(1.0f-focus_anim)*26.0f*(float)focus_dir;
    if(slot<count-1)
@@ -1296,7 +1325,7 @@ static void dashboard(const State*u,const Library*l,const Config*c){
  const Game*g=game_at(u,l,0,focused);
  xbox_backdrop(u,l,c,g);
 
- xbox_game_tile(u,l,focused,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1);
+ xbox_game_tile(u,l,focused,XB_BIG_X,XB_BIG_Y,XB_BIG_S,1); cover_reflection(g,XB_BIG_X,XB_BIG_Y+XB_BIG_S+3,XB_BIG_S);
  for(int slot=0;slot<4;slot++){
   float x=232+slot*96+(1.0f-focus_anim)*26.0f*(float)focus_dir;
   if(slot<n-1)
@@ -1374,7 +1403,7 @@ static void detail(const State*u,const Library*l,const Config*c){
  /* Same fanart language as home/library: the game's art fills the
   * screen behind the glass panels (crossfades from the library). */
  xbox_backdrop(u,l,c,g);
- title_text(35,86,mz_str(MZ_STR_DETAILS),1.52f,ink);
+ clipped(35,92,mz_str(MZ_STR_DETAILS),0.62f,accent,20); title_scrim(28,78,584,40);
  panel(32,126,206,288,surface);
  rounded_alpha(44,138,182,252,
                modern_typography?0xff17301fu:0xff2f4550u,
@@ -1389,7 +1418,7 @@ static void detail(const State*u,const Library*l,const Config*c){
   cover_reflection(g,47,379,176);
  }else cover_draw(g,47,141,176,236);
  panel(248,126,360,288,0xff1a262du);
- clipped_fit(266,146,g->name,1.42f,ink,332,0);
+ clipped_fit(266,142,g->name,1.30f,ink,332,1);
  {int present=module_variant_available(g->system,&u->game_config);
   const char*engine=g->system==SYSTEM_PS1?(u->game_config.ps1_engine?"WIISX 4.2.2":"WIISXRX"):
    g->system==SYSTEM_MEDIA?(u->game_config.media_player?"WIIMC ORIGINAL":"WIIMC-SSLC HID"):
@@ -1411,7 +1440,7 @@ static void detail(const State*u,const Library*l,const Config*c){
   else if(g->size_kb)snprintf(sz,sizeof(sz),"TAMANHO  %u KB",g->size_kb);
   else snprintf(sz,sizeof(sz),"TAMANHO  --");
   label(430,212,sz,0.92f,0xffd4e4e8u);}
- clipped(266,242,g->path,0.82f,muted,52);
+ clipped_fit(266,242,g->path,0.62f,muted,332,0);
  if(g->system==SYSTEM_HB && g->description[0])
   clipped(266,274,g->description,0.84f,muted,50);
  else if(g->system==SYSTEM_MEDIA){
@@ -1483,6 +1512,7 @@ static void detail(const State*u,const Library*l,const Config*c){
   label(266,300,marks,0.82f,accent);
  }
  int can=module_variant_available(g->system,&u->game_config);
+ glow_frame(266,330,324,54,accent,(unsigned)u->frame);
  rounded_alpha(266,330,324,54,
                can?(modern_typography?mix_rgb(0xff17331fu,accent,54):
                     mix_rgb(0xff2d4a4fu,accent,40)):0xff6a4343u,
@@ -1494,16 +1524,16 @@ static void detail(const State*u,const Library*l,const Config*c){
 }
 static void search_ui(const State*u,const Library*l){
  const char*alphabet=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
- title_text(36,84,mz_str(u->search_global?MZ_STR_SEARCH_ALL:MZ_STR_SEARCH),1.68f,ink);
+ title_text(36,88,mz_str(u->search_global?MZ_STR_SEARCH_ALL:MZ_STR_SEARCH),1.18f,ink);
  char count[45];snprintf(count,sizeof(count),"%d %s",count_items(u,l,0),mz_str(MZ_STR_RESULTS));
  clipped(450,94,count,0.90f,muted,20);
  panel(34,126,571,44,surface);
  quad(34,126,571,2,accent,accent);
  clipped(50,141,u->search[0]?u->search:mz_str(MZ_STR_TYPE_NAME),1.10f,u->search[0]?ink:muted,48);
  if(u->search[0]&&!count_items(u,l,0)){
-  glass(34,368,571,52,accent,168);
-  clipped_fit(50,378,mz_str(MZ_STR_NO_RESULTS),0.70f,ink,540,0);
-  clipped_fit(50,398,mz_str(MZ_STR_ERASE_HINT),0.66f,muted,540,0);
+  glass(34,398,571,36,accent,168);
+  clipped_fit(50,408,mz_str(MZ_STR_NO_RESULTS),0.70f,ink,540,0);
+  clipped_fit(320,408,mz_str(MZ_STR_ERASE_HINT),0.62f,muted,270,0);
  }
  int n=(int)strlen(alphabet);
  for(int i=0;i<n;i++){
@@ -1877,14 +1907,19 @@ static void guide_overlay(const State*u,const Library*l,const Config*c){
    rounded_alpha(x+12,y,w-24,24,0xffd9ffe0u,12);
    rounded_alpha(x+13,y+1,w-26,22,0xff08130cu,140);
   }
-  clipped_fit(x+24,y+7,menu_label(row,u->favorites),0.62f,
-              selected?ink:muted,w-48,0);
+  disc_alpha((int)x+28,(int)y+12,9,selected?accent:muted,selected?120:48);
+  disc((int)x+28,(int)y+12,3,selected?ink:muted);
+  if(row%3==0)rounded_alpha(x+24,y+4,8,2,selected?accent:muted,180);
+  else if(row%3==1)rounded_alpha(x+24,y+18,8,2,selected?accent:muted,180);
+  else rounded_alpha(x+36,y+8,2,8,selected?accent:muted,180);
+  clipped_fit(x+46,y+7,menu_label(row,u->favorites),0.62f,
+              selected?ink:muted,w-70,0);
  }
  clipped_fit(x+24,408,mz_str(MZ_STR_CLOSE_GUIDE),0.52f,muted,220,0);
  (void)l;
 }
 static void settings_ui(const State*u,const Config*c){
- title_text(39,82,mz_str(u->settings_for_game?MZ_STR_GAME_OPTIONS:u->settings_global?MZ_STR_SETTINGS_GENERAL:MZ_STR_SETTINGS_SYSTEM),1.40f,ink);
+ title_text(39,86,mz_str(u->settings_for_game?MZ_STR_GAME_OPTIONS:u->settings_global?MZ_STR_SETTINGS_GENERAL:MZ_STR_SETTINGS_SYSTEM),1.18f,ink);
  char group[96];
  System scope=u->settings_global?SYSTEM_COUNT:u->system;
  snprintf(group,sizeof(group),"%s  /  %s",u->settings_global?"MAIZO":system_title(u->system),settings_category(scope,u->settings_row));
@@ -2095,7 +2130,7 @@ void ui_draw(const State*u,const Library*l,const Config*c,int hid){
  }
  page_transition(u);
  footer(u,c);
- if(c->layout==2&&(u->page==PAGE_HOME||u->page==PAGE_LIBRARY)){
+ if(c->layout==2){
   xbox_topbar(u,l,c);
  }else if(modern_typography||u->in_system){
   if(topbar_phase<8)topbar_phase++;
