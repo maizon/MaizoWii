@@ -125,7 +125,10 @@ static void retry_missing_storage(void){
   state.selected=state.scroll=0;
  }
 }
-static int total(void){return library_total(&library_state,state.system,state.search,state.favorites);}
+/* Global search (PS5/Xbox): SYSTEM_COUNT wildcard across systems. */
+static System scope_system(void){return state.search_global?SYSTEM_COUNT:state.system;}
+static int total(void){return library_total(&library_state,scope_system(),state.search,state.favorites);}
+static int visible_idx(int pos){return library_visible(&library_state,scope_system(),state.search,state.favorites,pos);}
 static void inspect_cover_library(void){
  memset(state.covers_total,0,sizeof(state.covers_total));
  memset(state.covers_ready,0,sizeof(state.covers_ready));
@@ -214,7 +217,7 @@ static void change_system(int diff){
  }
  state.system=next;
  state.selected=state.page==PAGE_HOME?state.home_selected[state.system]:0;
- state.scroll=0;state.favorites=0;state.search[0]=0;
+ state.scroll=0;state.favorites=0;state.search[0]=0;state.search_global=0;
  if(state.page==PAGE_DETAIL)state.page=PAGE_LIBRARY;
  state.settings_row=0;
 }
@@ -420,7 +423,7 @@ static void reindex_library(void){
  if(media_ready)library_begin(&library_state);
  else library_end(&library_state);
  state.selected=state.scroll=0;
- state.search[0]=0;state.favorites=0;state.settings_for_game=0;
+ state.search[0]=0;state.favorites=0;state.search_global=0;state.settings_for_game=0;
 }
 static void open_covers(int global){
  state.settings_global=global;
@@ -429,8 +432,7 @@ static void open_covers(int global){
  state.covers_mask=global?0x7fu:(1u<<state.system);
  state.covers_mode=0;
  state.covers_single=global?-1:
-  library_visible(&library_state,state.system,state.search,
-                  state.favorites,state.selected);
+  visible_idx(state.selected);
  inspect_cover_library();state.page=PAGE_COVER_PICK;
 }
 static void show_info(const char*text,Page back){
@@ -444,8 +446,7 @@ static void show_about(Page back){
 }
 static int current_game_index(void){
  if(state.page==PAGE_DETAIL)return state.detail;
- return library_visible(&library_state,state.system,state.search,
-                        state.favorites,state.selected);
+ return visible_idx(state.selected);
 }
 static void toggle_favorite(int idx){
  if(idx<0||idx>=library_state.count)return;
@@ -546,8 +547,8 @@ static void handle(const Input*i){
    config_save(&config);
   }
   if(state.page==PAGE_COVERS)maizo_cover_download_cancel();
-  state.page=PAGE_HOME;state.in_system=0;
-  state.search[0]=0;state.favorites=0;
+  state.page=PAGE_HOME;state.in_system=0;state.home_row=0;
+  state.search[0]=0;state.favorites=0;state.search_global=0;
   state.selected=state.home_selected[state.system];
   return;
  }
@@ -626,13 +627,13 @@ static void handle(const Input*i){
   if(i->back||i->accept)state.page=state.info_return;
   return;
  }
- if(!state.settings_for_game &&
+ if(!state.settings_for_game && !state.search_global &&
     (state.page==PAGE_LIBRARY||state.page==PAGE_SEARCH)){
   if(i->tab_prev)change_system(-1);
   if(i->tab_next)change_system(1);
  }
  if(i->favorite && state.page==PAGE_LIBRARY){
-  int idx=library_visible(&library_state,state.system,state.search,state.favorites,state.selected);
+  int idx=visible_idx(state.selected);
   if(idx>=0){
    state.detail=idx;
    config_game_load(&state.game_config,&config,&library_state.games[idx]);
@@ -644,7 +645,7 @@ static void handle(const Input*i){
   open_menu();
   return;
  }
- if(i->search && (state.page==PAGE_LIBRARY||state.page==PAGE_HOME)){state.page=PAGE_SEARCH;state.search_index=1;return;}
+ if(i->search && (state.page==PAGE_LIBRARY||state.page==PAGE_HOME)){state.page=PAGE_SEARCH;state.search_index=1;state.search_global=1;state.favorites=0;return;}
  if(i->refresh && state.page==PAGE_HOME){
   reindex_library();
   return;
@@ -661,9 +662,38 @@ static void handle(const Input*i){
    }
    return;
   }
-  /* Modern home: LEFT/RIGHT picks the game on the shelf,
-   * UP/DOWN (or L/R) switches platform. */
+  /* Modern home: Xbox Series + PS5, row 0 = game shelf,
+   * row 1 = focusable cards (Continuar/Favoritos/Jogos/Config).
+   * DOWN enters the cards, UP returns, UP on row 0 / L/R switch
+   * platform. Same abstract Input for every controller. */
   int count=library_total(&library_state,state.system,"",0);
+  if(state.home_row==1){
+   if(i->left)state.home_card=(state.home_card+3)%4;
+   if(i->right)state.home_card=(state.home_card+1)%4;
+   if(i->up)state.home_row=0;
+   if(i->tab_prev)change_system(-1);
+   if(i->tab_next)change_system(1);
+   if(i->favorite){state.favorites=1;state.page=PAGE_LIBRARY;
+    state.in_system=1;state.selected=state.scroll=0;}
+   else if(i->accept){
+    if(state.home_card==0){ /* Continuar jogando: newest recent */
+     int best=-1;unsigned rank=0;
+     for(int k=0;k<library_state.count;k++){
+      const Game*g=&library_state.games[k];
+      if(g->recent_rank&&(!rank||g->recent_rank<rank)){rank=g->recent_rank;best=k;}
+     }
+     if(best>=0)play_game(best,PAGE_HOME);
+     else show_info("NENHUM JOGO RECENTE AINDA. INICIE UM JOGO DA PRATELEIRA.",PAGE_HOME);
+    }else if(state.home_card==1){ /* Favoritos */
+     state.favorites=1;state.page=PAGE_LIBRARY;state.in_system=1;
+     state.selected=state.scroll=0;
+    }else if(state.home_card==2){ /* Meus jogos e apps */
+     state.favorites=0;state.page=PAGE_LIBRARY;state.in_system=1;
+     state.selected=state.scroll=0;
+    }else open_menu(); /* Configuracoes = Guide overlay */
+   }
+   return;
+  }
   if(i->left&&count>0)
    state.selected=(state.selected+count-1)%count;
   if(i->right&&count>0)
@@ -671,7 +701,7 @@ static void handle(const Input*i){
   if(i->tab_prev)change_system(-1);
   if(i->tab_next)change_system(1);
   if(i->up)change_system(-1);
-  if(i->down)change_system(1);
+  if(i->down){state.home_row=1;state.home_card=0;}
   count=library_total(&library_state,state.system,"",0);
   state.home_selected[state.system]=state.selected;
   if(i->favorite){
@@ -766,7 +796,7 @@ static void handle(const Input*i){
   if(i->up)state.search_index=(state.search_index+n-8)%n;
   if(i->down)state.search_index=(state.search_index+8)%n;
   if(i->accept){size_t len=strlen(state.search);if(len<sizeof(state.search)-2){state.search[len]=alphabet[state.search_index];state.search[len+1]=0;}}
-  if(i->back){size_t len=strlen(state.search);if(len)state.search[len-1]=0;else state.page=state.in_system?PAGE_LIBRARY:PAGE_HOME;}
+  if(i->back){size_t len=strlen(state.search);if(len)state.search[len-1]=0;else{state.search_global=0;state.page=state.in_system?PAGE_LIBRARY:PAGE_HOME;}}
   if(i->settings){state.page=PAGE_LIBRARY;state.scroll=state.selected=0;}
   return;
  }
@@ -796,17 +826,16 @@ static void handle(const Input*i){
   }
   clamp_selection();
   if(i->refresh){
-   toggle_favorite(library_visible(&library_state,state.system,
-                    state.search,state.favorites,state.selected));
+   toggle_favorite(visible_idx(state.selected));
    clamp_selection();
    return;
   }
   if(i->accept){
-   int idx=library_visible(&library_state,state.system,state.search,state.favorites,state.selected);
+   int idx=visible_idx(state.selected);
    if(idx>=0)play_game(idx,PAGE_LIBRARY);
   }
   if(i->back){
-   state.page=PAGE_HOME;state.in_system=0;state.search[0]=0;state.favorites=0;
+   state.page=PAGE_HOME;state.in_system=0;state.search[0]=0;state.favorites=0;state.search_global=0;state.home_row=0;
    state.selected=state.home_selected[state.system];
   }
   return;
@@ -819,11 +848,9 @@ static void handle(const Input*i){
    if(n>0){
     int pos=0;
     for(int k=0;k<n;k++)
-     if(library_visible(&library_state,state.system,state.search,
-                        state.favorites,k)==state.detail){pos=k;break;}
+     if(visible_idx(k)==state.detail){pos=k;break;}
     pos=(pos+n+(i->left?-1:1))%n;
-    int idx=library_visible(&library_state,state.system,state.search,
-                            state.favorites,pos);
+    int idx=visible_idx(pos);
     if(idx>=0){state.detail=idx;state.selected=pos;config_game_load(&state.game_config,&config,&library_state.games[idx]);}
    }
    return;

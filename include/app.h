@@ -14,7 +14,8 @@ typedef struct { Game games[MAIZO_MAX_GAMES];int count,scanning,root,depth,entri
 typedef struct { unsigned theme,layout,ui_sounds,cover_source,cover_art,cover_region,wii_ios,wii_usb_port,gc_memcard,gc_wide,gc_cheats,gc_skip_ipl,gc_video,gc_mc_multi,gc_native_si,gc_rem_limit,ps1_interpreter,ps1_frameskip,ps1_audio,media_volume,ps1_engine,ps1_native,ps1_video,ps1_aspect,ps1_deflicker,ps1_dither,ps1_fps,ps1_limit,gc_scale,gc_offset,video_x,video_y,video_w,video_h,media_player,media_autoboot,frontend_video_mode,video_backend,game_x240,game_x480,game_w240,game_w480;unsigned wiimc_opts[MAIZO_WIIMC_OPTION_COUNT],wiimc_apply,force_vi704;unsigned tv_global,tv_module[SYSTEM_COUNT];unsigned cover_transport;
 unsigned sort_mode,hide_empty_systems,input_repeat_delay,input_repeat_rate,input_deadzone,ui_sound_volume; } Config;
 typedef struct { Page page;System system;int selected,scroll,home_selected[SYSTEM_COUNT],settings_row,calibration_row,detail,search_index,favorites,frame,settings_for_game;Page info_return,settings_return;int storage_usb,storage_sd,video_preview_frames,settings_global,in_system;unsigned covers_mask;int covers_row,covers_update,covers_mode,covers_single;
-int covers_total[7],covers_ready[7];int menu_row,menu_return_page,reset_armed,welcome_row;unsigned video_previous_mode,video_previous_tv;int tv_preview_pending;Config game_config;char search[40],info[160]; } State;
+int covers_total[7],covers_ready[7];int menu_row,menu_return_page,reset_armed,welcome_row;
+int home_row,home_card,search_global; /* home_row 0=games 1=cards; search_global=all systems */unsigned video_previous_mode,video_previous_tv;int tv_preview_pending;Config game_config;char search[40],info[160]; } State;
 /* device: 0 wiimote, 1 classic/nunchuk, 2 gamecube, 3 usb hid, 4 keyboard */
 typedef struct { int up,down,left,right,accept,back,search,settings,tab_prev,tab_next,refresh,favorite;
 int home,page_up,page_down,hid_present,device;char typed; } Input;
@@ -28,6 +29,7 @@ typedef struct {
  int last_device;unsigned wpad_held,pad_held,keyboard_held;
 } HidDiagnostics;
 void library_begin(Library*);void library_step(Library*,int);void library_end(Library*);
+/* sys==SYSTEM_COUNT searches every system (global search). */
 int library_visible(const Library*,System,const char*,int,int);int library_total(const Library*,System,const char*,int);
 void library_set_sort(unsigned mode); /* 0 name, 1 favorites, 2 year, 3 recents */
 void library_resort(Library*);

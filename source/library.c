@@ -273,6 +273,8 @@ void library_step(Library*l,int budget){if(!l->scanning||!l->work)return;Work*w=
 /* Accent/punctuation-folded substring search: typing ACAO or
  * POKEMON on the A-Z keyboard finds "Ação"/"Pokémon" (UI-11). */
 static int match(const char*s,const char*q){return maizo_text_match(s,q);}
+/* SYSTEM_COUNT is the global-search wildcard: PS5/Xbox-style search
+ * across every system, not just the shelf in focus. */
 int library_visible(const Library*l,System sys,const char*q,int fav,int idx){if(idx<0)return -1;
- for(int i=0;i<l->count;i++){const Game*g=&l->games[i];if(g->system==sys&&(!fav||g->favorite)&&match(g->name,q)&&idx--==0)return i;}return -1;}
-int library_total(const Library*l,System sys,const char*q,int fav){int n=0;for(int i=0;i<l->count;i++){const Game*g=&l->games[i];if(g->system==sys&&(!fav||g->favorite)&&match(g->name,q))n++;}return n;}
+ for(int i=0;i<l->count;i++){const Game*g=&l->games[i];if((sys>=SYSTEM_COUNT||g->system==sys)&&(!fav||g->favorite)&&match(g->name,q)&&idx--==0)return i;}return -1;}
+int library_total(const Library*l,System sys,const char*q,int fav){int n=0;for(int i=0;i<l->count;i++){const Game*g=&l->games[i];if((sys>=SYSTEM_COUNT||g->system==sys)&&(!fav||g->favorite)&&match(g->name,q))n++;}return n;}

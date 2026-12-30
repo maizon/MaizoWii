@@ -145,7 +145,7 @@ class FinalIconsAndStates(unittest.TestCase):
 
     def test_empty_search_and_modern_boot(self):
         ui = read("source/ui.c")
-        self.assertIn("Nenhum jogo com esse nome nesta biblioteca.", ui)
+        self.assertIn("Nenhum jogo com esse nome em TODOS OS SISTEMAS.", ui)
         boot = ui.split("void ui_boot_message(", 1)[1].split("int ui_init(", 1)[0]
         self.assertIn("modern_typography=1;", boot)
 

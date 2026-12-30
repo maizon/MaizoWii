@@ -35,7 +35,7 @@ class PremiumUpdateContracts(unittest.TestCase):
         self.assertIn("static void shelf_dashboard(", ui)
         self.assertIn("#define XB_BIG_S 192.0f", ui)
         self.assertIn("232+slot*96", ui)
-        self.assertIn('xbox_card(recent,28,"R","Continuar jogando"', ui)
+        self.assertIn('xbox_card_focused(recent,28,"R","Continuar jogando"', ui)
         self.assertIn("modern_cover_fallback(g,x,y,s,s)", ui)
         self.assertNotIn("x+=shift",ui)
         covers = source("source/covers.c")
@@ -54,7 +54,7 @@ class PremiumUpdateContracts(unittest.TestCase):
         home = main.split("/* Modern home:", 1)[1].split(
             "if(state.page==PAGE_SETTINGS){", 1)[0]
         self.assertIn("if(i->up)change_system(-1)", home)
-        self.assertIn("if(i->down)change_system(1)", home)
+        self.assertIn("if(i->down){state.home_row=1", home)  # DOWN enters card shelf; L/R switch platform
         self.assertIn("state.selected=(state.selected+count-1)%count", home)
         self.assertIn("state.selected=(state.selected+1)%count", home)
         self.assertIn("if(i->tab_prev)change_system(-1)", home)

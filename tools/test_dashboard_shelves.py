@@ -22,10 +22,10 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("#define XB_SMALL_S 88.0f", self.ui)
         self.assertIn("232+slot*96", self.ui)
         self.assertTrue(232 + 3 * 96 + 88 <= 640)
-        self.assertIn('xbox_card(recent,28,"R","Continuar jogando"', self.ui)
-        self.assertIn('xbox_card(favorite,177,"F","Favoritos"', self.ui)
-        self.assertIn('xbox_card(g,326,"Y","Meus jogos e apps"', self.ui)
-        self.assertIn('xbox_card(NULL,475,"S","Configuracoes"', self.ui)
+        self.assertIn('xbox_card_focused(recent,28,"R","Continuar jogando"', self.ui)
+        self.assertIn('xbox_card_focused(favorite,177,"F","Favoritos"', self.ui)
+        self.assertIn('xbox_card_focused(g,326,"Y","Meus jogos e apps"', self.ui)
+        self.assertIn('xbox_card_focused(NULL,475,"S","Configuracoes"', self.ui)
         self.assertIn("xbox_backdrop(u,c,g);", self.ui)
         self.assertIn("cover_draw_fill(g,0,0,640,480)", self.ui)
 
@@ -37,8 +37,8 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn("cover_draw_fill(g,x,y,s,s)", self.ui)
         self.assertIn("modern_cover_fallback(g,x,y,s,s)", self.ui)
         self.assertIn("if(i->up)change_system(-1)", self.main)
-        self.assertIn("if(i->down)change_system(1)", self.main)
-        # Modern home: LEFT/RIGHT picks the shelf game, UP/DOWN or
+        self.assertIn("if(i->down){state.home_row=1", self.main)  # DOWN = card shelf
+        # Modern home: LEFT/RIGHT picks the shelf game, DOWN cards, UP/L/R
         # L/R switches platform; other layouts keep left/right=system.
         self.assertIn("state.selected=(state.selected+count-1)%count", self.main)
         self.assertIn("state.selected=(state.selected+1)%count", self.main)
