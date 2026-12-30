@@ -185,6 +185,12 @@ static void insert(Library*l,System sys,const char*path,const char*filename,cons
  snprintf(g->path,sizeof(g->path),"%s",path);
  const char*n=sys==SYSTEM_HB?parent:(!strcasecmp(filename,"game.iso")||!strcasecmp(filename,"disc2.iso"))?parent:filename;
  snprintf(g->name,sizeof(g->name),"%s",n);
+ /* Own package apps are identified, never disguised as games (HB-04). */
+ if(sys==SYSTEM_HB&&(!strcasecmp(parent,"maizo")||!strcasecmp(parent,"MaizoWii")||
+    !strcasecmp(parent,"maizo-forwarder")||!strcasecmp(parent,"maizo-installer"))){
+  char marked[112];snprintf(marked,sizeof(marked),"[MAIZO] %s",g->name);
+  snprintf(g->name,sizeof(g->name),"%s",marked);
+ }
  char*d=strrchr(g->name,'.');if(d)*d=0;
  for(d=g->name;*d;d++)if(*d=='_')*d=' ';
  if(sys==SYSTEM_HB){

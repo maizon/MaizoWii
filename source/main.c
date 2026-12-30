@@ -885,6 +885,13 @@ int main(int argc,char**argv){
   "ERRO USB E SD - REINSIRA, START/SELECT REVER");
  int first_run=storage_ready&&!config_has_settings();
  config_load(&config);
+ int recovery=storage_ready&&config_recovery_requested();
+ if(recovery){
+  /* Safe video regardless of saved settings (VD-15). */
+  config.video_backend=0;config.tv_global=0;config.frontend_video_mode=0;
+  config.force_vi704=0;config.video_x=50;config.video_y=50;
+  config.video_w=100;config.video_h=100;first_run=0;
+ }
  cover_cache_migrate();
  library_set_sort(config.sort_mode);
  apply_input_tuning();
@@ -919,6 +926,14 @@ int main(int argc,char**argv){
   snprintf(state.info,sizeof(state.info),gx_fallback?
            "GX FALHOU, VI ATIVADO. MAIZOGAMECUBE NAO GRAVOU CONFIG; CONFIRA SD/USB.":
            "NAO FOI POSSIVEL APLICAR CONFIGURACOES AO MAIZOGAMECUBE. VERIFIQUE SD/USB.");
+  state.info_return=state.page;state.page=PAGE_INFO;
+ }else if(recovery){
+  snprintf(state.info,sizeof(state.info),
+           "MODO DE RECUPERACAO: VIDEO SEGURO VI + AUTO + CALIBRACAO PADRAO. AJUSTE E SALVE NAS CONFIGURACOES.");
+  state.info_return=state.page;state.page=PAGE_INFO;
+ }else if(config_recovered_from_backup()){
+  snprintf(state.info,sizeof(state.info),
+           "CONFIG RECUPERADA DO BACKUP (SETTINGS.INI ILEGIVEL). CONFIRA OS AJUSTES.");
   state.info_return=state.page;state.page=PAGE_INFO;
  }else if(gx_fallback){
   snprintf(state.info,sizeof(state.info),

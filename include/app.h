@@ -44,6 +44,7 @@ int settings_action(System,int);
 #define MAIZO_MENU_COUNT 10
 const char*menu_label(int row,int favorites_only);
 void config_defaults(Config*);void config_load(Config*);int config_save(const Config*);int config_has_settings(void);
+int config_recovery_requested(void);int config_recovered_from_backup(void);
 void config_game_load(Config*,const Config*,const Game*);int config_game_save(const Config*,const Game*);
 void favorites_load(Library*);int favorites_save(const Library*);
 /* Launch history (recents.txt, most recent first, capped). Recorded

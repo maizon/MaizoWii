@@ -39,16 +39,26 @@ int config_has_settings(void){
  return 0;
 }
 void config_defaults(Config*c){memset(c,0,sizeof(*c));c->theme=5;c->layout=2;c->ui_sounds=1;c->video_backend=1;c->media_player=1;/* fresh install: stable sem-HID path; HID is opt-in experimental (MD-04). Existing settings.ini keeps its saved choice. */c->wii_ios=249;c->wii_usb_port=0;c->gc_memcard=1;c->gc_skip_ipl=1;c->ps1_audio=1;c->media_volume=75;c->gc_offset=20;c->media_autoboot=1;c->video_x=50;c->video_y=50;c->video_w=100;c->video_h=100;c->game_x240=c->game_x480=50;c->game_w240=c->game_w480=100;c->force_vi704=0;c->sort_mode=0;c->hide_empty_systems=0;c->input_repeat_delay=22;c->input_repeat_rate=6;c->input_deadzone=45;c->ui_sound_volume=75;for(unsigned i=0;i<MAIZO_WIIMC_OPTION_COUNT;i++)c->wiimc_opts[i]=maizo_wiimc_options[i].default_value;}
-void config_load(Config*c){config_defaults(c);char p[80];snprintf(p,sizeof(p),"%s/settings.ini",where());FILE*f=fopen(p,"rb");if(!f){
+static int recovered_from_backup=0;
+int config_recovered_from_backup(void){return recovered_from_backup;}
+/* Video recovery (VD-15): a recovery.txt flag in maizo/ on either
+ * device forces safe video at boot, no PC editing of settings.ini. */
+int config_recovery_requested(void){
+ static const char*paths[]={"usb:/maizo/recovery.txt","sd:/maizo/recovery.txt"};
+ struct stat st;int found=0;
+ for(unsigned i=0;i<2;i++)if(stat(paths[i],&st)==0){found=1;remove(paths[i]);}
+ return found;
+}
+void config_load(Config*c){config_defaults(c);recovered_from_backup=0;char p[80];snprintf(p,sizeof(p),"%s/settings.ini",where());FILE*f=fopen(p,"rb");if(!f){
   char backup[100];snprintf(backup,sizeof(backup),"%s.bak",p);
-  f=fopen(backup,"rb");
+  f=fopen(backup,"rb");if(f)recovered_from_backup=1;
  }
  if(!f){
   /* Split-brain fallback: primary device has none, read the other
    * device's settings instead of silently resetting to defaults. */
   const char*other=strncmp(where(),"usb:",4)?"usb:/maizo/settings.ini":"sd:/maizo/settings.ini";
   f=fopen(other,"rb");
-  if(!f){char backup[100];snprintf(backup,sizeof(backup),"%s.bak",other);f=fopen(backup,"rb");}
+  if(!f){char backup[100];snprintf(backup,sizeof(backup),"%s.bak",other);f=fopen(backup,"rb");if(f)recovered_from_backup=1;}
  }
  if(!f)return;
  char key[64],line[160];unsigned val;int backend_v2=0;
