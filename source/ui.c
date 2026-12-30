@@ -1122,6 +1122,7 @@ static void xbox_topbar(const State*u,const Library*l,const Config*c){
   Game icon;platform_game(&icon,k,1);
   if(!cover_draw_icon(&icon,x+2,18,24,28))
    clipped(x+3,26,sys_short[k],0.50f,selected?accent:muted,5);
+  if(!selected)maizo_video_rect_alpha(x+2,18,24,28,0xff020604u,70);
  }
  /* Status cluster, right-aligned like the Xbox clock area. */
  disc(522,32,4,u->storage_usb?0xff70ddaau:0xff5a6a5eu);
@@ -1360,7 +1361,7 @@ static void dashboard(const State*u,const Library*l,const Config*c){
 static void no_items(const State*u,const Library*l){
  if(modern_typography){
   panel(38,137,564,266,surface);
-  rounded_alpha(59,160,102,201,accent,32);
+  rounded_alpha(59,160,102,201,accent,32); disc_alpha(110,230,34,accent,60); disc(110,230,22,mix_rgb(0xff0c1a11u,accent,80)); label(104,220,"?",0.90f,ink);
   title_text(186,174,l->scanning?"Preparando sua biblioteca":
              "Nenhum jogo encontrado",1.02f,ink);
   clipped(188,208,l->scanning?l->status:
@@ -1553,7 +1554,7 @@ static void welcome(const State*u,const Config*c){
   * row at a time, value pills, folders and controls stated plainly.
   * Rows: IDIOMA / TEMA / LAYOUT / RENDERIZADOR / CONTINUAR (main.c). */
  disc_alpha(520,110,110,accent,26);
- title_text(44,84,mz_str(MZ_STR_WELCOME),1.42f,ink);
+ title_text(44,88,mz_str(MZ_STR_WELCOME),1.18f,ink);
  clipped_fit(47,124,mz_str(MZ_STR_YOUR_WII),0.68f,muted,540,0);
  glass(42,152,559,238,accent,180);
  const char*labels[5]={mz_str(MZ_STR_LANGUAGE),mz_str(MZ_STR_THEME),
@@ -1567,11 +1568,12 @@ static void welcome(const State*u,const Config*c){
  for(int row=0;row<5;row++){
   float y=160+row*33;int sel=u->welcome_row==row;
   if(sel)glow_frame(62,y,515,30,accent,(unsigned)u->frame);
-  rounded_alpha(62,y,515,30,sel?mix_rgb(0xff172d1eu,accent,70):surface,sel?220:150);
-  clipped_fit(80,y+9,labels[row],0.68f,sel?ink:muted,230,0);
+  rounded_alpha(62,y,515,30,row==4?accent:sel?mix_rgb(0xff172d1eu,accent,70):surface,row==4?(sel?235:170):sel?220:150);
+  clipped_fit(80,y+9,labels[row],0.68f,row==4?0xff0a1710u:sel?ink:muted,230,0);
   clipped_fit(330,y+9,values[row],0.68f,sel?accent:ink,200,0);
   if(row<4)clipped(540,y+9,"< >",0.68f,muted,4);
  }
+ for(int d=0;d<5;d++)disc(560+d*14,142,3,d==u->welcome_row?accent:muted);
  clipped(69,340,"JOGOS: wbfs/  games/  roms/  ps1/  media/  (USB ou SD)",0.66f,muted,66);
  clipped(69,364,"CONTROLES: WIIMOTE, CLASSIC, GAMECUBE, USB HID, TECLADO",0.66f,muted,66);
  clipped(69,386,"A ALTERA/CONFIRMA  ·  B VAI PARA CONTINUAR",0.66f,accent,66);
