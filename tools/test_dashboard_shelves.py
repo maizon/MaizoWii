@@ -26,7 +26,7 @@ class DashboardHomeTests(unittest.TestCase):
         self.assertIn('xbox_card_focused(favorite,177,"F","Favoritos"', self.ui)
         self.assertIn('xbox_card_focused(g,326,"Y","Meus jogos e apps"', self.ui)
         self.assertIn('xbox_card_focused(NULL,475,"S","Configuracoes"', self.ui)
-        self.assertIn("xbox_backdrop(u,c,g);", self.ui)
+        self.assertIn("xbox_backdrop(u,l,c,g);", self.ui)
         self.assertIn("cover_draw_fill(g,0,0,640,480)", self.ui)
 
     def test_active_system_has_a_carousel_and_remembers_each_selection(self):

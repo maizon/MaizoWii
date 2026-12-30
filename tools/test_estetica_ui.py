@@ -90,7 +90,7 @@ class MotionLanguage(unittest.TestCase):
         self.assertIn("maizo_video_cover_uv_alpha", sw)
         # Detail page shares the fanart language.
         detail = ui.split("static void detail(", 1)[1].split("\n}\n", 1)[0]
-        self.assertIn("xbox_backdrop(u,c,g);", detail)
+        self.assertIn("xbox_backdrop(u,l,c,g);", detail)
 
 
 class HintsPerController(unittest.TestCase):
